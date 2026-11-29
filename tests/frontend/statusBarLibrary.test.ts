@@ -37,7 +37,7 @@ vi.mock('../../src/config/segment', async (importOriginal) => ({
     if (failSave.value) {
       return { outcome: null, error: { code: 'store.write_failed', message_key: 'err.store.write_failed', params: {}, retryable: true } }
     }
-    return { outcome: { chapter_id: chapterId, saved: 1 }, error: null }
+    return { outcome: { chapter_id: chapterId, saved: 1, draft_ids: [] }, error: null }
   },
 }))
 

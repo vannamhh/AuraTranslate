@@ -54,6 +54,9 @@ describe('lượt xác nhận đang bay chặn lệnh điều hướng segment',
     expect(state.goToNextSegmentCoBao()).toBe(false)
     expect(state.editorCaretSegmentId.value).toBe(12)
     expect(state.editorNavNotice.value).toBe('confirm-in-flight')
+    expect(state.goToNextUnconfirmedCoBao()).toBe(false)
+    expect(state.goToPrevUnconfirmedCoBao()).toBe(false)
+    expect(state.editorCaretSegmentId.value).toBe(12)
 
     await started
     resolveConfirm?.()

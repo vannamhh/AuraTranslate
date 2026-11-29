@@ -41,7 +41,9 @@ import {
   editorChapterId,
   editorSegments,
   goToNextSegmentCoBao,
+  goToNextUnconfirmedCoBao,
   goToNextUntranslatedCoBao,
+  goToPrevUnconfirmedCoBao,
   goToPrevSegmentCoBao,
   mergeCurrentSegment,
   setCurrentSegmentOmitted,
@@ -858,6 +860,8 @@ async function boot(): Promise<void> {
       // chữ; chỗ nối dây của sản phẩm thì luôn là bản có báo, vì AC6/AC7 đòi **báo ra màn
       // hình** và `console` theo định nghĩa của dự án **là** im lặng.
       goToNextUntranslated: goToNextUntranslatedCoBao,
+      goToNextUnconfirmed: goToNextUnconfirmedCoBao,
+      goToPrevUnconfirmed: goToPrevUnconfirmedCoBao,
       goToNextSegment: goToNextSegmentCoBao,
       goToPrevSegment: goToPrevSegmentCoBao,
       confirmSegment: () => {

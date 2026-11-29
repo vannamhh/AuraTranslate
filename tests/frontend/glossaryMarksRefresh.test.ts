@@ -143,7 +143,7 @@ vi.mock('../../src/config/segment', async (importOriginal) => {
     readOpenChapterSegments: docSegmentTheoChuong,
     saveSegmentTargets: async (chapterId: number, edits: readonly { id: number; target_text: string }[]) => {
       saveCalls.push({ chapterId, edits: edits.map((e) => ({ ...e })) })
-      return { outcome: { chapter_id: chapterId, saved: edits.length }, error: null }
+      return { outcome: { chapter_id: chapterId, saved: edits.length, draft_ids: [] }, error: null }
     },
     mergeSegments: mergeGia,
   }

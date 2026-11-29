@@ -310,6 +310,8 @@ export type SaveOutcome = {
   /** Số hàng thật sự được `UPDATE`. **0 là hợp lệ** — một lô rỗng. */
   saved: number
   chapter_started: boolean
+  /** Ids of the batch whose status is `draft` after the write. */
+  draft_ids: number[]
 }
 
 /**
@@ -321,7 +323,11 @@ function isSaveOutcome(value: unknown): value is SaveOutcome {
   if (typeof value !== 'object' || value === null) return false
   const v = value as Partial<SaveOutcome>
   return (
-    typeof v.chapter_id === 'number' && typeof v.saved === 'number' && typeof v.chapter_started === 'boolean'
+    typeof v.chapter_id === 'number' &&
+    typeof v.saved === 'number' &&
+    typeof v.chapter_started === 'boolean' &&
+    Array.isArray(v.draft_ids) &&
+    v.draft_ids.every((id) => typeof id === 'number')
   )
 }
 

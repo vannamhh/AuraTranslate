@@ -23,7 +23,7 @@ import { FIXTURE_CHAPTER_ID, readFixture } from './support/segmentFixture'
 import { EDITOR_RETRY_FLOOR_MS } from '../../src/panels/editorFlush'
 
 type Edit = { id: number; target_text: string }
-type SaveResult = { outcome: { chapter_id: number; saved: number } | null; error: unknown }
+type SaveResult = { outcome: { chapter_id: number; saved: number; draft_ids: number[] } | null; error: unknown }
 
 /** Mọi lượt gọi `saveSegmentTargets` đã đi qua, theo thứ tự. */
 const calls: { chapterId: number; edits: Edit[] }[] = []
@@ -43,7 +43,7 @@ async function save(chapterId: number, edits: readonly Edit[]): Promise<SaveResu
   calls.push({ chapterId, edits: edits.map((e) => ({ ...e })) })
   if (gate !== null) await gate.promise
   if (failEvery) return { outcome: null, error: WRITE_FAILED }
-  return { outcome: { chapter_id: chapterId, saved: edits.length }, error: null }
+  return { outcome: { chapter_id: chapterId, saved: edits.length, draft_ids: [] }, error: null }
 }
 
 vi.mock('../../src/config/segment', async (importOriginal) => {

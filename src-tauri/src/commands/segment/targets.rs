@@ -26,6 +26,9 @@ pub struct SaveOutcome {
     /// `true` when this write moved the Chapter `not_started` -> `in_progress`; the webview
     /// then calls `refresh_after_chapter_started`.
     pub chapter_started: bool,
+    /// Ids of the batch whose status is `draft` after the write. A state, not a list of
+    /// transitions: a retry after a failed write must report a sentence lowered by the first try.
+    pub draft_ids: Vec<i64>,
 }
 
 /// Một `segment.id` trong lô không thuộc Chương được chỉ ⇒ **từ chối trọn lô**.
@@ -108,6 +111,7 @@ pub fn save_segment_targets(
             chapter_id,
             saved: 0,
             chapter_started: false,
+            draft_ids: Vec::new(),
         });
     }
 
@@ -172,14 +176,23 @@ pub fn save_segment_targets(
         }
 
         let chapter_started = crate::commands::lifecycle::mark_chapter_started(tx, chapter_id)?;
-        Ok((touched, chapter_started))
+
+        let mut is_draft = tx.prepare_cached("SELECT status = ?1 FROM segment WHERE id = ?2")?;
+        let mut draft_ids = Vec::new();
+        for (id, _) in &payload {
+            if is_draft.query_row((SEGMENT_STATUS_DRAFT, id), |row| row.get(0))? {
+                draft_ids.push(*id);
+            }
+        }
+        Ok((touched, chapter_started, draft_ids))
     });
 
     match outcome {
-        Ok((saved, chapter_started)) => Ok(SaveOutcome {
+        Ok((saved, chapter_started, draft_ids)) => Ok(SaveOutcome {
             chapter_id,
             saved,
             chapter_started,
+            draft_ids,
         }),
         Err(err) => {
             let taken = reject

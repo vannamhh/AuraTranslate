@@ -14,14 +14,16 @@ import {
   isUntranslated,
   navigationSegmentOf,
   nextSegmentId,
+  nextUnconfirmedId,
   nextUntranslatedId,
+  prevUnconfirmedId,
   prevSegmentId,
 } from '../../src/panels/segmentNavigation'
 import type { NavigationSegment } from '../../src/panels/segmentNavigation'
 import type { ChapterSegment } from '../../src/config/segment'
 
 function seg(over: Partial<NavigationSegment> = {}): NavigationSegment {
-  return { id: 1, status: 'draft', targetText: '', retiredAt: null, isOmitted: false, ...over }
+  return { id: 1, status: 'draft', targetText: '', retiredAt: null, isOmitted: false, hasPendingEdit: false, ...over }
 }
 
 describe('isUntranslated — HAI vế, không một', () => {
@@ -173,12 +175,12 @@ describe('navigationSegmentOf — văn bản ĐANG GÕ thắng bản lúc nạp'
    */
   it('câu vừa gõ (chưa flush) KHÔNG còn là "chưa dịch"', () => {
     const edited = new Map([[1, 'Vừa gõ xong.']])
-    expect(isUntranslated(navigationSegmentOf(row(), edited))).toBe(false)
+    expect(isUntranslated(navigationSegmentOf(row(), edited, new Map()))).toBe(false)
   })
 
   it('không có trong tập chờ ⇒ đọc bản lúc nạp', () => {
-    expect(isUntranslated(navigationSegmentOf(row(), new Map()))).toBe(true)
-    expect(isUntranslated(navigationSegmentOf(row({ target_text: 'X' }), new Map()))).toBe(false)
+    expect(isUntranslated(navigationSegmentOf(row(), new Map(), new Map()))).toBe(true)
+    expect(isUntranslated(navigationSegmentOf(row({ target_text: 'X' }), new Map(), new Map()))).toBe(false)
   })
 
   /**
@@ -187,7 +189,7 @@ describe('navigationSegmentOf — văn bản ĐANG GÕ thắng bản lúc nạp'
    */
   it('xoá trắng trong phiên ⇒ trở lại "chưa dịch"', () => {
     const edited = new Map([[1, '']])
-    expect(isUntranslated(navigationSegmentOf(row({ target_text: 'Có chữ trên đĩa.' }), edited))).toBe(true)
+    expect(isUntranslated(navigationSegmentOf(row({ target_text: 'Có chữ trên đĩa.' }), edited, new Map()))).toBe(true)
   })
 
   /**
@@ -197,8 +199,8 @@ describe('navigationSegmentOf — văn bản ĐANG GÕ thắng bản lúc nạp'
    */
   it('`is_omitted` đi qua phép ánh xạ, không rơi mất', () => {
     const edited = new Map<number, string>()
-    expect(navigationSegmentOf(row({ is_omitted: true }), edited).isOmitted).toBe(true)
-    expect(navigationSegmentOf(row({ is_omitted: false }), edited).isOmitted).toBe(false)
+    expect(navigationSegmentOf(row({ is_omitted: true }), edited, new Map()).isOmitted).toBe(true)
+    expect(navigationSegmentOf(row({ is_omitted: false }), edited, new Map()).isOmitted).toBe(false)
   })
 })
 
@@ -380,5 +382,58 @@ describe('nextSegmentId / prevSegmentId — điều hướng VỊ TRÍ (Story 2.
     expect(nextSegmentId(nghichDao, 20)).toBe(10)
     expect(prevSegmentId(nghichDao, 10)).toBe(20)
     expect(nextSegmentId(nghichDao, 10)).toBeNull()
+  })
+})
+
+describe('nextUnconfirmedId · prevUnconfirmedId', () => {
+  const draft = (id: number, over: Partial<NavigationSegment> = {}) => seg({ id, targetText: 'Nháp.', ...over })
+  const signed = (id: number, over: Partial<NavigationSegment> = {}) =>
+    seg({ id, status: 'confirmed', targetText: 'Đã ký.', ...over })
+
+  it('tới câu chưa xác nhận gần nhất, có chữ hay rỗng, bỏ qua câu đã ký', () => {
+    const list = [draft(1), seg({ id: 2 }), signed(3), signed(4), draft(5), seg({ id: 6 })]
+    expect(nextUnconfirmedId(list, 3)).toBe(5)
+    expect(nextUnconfirmedId(list, 5)).toBe(6)
+    expect(prevUnconfirmedId(list, 4)).toBe(2)
+    expect(prevUnconfirmedId(list, 2)).toBe(1)
+  })
+
+  it('hết đích thì `null` ở cả hai đầu, không quay vòng', () => {
+    const list = [draft(1), signed(2), draft(3)]
+    expect(nextUnconfirmedId(list, 3)).toBeNull()
+    expect(prevUnconfirmedId(list, 1)).toBeNull()
+    expect(nextUnconfirmedId([signed(1), signed(2)], null)).toBeNull()
+    expect(prevUnconfirmedId([], null)).toBeNull()
+  })
+
+  it.each([
+    ['chưa có con trỏ', null],
+    ['câu đã mất sau lượt gộp', 99],
+  ])('%s ⇒ kế từ đầu Chương, trước từ cuối Chương', (_name: string, from: number | null) => {
+    const list = [signed(1), draft(2), draft(3), signed(4)]
+    expect(nextUnconfirmedId(list, from)).toBe(2)
+    expect(prevUnconfirmedId(list, from)).toBe(3)
+  })
+
+  it('câu đã cắt bỏ và câu về hưu không là đích và không chặn đường', () => {
+    const list = [
+      draft(1),
+      draft(2, { isOmitted: true }),
+      draft(3, { retiredAt: '2026-11-29T00:00:00Z' }),
+      signed(4),
+      draft(5, { isOmitted: true }),
+      draft(6, { retiredAt: '2026-11-29T00:00:00Z' }),
+      draft(7),
+    ]
+    expect(nextUnconfirmedId(list, 1)).toBe(7)
+    expect(prevUnconfirmedId(list, 7)).toBe(1)
+    expect(nextUnconfirmedId(list.slice(0, 6), 4)).toBeNull()
+    expect(prevUnconfirmedId(list.slice(1), 4)).toBeNull()
+  })
+
+  it('câu đã ký đang có chữ chưa lưu là đích', () => {
+    const list = [signed(1), signed(2, { hasPendingEdit: true }), signed(3)]
+    expect(nextUnconfirmedId(list, 1)).toBe(2)
+    expect(prevUnconfirmedId(list, 3)).toBe(2)
   })
 })

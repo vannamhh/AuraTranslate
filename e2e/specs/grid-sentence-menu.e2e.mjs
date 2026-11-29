@@ -221,6 +221,53 @@ describe('menu chuột phải của Lưới trong WKWebView thật', () => {
     })
   })
 
+  it('Câu chưa xác nhận kế / trước: bỏ qua câu đã ký, dừng ở biên kèm câu báo, và thấy câu đã ký vừa bị sửa mà không nạp lại Chương', async () => {
+    await openWorkspaceWithWork('Câu chưa xác nhận', '一。二。三。')
+    await waitForGridRows(3, { what: 'Tác phẩm câu chưa xác nhận' })
+    const ids = await rowIds()
+    const statusOnDisk = async (id) =>
+      (await readSegmentsFromDisk()).segments.find((x) => String(x.id) === id)?.status
+    const waitForStatus = (id, status) =>
+      browser.waitUntil(async () => (await statusOnDisk(id)) === status, {
+        timeout: CONFIRM_TIMEOUT_MS,
+        timeoutMsg: `Câu ${id} không thành "${status}" trên đĩa`,
+      })
+    const waitForCaret = (id) =>
+      browser.waitUntil(async () => (await caretSegmentId()) === id, {
+        timeout: 10_000,
+        timeoutMsg: `Caret không tới câu ${id}`,
+      })
+    const choose = async (id, label) => {
+      await secondaryPress(COLUMN_SELECTOR.src(id))
+      await realClick(await menuItem(label))
+    }
+
+    const before = await readSegmentsFromDisk()
+    await seedTranslation(before.chapter_id, Number(ids[0]), 'Bản dịch đã có sẵn.')
+    await choose(ids[0], 'Xác nhận')
+    await waitForStatus(ids[0], 'confirmed')
+    await waitForCaret(ids[1])
+
+    await choose(ids[0], 'Câu chưa xác nhận kế')
+    await waitForCaret(ids[1])
+    await choose(ids[1], 'Câu chưa xác nhận trước')
+    await browser.waitUntil(
+      async () =>
+        (await browser.execute(() => document.querySelector('.status .notice')?.textContent ?? null)) ===
+        'Không còn câu nào chưa xác nhận ở phía trên — con trỏ giữ nguyên.',
+      { timeout: 10_000, timeoutMsg: 'Thanh trạng thái không báo hết câu chưa xác nhận phía trên' },
+    )
+    await expect(await caretSegmentId()).toBe(ids[1])
+
+    await realClick(await $(COLUMN_SELECTOR.tgt(ids[0])))
+    await browser.pause(250)
+    await browser.execute(() => document.execCommand('insertText', false, 'sửa '))
+    await waitForStatus(ids[0], 'draft')
+
+    await choose(ids[1], 'Câu chưa xác nhận trước')
+    await waitForCaret(ids[0])
+  })
+
   it('mở sát mép phải và mép dưới cửa sổ: menu nằm trọn trong khung nhìn', async () => {
     await openWorkspaceWithWork('Story 14.2 — mép', '一。二。三。')
     await waitForGridRows(3, { what: 'Tác phẩm menu câu' })

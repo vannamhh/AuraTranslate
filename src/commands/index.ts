@@ -586,6 +586,9 @@ export type CommandDeps = {
    */
   goToNextUntranslated?: () => boolean
 
+  goToNextUnconfirmed?: () => boolean
+  goToPrevUnconfirmed?: () => boolean
+
   /**
    * Dời con trỏ sang segment **ngay sau** / **ngay trước**. Handler của `editor.next_segment`
    * và `editor.prev_segment` (Story 2.10, AC1 · AC2).
@@ -3708,6 +3711,28 @@ function registerAll(target: Registry, deps: CommandDeps): void {
       // biến *"thao tác vừa xảy ra sở hữu thanh trạng thái"* với hai ô nhớ đã có. Vế đó nằm
       // trọn trong `editorPanelState.ts`, nên chỗ này chỉ gọi **một** hàm và không kiểm gì.
       deps.goToNextUntranslated()
+    },
+  })
+
+  target.register({
+    id: 'editor.next_unconfirmed',
+    labelKey: 'command.editor.next_unconfirmed',
+    run: () => {
+      if (deps.goToNextUnconfirmed === undefined) {
+        return portMissing('editor.next_unconfirmed', 'goToNextUnconfirmed')
+      }
+      deps.goToNextUnconfirmed()
+    },
+  })
+
+  target.register({
+    id: 'editor.prev_unconfirmed',
+    labelKey: 'command.editor.prev_unconfirmed',
+    run: () => {
+      if (deps.goToPrevUnconfirmed === undefined) {
+        return portMissing('editor.prev_unconfirmed', 'goToPrevUnconfirmed')
+      }
+      deps.goToPrevUnconfirmed()
     },
   })
 

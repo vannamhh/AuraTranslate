@@ -3526,6 +3526,84 @@ fn a_flush_carrying_identical_text_never_unconfirms_because_the_contract_compare
     cleanup(&root);
 }
 
+#[test]
+fn a_flush_reports_exactly_the_sentences_of_its_batch_that_are_draft_afterwards() {
+    let root = temp_dir("flush-draft-ids");
+    let opened = create_work_from_text(&root, "Bao nhap", "zh", "", "一。二。三。".to_owned())
+        .expect("tao tac pham that bai");
+
+    let rows = read_all_segment_rows(&opened);
+    let chapter_id = rows[0].1;
+    let (edited, untouched, never_signed) = (rows[0].0, rows[1].0, rows[2].0);
+    for id in [edited, untouched] {
+        save_segment_targets(Some(&opened), chapter_id, &[edit(id, "Da ky.")]).expect("lo ghi");
+        confirm_segment(Some(&opened), id).expect("xac nhan that bai");
+    }
+
+    let (_, saved) = flush_segment_targets(
+        Some(&opened),
+        chapter_id,
+        &[
+            edit(edited, "Sua lai."),
+            edit(untouched, "Da ky."),
+            edit(never_signed, "Nhap."),
+        ],
+    )
+    .expect("duong flush that bai");
+    assert_eq!(saved.draft_ids, vec![edited, never_signed]);
+
+    let (_, empty) =
+        flush_segment_targets(Some(&opened), chapter_id, &[]).expect("lo rong la hop le");
+    assert!(empty.draft_ids.is_empty());
+
+    let dir = opened.dir.clone();
+    drop(opened);
+    cleanup(&dir);
+    cleanup(&root);
+}
+
+#[test]
+fn a_retry_after_a_failed_write_still_reports_the_sentence_the_first_try_lowered() {
+    let root = temp_dir("flush-draft-ids-retry");
+    let opened = create_work_from_text(&root, "Thu lai", "zh", "", "一。二。".to_owned())
+        .expect("tao tac pham that bai");
+
+    let rows = read_all_segment_rows(&opened);
+    let (id, chapter_id) = (rows[0].0, rows[0].1);
+    save_segment_targets(Some(&opened), chapter_id, &[edit(id, "Da ky.")]).expect("lo ghi");
+    confirm_segment(Some(&opened), id).expect("xac nhan that bai");
+
+    let run_sql = |sql: &'static str| {
+        opened
+            .store
+            .write(move |tx: &Transaction<'_>| tx.execute_batch(sql))
+            .expect("chay SQL that bai");
+    };
+    run_sql(
+        "CREATE TRIGGER reject_target_write BEFORE UPDATE OF target_text ON segment \
+         BEGIN SELECT RAISE(ABORT, 'test'); END;",
+    );
+    flush_segment_targets(Some(&opened), chapter_id, &[edit(id, "Sua lai.")])
+        .expect_err("luot ghi PHAI truot");
+    assert_eq!(
+        read_state(&opened, id),
+        ("draft".to_owned(), 1),
+        "luot ha da commit truoc khi luot ghi truot -- tien de cua ca nay"
+    );
+    run_sql("DROP TRIGGER reject_target_write;");
+
+    let (lowered, saved) =
+        flush_segment_targets(Some(&opened), chapter_id, &[edit(id, "Sua lai.")])
+            .expect("luot thu lai that bai");
+    assert_eq!(lowered, 0, "luot thu lai khong con gi de ha");
+    assert_eq!(saved.draft_ids, vec![id]);
+
+    let dir = opened.dir.clone();
+    drop(opened);
+    cleanup(&dir);
+    cleanup(&root);
+}
+
 /// AC13 — **xác nhận lại một câu đã xác nhận, văn bản không đổi, là VÔ HẠI.**
 ///
 /// 🔴 Không có mệnh đề này, giữ phím xác nhận sẽ bơm lịch sử đầy bản sao y hệt và FR101

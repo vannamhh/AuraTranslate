@@ -396,6 +396,8 @@ const flagRefusalText = computed<string | null>(() => {
  */
 const NAV_NOTICE_KEYS: Record<NonNullable<typeof editorNavNotice.value>, string> = {
   'no-untranslated': 'panel.grid.nav_no_untranslated',
+  'no-unconfirmed-below': 'panel.grid.nav_no_unconfirmed_below',
+  'no-unconfirmed-above': 'panel.grid.nav_no_unconfirmed_above',
   'at-first': 'panel.grid.nav_at_first',
   'at-last': 'panel.grid.nav_at_last',
   'confirmed-last': 'panel.grid.nav_confirmed_last',

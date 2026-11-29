@@ -117,8 +117,12 @@ export const saveCalls: SaveCall[] = []
 /** Bật để lượt `saveSegmentTargets` kế tiếp trả về một lỗi ghi. */
 export const failNextSave = { value: false }
 
+/** Ids every successful save reports as `draft`; only the ones in its batch go out. */
+export const draftOnDisk = { value: [] as number[] }
+
 export function resetRecorder(): void {
   saveCalls.length = 0
+  draftOnDisk.value = []
   failNextSave.value = false
 }
 
@@ -126,7 +130,7 @@ export function resetRecorder(): void {
 export async function recordSave(
   chapterId: number,
   edits: readonly { id: number; target_text: string }[],
-): Promise<{ outcome: { chapter_id: number; saved: number } | null; error: unknown }> {
+): Promise<{ outcome: { chapter_id: number; saved: number; draft_ids: number[] } | null; error: unknown }> {
   saveCalls.push({ chapterId, edits: edits.map((e) => ({ ...e })) })
   if (failNextSave.value) {
     failNextSave.value = false
@@ -140,7 +144,8 @@ export async function recordSave(
       },
     }
   }
-  return { outcome: { chapter_id: chapterId, saved: edits.length }, error: null }
+  const draft_ids = edits.map((e) => e.id).filter((id) => draftOnDisk.value.includes(id))
+  return { outcome: { chapter_id: chapterId, saved: edits.length, draft_ids }, error: null }
 }
 
 /** Thân của `readOpenChapterSegments` giả. */

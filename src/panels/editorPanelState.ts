@@ -92,8 +92,10 @@ import {
 import {
   navigationSegmentOf,
   nextSegmentId,
+  nextUnconfirmedId,
   nextUntranslatedId,
   prevSegmentId,
+  prevUnconfirmedId,
 } from './segmentNavigation'
 import type { NavigationSegment } from './segmentNavigation'
 
@@ -894,6 +896,15 @@ export function noteEditorEdit(segmentId: number, targetText: string): void {
   datThongBao({})
 }
 
+/** Rust lowers an edited signed sentence to `draft` while it saves; the snapshot follows. */
+function applyDraftIds(draftIds: readonly number[]): void {
+  const lowered = new Set(draftIds)
+  if (!segments.value.some((s) => isSegmentConfirmed(s) && lowered.has(s.id))) return
+  segments.value = segments.value.map((s) =>
+    isSegmentConfirmed(s) && lowered.has(s.id) ? { ...s, status: 'draft' } : s,
+  )
+}
+
 /**
  * Gửi tập chờ xuống Rust **ngay**, và chờ nó chạm WAL.
  *
@@ -958,6 +969,7 @@ export async function flushEditorNow(): Promise<FlushResult> {
       flushError.value = null
       flush.onFlushed(Date.now(), snapshot)
       lastSavedAt.value = Date.now()
+      if (chapterId.value === chapter) applyDraftIds(outcome.draft_ids)
       notifyFlushed([...snapshot.keys()])
       return 'saved'
     } catch (err) {
@@ -1813,7 +1825,8 @@ export function goToNextUntranslated(): boolean {
  * dùng vừa gõ xong** — đúng ca thường nhất của phím này. Xem [`navigationSegmentOf`].
  */
 function danhSachDieuHuong(): readonly NavigationSegment[] {
-  return segments.value.map((s) => navigationSegmentOf(s, editedText.value))
+  const unsaved = flush.pending()
+  return segments.value.map((s) => navigationSegmentOf(s, editedText.value, unsaved))
 }
 
 /**
@@ -1955,6 +1968,20 @@ function dieuHuongVaBao(doi: () => boolean, khiKhongDoi: NavNotice): boolean {
 /** [`goToNextUntranslated`] + câu báo AC6. Đây là thứ `commands/index.ts` gọi. */
 export function goToNextUntranslatedCoBao(): boolean {
   return dieuHuongVaBao(goToNextUntranslated, 'no-untranslated')
+}
+
+export function goToNextUnconfirmedCoBao(): boolean {
+  return dieuHuongVaBao(
+    () => doiConTroToi(nextUnconfirmedId(danhSachDieuHuong(), caretSegmentId.value)),
+    'no-unconfirmed-below',
+  )
+}
+
+export function goToPrevUnconfirmedCoBao(): boolean {
+  return dieuHuongVaBao(
+    () => doiConTroToi(prevUnconfirmedId(danhSachDieuHuong(), caretSegmentId.value)),
+    'no-unconfirmed-above',
+  )
 }
 
 /** [`goToNextSegment`] + câu báo AC7. */
@@ -2599,6 +2626,8 @@ export const editorRegroupNotice: DeepReadonly<Ref<RegroupNotice | null>> = read
 export type NavNotice =
   /** AC6 — không còn segment chưa dịch nào **phía dưới**. Con trỏ ở nguyên. */
   | 'no-untranslated'
+  | 'no-unconfirmed-below'
+  | 'no-unconfirmed-above'
   /** AC7 — đã ở segment **đầu** Chương, không có câu trước. */
   | 'at-first'
   /** AC7 — đã ở segment **cuối** Chương, không có câu sau. */

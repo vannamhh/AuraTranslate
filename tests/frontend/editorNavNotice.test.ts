@@ -36,7 +36,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { FIXTURE_SEGMENTS, readFixture, recordSave, resetRecorder } from './support/segmentFixture'
+import { draftOnDisk, failNextSave, FIXTURE_SEGMENTS, readFixture, recordSave, resetRecorder, saveCalls } from './support/segmentFixture'
 import type { ChapterSegment } from '../../src/config/segment'
 
 /**
@@ -538,6 +538,122 @@ describe('Code review lượt HAI — cửa chặn "chưa nạp" và lượt d�
     await wrapper.vm.$nextTick()
 
     expect(cauTrenThanh(wrapper)).toBeNull()
+    wrapper.unmount()
+  })
+})
+
+describe('câu chưa xác nhận kế / trước', () => {
+  const HET_DUOI = 'Không còn câu nào chưa xác nhận ở phía dưới — con trỏ giữ nguyên.'
+  const HET_TREN = 'Không còn câu nào chưa xác nhận ở phía trên — con trỏ giữ nguyên.'
+
+  async function daNap() {
+    const { state, StatusBar } = await tuoi()
+    const wrapper = mount(StatusBar)
+    await state.ensureSegmentsLoaded()
+    return { state, wrapper }
+  }
+
+  it('dời tới câu chưa xác nhận gần nhất, có chữ rồi tới rỗng, qua đúng yêu cầu đặt caret, và không nói gì', async () => {
+    const { state, wrapper } = await daNap()
+    state.setEditorCaret(CAU_DAU)
+
+    expect(state.goToNextUnconfirmedCoBao()).toBe(true)
+    expect(state.editorCaretSegmentId.value).toBe(CAU_GIUA)
+    expect(state.editorCaretPlacement.value).toBe(CAU_GIUA)
+    expect(state.goToNextUnconfirmedCoBao()).toBe(true)
+    expect(state.editorCaretSegmentId.value).toBe(CAU_CUOI)
+    expect(state.goToPrevUnconfirmedCoBao()).toBe(true)
+    expect(state.editorCaretSegmentId.value).toBe(CAU_GIUA)
+    await wrapper.vm.$nextTick()
+    expect(cauTrenThanh(wrapper)).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('hết đích ở mỗi phía ⇒ con trỏ ở nguyên và thanh nói đúng phía, lượt dời kế tiếp dọn câu đó', async () => {
+    const { state, wrapper } = await daNap()
+    state.setEditorCaret(CAU_CUOI)
+    expect(state.goToNextUnconfirmedCoBao()).toBe(false)
+    await wrapper.vm.$nextTick()
+    expect(cauTrenThanh(wrapper)).toBe(HET_DUOI)
+    expect(state.editorCaretSegmentId.value).toBe(CAU_CUOI)
+
+    expect(state.goToPrevUnconfirmedCoBao()).toBe(true)
+    await wrapper.vm.$nextTick()
+    expect(cauTrenThanh(wrapper)).toBeNull()
+
+    expect(state.goToPrevUnconfirmedCoBao()).toBe(false)
+    await wrapper.vm.$nextTick()
+    expect(cauTrenThanh(wrapper)).toBe(HET_TREN)
+    expect(state.editorCaretSegmentId.value).toBe(CAU_GIUA)
+    wrapper.unmount()
+  })
+
+  it('Chương chưa nạp xong ⇒ báo đang tải, không báo hết câu', async () => {
+    const { state } = await tuoi()
+    expect(state.goToNextUnconfirmedCoBao()).toBe(false)
+    expect(state.editorNavNotice.value).toBe('loading')
+    expect(state.goToPrevUnconfirmedCoBao()).toBe(false)
+    expect(state.editorNavNotice.value).toBe('loading')
+  })
+
+  it('câu đã ký đang có chữ chưa lưu là đích', async () => {
+    const { state, wrapper } = await daNap()
+    state.setEditorCaret(CAU_GIUA)
+    state.noteEditorEdit(CAU_DAU, 'Sửa mà chưa lưu.')
+    expect(saveCalls.length).toBe(0)
+    expect(state.goToPrevUnconfirmedCoBao()).toBe(true)
+    expect(state.editorCaretSegmentId.value).toBe(CAU_DAU)
+    wrapper.unmount()
+  })
+
+  it('câu đã ký bị sửa và đã lưu ⇒ draft ở ảnh chụp, bộ đếm giảm, là đích; ký lại thì thôi', async () => {
+    const { state, wrapper } = await daNap()
+    const dem = () => wrapper.find('[data-status-confirmed]').text()
+    const truoc = dem()
+    expect(truoc).toContain('1/3')
+
+    state.noteEditorEdit(CAU_DAU, 'Sửa lại câu đã ký.')
+    draftOnDisk.value = [CAU_DAU]
+    expect(await state.flushEditorNow()).toBe('saved')
+    await wrapper.vm.$nextTick()
+    expect(dem()).toBe(truoc.replace('1/3', '0/3'))
+    expect(state.editorSegments.value[0].status).toBe('draft')
+
+    state.setEditorCaret(CAU_GIUA)
+    expect(state.goToPrevUnconfirmedCoBao()).toBe(true)
+    expect(state.editorCaretSegmentId.value).toBe(CAU_DAU)
+
+    const daKy = { id: CAU_DAU, status: 'confirmed', tm_filled: [], tm_prefill: { kind: 'not_asked' } }
+    ketQuaKy.value = { outcome: daKy, error: null }
+    expect(await state.confirmCurrentSegment()).toBe('confirmed')
+    expect(state.editorCaretSegmentId.value).toBe(CAU_GIUA)
+    expect(state.goToPrevUnconfirmedCoBao()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('gõ rồi trả về bản đã ký: đĩa vẫn confirmed ⇒ ảnh chụp giữ nguyên mảng cũ và câu không là đích', async () => {
+    const { state, wrapper } = await daNap()
+    const anhChup = state.editorSegments.value
+    state.noteEditorEdit(CAU_DAU, FIXTURE_SEGMENTS[0].target_text)
+    expect(await state.flushEditorNow()).toBe('saved')
+    expect(state.editorSegments.value).toBe(anhChup)
+    state.setEditorCaret(CAU_GIUA)
+    expect(state.goToPrevUnconfirmedCoBao()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('lượt ghi trượt giữ câu trong tập chờ, lượt thử lại báo id thì ảnh chụp mới hạ', async () => {
+    const { state, wrapper } = await daNap()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    state.noteEditorEdit(CAU_DAU, 'Sửa lại.')
+    draftOnDisk.value = [CAU_DAU]
+    failNextSave.value = true
+    expect(await state.flushEditorNow()).toBe('failed')
+    expect(state.editorSegments.value[0].status).toBe('confirmed')
+    expect(state.editorSegmentIsPending(CAU_DAU)).toBe(true)
+    expect(await state.flushEditorNow()).toBe('saved')
+    expect(state.editorSegments.value[0].status).toBe('draft')
+    vi.restoreAllMocks()
     wrapper.unmount()
   })
 })

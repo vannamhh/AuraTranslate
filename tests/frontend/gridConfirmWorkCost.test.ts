@@ -84,7 +84,7 @@ vi.mock('../../src/config/segment', async (importOriginal) => {
   return {
     ...actual,
     saveSegmentTargets: async (chapterId: number, edits: readonly unknown[]) => ({
-      outcome: { chapter_id: chapterId, saved: edits.length },
+      outcome: { chapter_id: chapterId, saved: edits.length, draft_ids: [] },
       error: null,
     }),
     confirmSegment: async (segmentId: number) => ({

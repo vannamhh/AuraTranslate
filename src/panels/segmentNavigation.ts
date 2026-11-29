@@ -44,6 +44,8 @@ export type NavigationSegment = {
    * [`nextUntranslatedId`].
    */
   readonly isOmitted: boolean
+  /** Typed text the store has not seen yet; on a signed sentence it outweighs `status`. */
+  readonly hasPendingEdit: boolean
 }
 
 /**
@@ -201,6 +203,7 @@ function buocTu(
   segments: readonly NavigationSegment[],
   fromId: number | null,
   buoc: 1 | -1,
+  laDich: (segment: NavigationSegment) => boolean = () => true,
 ): number | null {
   const tim = fromId === null ? -1 : segments.findIndex((s) => s.id === fromId)
   const from = tim >= 0 ? tim : buoc === 1 ? -1 : segments.length
@@ -209,9 +212,24 @@ function buocTu(
     // Hàng đã chết: không phải đích, và **không chặn đường** — nên `continue`, không `break`.
     if (s.retiredAt !== null) continue
     // 🔴 KHÔNG lọc `isOmitted` ở đây. Xem bảng hai họ vị từ trong doc-comment trên.
-    return s.id
+    if (laDich(s)) return s.id
   }
   return null
+}
+
+/** Not signed, empty sentences included: the same count as the status bar. */
+export function isUnconfirmed(segment: NavigationSegment): boolean {
+  return segment.status !== 'confirmed' || segment.hasPendingEdit
+}
+
+/** The nearest unconfirmed sentence below `fromId`, or `null`; never wraps. */
+export function nextUnconfirmedId(segments: readonly NavigationSegment[], fromId: number | null): number | null {
+  return buocTu(segments, fromId, 1, (s) => !s.isOmitted && isUnconfirmed(s))
+}
+
+/** The nearest unconfirmed sentence above `fromId`, or `null`; never wraps. */
+export function prevUnconfirmedId(segments: readonly NavigationSegment[], fromId: number | null): number | null {
+  return buocTu(segments, fromId, -1, (s) => !s.isOmitted && isUnconfirmed(s))
 }
 
 /**
@@ -224,6 +242,7 @@ function buocTu(
 export function navigationSegmentOf(
   segment: ChapterSegment,
   editedText: ReadonlyMap<number, string>,
+  pendingIds: ReadonlyMap<number, string>,
 ): NavigationSegment {
   return {
     id: segment.id,
@@ -231,5 +250,6 @@ export function navigationSegmentOf(
     targetText: editedText.get(segment.id) ?? segment.target_text,
     retiredAt: segment.retired_at,
     isOmitted: segment.is_omitted,
+    hasPendingEdit: pendingIds.has(segment.id),
   }
 }

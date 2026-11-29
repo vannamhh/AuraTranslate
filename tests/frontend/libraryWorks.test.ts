@@ -1219,7 +1219,7 @@ describe('config adapters: chapter_started refresh', () => {
   const CASES: Case[] = [
     {
       name: 'save_segment_targets',
-      wire: { chapter_id: 7, saved: 1 },
+      wire: { chapter_id: 7, saved: 1, draft_ids: [] },
       run: async () => (await import('../../src/config/segment')).saveSegmentTargets(7, []),
     },
     {
@@ -1292,7 +1292,7 @@ describe('config adapters: chapter_started refresh', () => {
   it('a failed refresh skips the reload and never throws into the writer', async () => {
     const error = { code: 'work.create_failed', message_key: 'err.work.create_failed', params: {}, retryable: false }
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    wireInvoke('save_segment_targets', { chapter_id: 7, saved: 1 }, true, () => {
+    wireInvoke('save_segment_targets', { chapter_id: 7, saved: 1, draft_ids: [] }, true, () => {
       throw error
     })
     const result = (await CASES[0]!.run()) as { outcome: unknown; error: unknown }
@@ -1304,9 +1304,20 @@ describe('config adapters: chapter_started refresh', () => {
 
   it('an outcome without the flag is a malformed shape, not a silent false', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    mockInvoke.mockResolvedValue({ chapter_id: 7, saved: 1 })
+    mockInvoke.mockResolvedValue({ chapter_id: 7, saved: 1, draft_ids: [] })
     const result = (await CASES[0]!.run()) as { outcome: unknown; error: { code: string } | null }
     expect(result.outcome).toBeNull()
     expect(result.error?.code).toBe('ipc.unknown')
   })
+
+  it.each([['missing', undefined], ['not an array', 5], ['not numbers', ['5']]])(
+    'a save outcome whose draft_ids is %s is a malformed shape',
+    async (_name: string, draft_ids: unknown) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      mockInvoke.mockResolvedValue({ chapter_id: 7, saved: 1, chapter_started: false, draft_ids })
+      const result = (await CASES[0]!.run()) as { outcome: unknown; error: { code: string } | null }
+      expect(result.outcome).toBeNull()
+      expect(result.error?.code).toBe('ipc.unknown')
+    },
+  )
 })

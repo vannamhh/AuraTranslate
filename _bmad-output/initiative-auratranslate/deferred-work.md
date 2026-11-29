@@ -4132,3 +4132,9 @@ chưa có ai phán.
   Chủ: Ice. Trỏ: `e2e/specs/story-13-9-chieu-cao-hang-va-icon.e2e.mjs`, `tickets/epic-luoi-7px-va-canh-baseline/tickets/story-refactor-sweep-plan.md` §Code Map.
   → 2026-11-17 (Story 13.9): ca `.lookup-collapse` của `story-13-9` `skip` khi máy không có nguồn từ điển, nên CI (không có từ điển thật) không bao giờ chạy nó. Chủ: Ice.
   → 2026-11-17 (Story 13.9): chevron trong nút chỉ có biểu tượng nay đặt đáy trên baseline, nên có thể trông cao hơn quy tắc chevron của DESIGN.md (quy tắc đó nói chevron "đứng cạnh chữ", hạ 3px); cần Ice nhìn ở lượt dùng thật. Chủ: Ice.
+
+## Deferred from: Di chuyển đến câu chưa xác nhận (2026-11-29)
+
+- FR25 và bảng Phím của EXPERIENCE.md chưa nêu hai lệnh `editor.next_unconfirmed` / `editor.prev_unconfirmed` mà Ice chọn 2026-11-29 (kể cả câu rỗng, dừng ở biên, không phím mặc định).
+  Quan trọng vì PRD đang là nơi duy nhất định nghĩa các lệnh điều hướng câu. Chủ: John. Trỏ: `plan-den-cau-chua-xac-nhan.md`.
+- Lượt dùng thật hai lệnh đó bằng phím tự gán trong WKWebView chưa ai làm. Chủ: Ice. Trỏ: `plan-den-cau-chua-xac-nhan.md` §Manual checks.

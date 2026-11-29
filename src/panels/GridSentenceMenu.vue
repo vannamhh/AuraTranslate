@@ -161,6 +161,20 @@ onBeforeUnmount(() => {
           <span class="sentence-menu-chord">{{ chordOf('editor.next_untranslated') }}</span>
         </button>
       </li>
+      <li role="none">
+        <button type="button" role="menuitem" tabindex="-1" class="ui-menu-item" :title="t('command.editor.next_unconfirmed')" @click="dispatch('editor.next_unconfirmed')">
+          <span>{{ t('panel.grid.menu.next_unconfirmed') }}</span>
+          <!-- aura-allow-text: chord already formatted for the platform by formatChord. -->
+          <span class="sentence-menu-chord">{{ chordOf('editor.next_unconfirmed') }}</span>
+        </button>
+      </li>
+      <li role="none">
+        <button type="button" role="menuitem" tabindex="-1" class="ui-menu-item" :title="t('command.editor.prev_unconfirmed')" @click="dispatch('editor.prev_unconfirmed')">
+          <span>{{ t('panel.grid.menu.prev_unconfirmed') }}</span>
+          <!-- aura-allow-text: chord already formatted for the platform by formatChord. -->
+          <span class="sentence-menu-chord">{{ chordOf('editor.prev_unconfirmed') }}</span>
+        </button>
+      </li>
       <li class="ui-menu-sep" role="separator"></li>
       <li role="none">
         <button
