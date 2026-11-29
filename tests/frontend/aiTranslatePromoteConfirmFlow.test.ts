@@ -99,7 +99,7 @@ describe('Decision 14 — promote giữ lượt ghi khi cần hỏi, rồi gọi
     await wrapper.vm.$nextTick()
 
     expect(promoteAiTranslationMock).toHaveBeenCalledTimes(1)
-    expect(promoteAiTranslationMock).toHaveBeenNthCalledWith(1, 5, 'Kết quả AI', false, undefined)
+    expect(promoteAiTranslationMock).toHaveBeenNthCalledWith(1, 5, 'Kết quả AI', false, undefined, undefined)
     expect(editorPanelState.editorPendingPromote.value).toEqual({
       segmentId: 5,
       text: 'Kết quả AI',
@@ -118,10 +118,34 @@ describe('Decision 14 — promote giữ lượt ghi khi cần hỏi, rồi gọi
     await wrapper.vm.$nextTick()
 
     expect(promoteAiTranslationMock).toHaveBeenCalledTimes(2)
-    expect(promoteAiTranslationMock).toHaveBeenNthCalledWith(2, 5, 'Kết quả AI', true, undefined)
+    expect(promoteAiTranslationMock).toHaveBeenNthCalledWith(2, 5, 'Kết quả AI', true, undefined, undefined)
     expect(editorPanelState.editorPendingPromote.value).toBeNull()
     expect(wrapper.find('.ai-promote-confirm').exists()).toBe(false)
 
+    wrapper.unmount()
+  })
+
+  it('đổi bản đã sửa: danh sách bản đi ở lượt đầu, câu hỏi hiện; ĐỒNG Ý gọi lại với force và KHÔNG gửi danh sách', async () => {
+    const { editorPanelState, AiTranslationPanel } = await freshPanel()
+    const wrapper = mountPanel(AiTranslationPanel)
+    await wrapper.vm.$nextTick()
+
+    promoteAiTranslationMock.mockResolvedValueOnce(
+      outcomeOf({ needs_confirmation: true, unsigned_draft: 'Đã sửa một chữ' }),
+    )
+    void editorPanelState.promoteAiTranslationToEditor(5, 'B', false, undefined, ['A', 'B', 'C'])
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    expect(promoteAiTranslationMock).toHaveBeenNthCalledWith(1, 5, 'B', false, undefined, ['A', 'B', 'C'])
+    expect(wrapper.find('.ai-promote-confirm').exists()).toBe(true)
+
+    promoteAiTranslationMock.mockResolvedValueOnce(outcomeOf({ target_text: 'B' }))
+    await wrapper.get('[data-ai-translate-promote-confirm]').trigger('click')
+    await flushPromises()
+
+    expect(promoteAiTranslationMock).toHaveBeenCalledTimes(2)
+    expect(promoteAiTranslationMock).toHaveBeenNthCalledWith(2, 5, 'B', true, undefined, undefined)
     wrapper.unmount()
   })
 

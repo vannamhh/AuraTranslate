@@ -1308,6 +1308,8 @@ export type CommandDeps = {
    * rộng handler THẬT ở `main.ts` để đọc thêm kết quả của một LÔ (`aiTranslateBatchState.ts`)
    * cho câu đang có tiêu điểm — chữ ký dep ở đây không đổi (vẫn `() => void`). */
   promoteAiTranslate?: () => void
+  /** Đưa bản số `number` của lượt dịch một câu sang Editor; không làm gì khi thẻ đó không có. */
+  promoteAiTranslateVariant?: (number: 1 | 2 | 3) => void
   /**
    * 🔴 Đồng ý ghi đè bản nháp chưa ký của lượt PROMOTE đang chờ (`editorPendingPromote`).
    * Handler của `ai.translate.confirm_promote`, cùng khuôn `confirmPendingRestore` (AD-49
@@ -6047,6 +6049,23 @@ function registerAll(target: Registry, deps: CommandDeps): void {
       deps.promoteAiTranslate()
     },
   })
+  for (const [id, number] of [
+    ['ai.translate.promote_variant_1', 1],
+    ['ai.translate.promote_variant_2', 2],
+    ['ai.translate.promote_variant_3', 3],
+  ] as const) {
+    target.register({
+      id,
+      labelKey: `command.${id}`,
+      keys: undefined,
+      run: () => {
+        if (deps.promoteAiTranslateVariant === undefined) {
+          return portMissing(id, 'promoteAiTranslateVariant')
+        }
+        deps.promoteAiTranslateVariant(number)
+      },
+    })
+  }
 
   /**
    * Same shape as `history.confirm_restore`/`history.cancel_restore`: two commands, no default

@@ -327,6 +327,15 @@ pub(super) fn write_convention_target(
     crate::core::tm::insert_pair(tx, source_text, target_text, pair_origin)
 }
 
+pub(super) fn promote_siblings_invalid(segment_id: i64) -> IpcError {
+    IpcError::new(
+        "segment.promote_siblings_invalid",
+        MessageKey::SegmentPromoteSiblingsInvalid,
+        BTreeMap::from([("segment_id".to_owned(), segment_id.to_string())]),
+        false,
+    )
+}
+
 pub(super) fn segment_source_changed(segment_id: i64) -> IpcError {
     IpcError::new(
         "segment.source_changed",
@@ -362,7 +371,7 @@ pub fn promote_ai_translation(
     target_text: &str,
     force: bool,
 ) -> Result<PromoteAiTranslationOutcome, IpcError> {
-    promote_inner(open, segment_id, target_text, force, None)
+    promote_inner(open, segment_id, target_text, force, None, None)
 }
 
 /// Stable within one app session only: it is `std`'s default hasher, never persisted.
@@ -374,15 +383,27 @@ pub fn source_text_hash(source_text: &str) -> String {
 }
 
 /// [`promote_ai_translation`] that, given `expected_source_hash`, refuses and writes nothing
-/// when the segment's current `source_text` no longer hashes to it.
+/// when the segment's current `source_text` no longer hashes to it. Given `sibling_texts` (the
+/// variants of one translate call, AD-70 rule 6), `target_text` must be one of them, and the
+/// overwrite question is skipped when the stored text is an untouched one.
 pub fn promote_inner(
     open: Option<&OpenWork>,
     segment_id: i64,
     target_text: &str,
     force: bool,
     expected_source_hash: Option<&str>,
+    sibling_texts: Option<&[String]>,
 ) -> Result<PromoteAiTranslationOutcome, IpcError> {
     let open = open.ok_or_else(crate::commands::chapter::no_work_open)?;
+    if let Some(siblings) = sibling_texts
+        && (siblings.is_empty()
+            || siblings.len() > crate::core::segment::translation_origin::SIBLING_TEXTS_MAX
+            || siblings.iter().any(|s| s.is_empty())
+            || !siblings.iter().any(|s| s == target_text))
+    {
+        return Err(promote_siblings_invalid(segment_id));
+    }
+    let siblings = sibling_texts.map(<[String]>::to_vec);
 
     enum Promoted {
         Missing,
@@ -435,7 +456,24 @@ pub fn promote_inner(
             return Ok(Promoted::SourceChanged);
         }
 
-        if !force && is_unsigned_draft(tx, segment_id, &current_text)? {
+        let untouched_sibling = match &siblings {
+            Some(texts) => {
+                let (baseline_text, baseline_origin): (String, String) = tx.query_row(
+                    "SELECT baseline_target_text, baseline_translation_origin \
+                     FROM segment WHERE id = ?1",
+                    [segment_id],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )?;
+                crate::core::segment::translation_origin::is_untouched_sibling(
+                    &current_text,
+                    &baseline_text,
+                    &baseline_origin,
+                    texts,
+                )
+            }
+            None => false,
+        };
+        if !force && !untouched_sibling && is_unsigned_draft(tx, segment_id, &current_text)? {
             // KHONG ghi mot byte nao. Day KHONG phai mot loi -- xem `needs_confirmation`.
             return Ok(Promoted::Row(
                 current_text,

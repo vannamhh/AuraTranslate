@@ -211,16 +211,16 @@ function pendingRun() {
   let finish: (result: { value: AiTranslateOutcomeWire | null; error: IpcError | null }) => void = () => {
     throw new Error('chua gui')
   }
-  let emit: (text: string) => void = () => {
+  let emit: (piece: { variant: number; text: string }) => void = () => {
     throw new Error('chua gui')
   }
-  const impl = (onToken: (text: string) => void) => {
+  const impl = (onToken: (piece: { variant: number; text: string }) => void) => {
     emit = onToken
     return new Promise<{ value: AiTranslateOutcomeWire | null; error: IpcError | null }>((resolve) => {
       finish = resolve
     })
   }
-  return { impl, emit: (text: string) => emit(text), finish: (r: Parameters<typeof finish>[0]) => finish(r) }
+  return { impl, emit: (text: string) => emit({ variant: 1, text }), finish: (r: Parameters<typeof finish>[0]) => finish(r) }
 }
 
 beforeEach(() => {
@@ -398,15 +398,44 @@ describe('Gửi lại', () => {
     expect(wrapper.get('[data-aip-result-text]').text()).toBe('Xin chào')
     expect(wrapper.find('[data-aip-result-state="generating"]').exists()).toBe(true)
 
-    run.finish({ value: { state: 'done', maybe_truncated: false, usage: USAGE }, error: null })
+    run.finish({
+      value: { state: 'done', usage: USAGE, variants: [{ index: 1, text: 'Xin chào', maybe_truncated: false, has_han: false }] },
+      error: null,
+    })
     await flushPromises()
     expect(screen.translate.aiTranslateStateValue.value).toBe('done')
-    expect(screen.translate.aiTranslateAccumulatedText.value).toBe('Xin chào')
+    expect(screen.translate.aiTranslateVariants.value[0]?.text).toBe('Xin chào')
     expect(screen.translate.aiTranslateUsage.value).toEqual(USAGE)
     expect(wrapper.find('[data-aip-result-state="text"]').exists()).toBe(true)
     expect(hoisted.readRecord.mock.calls.length).toBeGreaterThan(readsBefore)
     expect(screen.state.aiPromptRecord.value?.sent_at).toBe(SENT_AT)
     expect(hoisted.segmentCalls).toEqual([])
+    wrapper.unmount()
+  })
+
+  it('Gửi lại ra ba bản: tab Kết quả hiện đủ ba bản, mỗi bản một tiêu đề theo chỉ số của mô hình', async () => {
+    const screen = await freshScreen()
+    const run = pendingRun()
+    hoisted.resend.mockImplementation(run.impl)
+    const wrapper = await openWith(screen, record({ segment_id: 7 }))
+
+    await wrapper.get('[data-aip-resend]').trigger('click')
+    await flushPromises()
+    run.finish({
+      value: {
+        state: 'done',
+        usage: null,
+        variants: [
+          { index: 1, text: 'Bản một', maybe_truncated: false, has_han: false },
+          { index: 3, text: 'Bản ba', maybe_truncated: false, has_han: false },
+        ],
+      },
+      error: null,
+    })
+    await flushPromises()
+
+    expect(wrapper.findAll('[data-aip-result-text]').map((pre) => pre.text())).toEqual(['Bản một', 'Bản ba'])
+    expect(wrapper.findAll('[data-aip-result-variant-title]').map((h) => h.text())).toEqual(['Bản 1', 'Bản 3'])
     wrapper.unmount()
   })
 
@@ -419,7 +448,10 @@ describe('Gửi lại', () => {
     await wrapper.get('[data-aip-resend]').trigger('click')
     await flushPromises()
     run.emit('Xin ')
-    run.finish({ value: { state: 'cancelled' }, error: null })
+    run.finish({
+      value: { state: 'cancelled', variants: [{ index: 1, text: 'Xin ', maybe_truncated: true, has_han: false }] },
+      error: null,
+    })
     await flushPromises()
 
     expect(wrapper.get('[data-aip-result-text]').text()).toBe('Xin')
@@ -432,9 +464,12 @@ describe('Gửi lại', () => {
 
   it('bản ghi của câu khác câu đang chọn (stale): vẫn gửi bản ghi, kết quả gắn segment_id của bản ghi, thông báo cũ vẫn hiện', async () => {
     const screen = await freshScreen()
-    hoisted.resend.mockImplementation(async (onToken: (t: string) => void) => {
-      onToken('ket qua')
-      return { value: { state: 'done', maybe_truncated: false, usage: null }, error: null }
+    hoisted.resend.mockImplementation(async (onToken: (piece: { variant: number; text: string }) => void) => {
+      onToken({ variant: 1, text: 'ket qua' })
+      return {
+        value: { state: 'done', usage: null, variants: [{ index: 1, text: 'ket qua', maybe_truncated: false, has_han: false }] },
+        error: null,
+      }
     })
     const wrapper = await openWith(screen, record({ segment_id: 7 }))
     screen.caret.value = 9
@@ -495,7 +530,10 @@ describe('Gửi lại', () => {
     await flushPromises()
     expect(hoisted.resend).toHaveBeenCalledTimes(1)
     expect(console.warn).toHaveBeenCalled()
-    run.finish({ value: { state: 'cancelled' }, error: null })
+    run.finish({
+      value: { state: 'cancelled', variants: [{ index: 1, text: 'Xin ', maybe_truncated: true, has_han: false }] },
+      error: null,
+    })
     await flushPromises()
     wrapper.unmount()
   })
@@ -546,9 +584,12 @@ describe('tab Kết quả theo segment_id của bản ghi', () => {
 
   it('kết quả lượt đơn của câu KHÁC không hiện; kết quả của đúng câu thì hiện', async () => {
     const screen = await freshScreen()
-    hoisted.runSegment.mockImplementation(async (_id: number, _set: string | null, onToken: (t: string) => void) => {
-      onToken('cua cau chin')
-      return { value: { state: 'done', maybe_truncated: false, usage: null }, error: null }
+    hoisted.runSegment.mockImplementation(async (_id: number, _set: string | null, onToken: (piece: { variant: number; text: string }) => void) => {
+      onToken({ variant: 1, text: 'cua cau chin' })
+      return {
+        value: { state: 'done', usage: null, variants: [{ index: 1, text: 'cua cau chin', maybe_truncated: false, has_han: false }] },
+        error: null,
+      }
     })
     const wrapper = await openWith(screen, record({ segment_id: 3 }))
     screen.commands.dispatch('ai.prompt_inspector.tab_result')
@@ -570,7 +611,7 @@ describe('tab Kết quả theo segment_id của bản ghi', () => {
         onEvent({ kind: 'planned', calls: [{ call_index: 1, segment_ids: [3, 4] }] })
         onEvent({ kind: 'received', call_index: 1, segment_id: 3, text: 'lo ba', has_han: false, source_hash: 'h3' })
         onEvent({ kind: 'received', call_index: 1, segment_id: 4, text: 'lo bon', has_han: false, source_hash: 'h4' })
-        return { value: { state: 'done', usage: null, maybe_truncated: false }, error: null }
+        return { value: { state: 'done', usage: null, variants: [] }, error: null }
       },
     )
     const wrapper = await openWith(screen, record({ segment_id: 3 }))
@@ -589,16 +630,16 @@ describe('tab Kết quả theo segment_id của bản ghi', () => {
       recordSegmentId: 1,
       singleSegmentId: 1,
       singleState: 'done',
-      singleText: 'don',
+      singleTexts: [{ index: 1, text: 'don' }],
       singleStamp: 5,
       batchText: 'lo',
       batchStamp: 4,
     }
-    expect(state.aiPromptResultFor(base)).toEqual({ kind: 'text', text: 'don', from: 'single' })
-    expect(state.aiPromptResultFor({ ...base, batchStamp: 6 })).toEqual({ kind: 'text', text: 'lo', from: 'batch' })
-    expect(state.aiPromptResultFor({ ...base, singleState: 'generating', singleText: 'dang' })).toEqual({
+    expect(state.aiPromptResultFor(base)).toEqual({ kind: 'text', texts: [{ index: 1, text: 'don' }], from: 'single' })
+    expect(state.aiPromptResultFor({ ...base, batchStamp: 6 })).toEqual({ kind: 'text', texts: [{ index: 1, text: 'lo' }], from: 'batch' })
+    expect(state.aiPromptResultFor({ ...base, singleState: 'generating', singleTexts: [{ index: 1, text: 'dang' }] })).toEqual({
       kind: 'generating',
-      text: 'dang',
+      texts: [{ index: 1, text: 'dang' }],
     })
     expect(state.aiPromptResultFor({ ...base, singleSegmentId: 2, batchText: null })).toEqual({ kind: 'empty' })
   })

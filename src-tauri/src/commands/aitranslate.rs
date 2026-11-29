@@ -55,15 +55,16 @@
 
 use crate::commands::aiconfig::{endpoint_and_model_set, provider_needs_key};
 use crate::commands::aiprompt::{
-    AiCallRecord, AiCallRecordsState, AssembledPromptWire, CallSpec, LastAssembledPromptState,
-    OperationPromptContext, RecordedSegment, assemble_and_record_prompt, assemble_call,
-    next_call_record_stamp, prepare_operation_prompt, segment_not_in_chapter,
+    AiCallRecord, AiCallRecordsState, CallSpec, LastAssembledPromptState, OperationPromptContext,
+    RecordedSegment, TmRowsCache, assemble_call, assemble_record_with_tm, next_call_record_stamp,
+    prepare_operation_prompt, segment_not_in_chapter,
 };
 use crate::commands::project::{OpenWork, OpenWorkState};
 use crate::commands::segment::source_text_hash;
 use crate::core::ai::batch::{
-    BlockEnd, BlockStream, CallEntry, DiscardReason, PlanScope, PlanSegment, PlannedCall,
-    StreamEnd, Verdict, has_han, plan_calls, reconcile, system_with_block_format,
+    BlockStream, CallEntry, DiscardReason, PlanScope, PlanSegment, PlannedCall, SINGLE_VARIANTS,
+    StreamEnd, Variant, Verdict, has_han, plan_calls, read_variants, reconcile,
+    system_with_block_format,
 };
 use crate::core::ai::client::{OpenAiChatClient, OpenAiClientError};
 use crate::core::aiconfig::{
@@ -284,7 +285,8 @@ pub struct PreparedTranslateCall {
 /// "Not an error — no `IpcError`, no alert"), không một nhánh của `Result::Err`.
 pub enum PrepareOutcome {
     NotConfigured,
-    Ready(PreparedTranslateCall),
+    /// The call, and the sentence's source exactly as the recorded prompt was built from it.
+    Ready(PreparedTranslateCall, String),
 }
 
 /// Đọc SỐ CÒN LẠI của MỘT trường `AiConfigField` đã phân giải hai tầng — chuỗi rỗng khi trường
@@ -435,23 +437,27 @@ pub fn prepare_translate_call_with_key(
         return Ok(PrepareOutcome::NotConfigured);
     };
 
-    let assembled: AssembledPromptWire = assemble_and_record_prompt(
+    let assembled = assemble_record_with_tm(
         Some(global_store),
         Some(open_work),
         record,
         prompt_set_name,
         segment_id,
+        &mut TmRowsCache::default(),
     )?;
 
-    Ok(PrepareOutcome::Ready(PreparedTranslateCall {
-        endpoint,
-        model,
-        temperature,
-        max_tokens,
-        api_key,
-        prompt: assembled.prompt,
-        system: assembled.system,
-    }))
+    Ok(PrepareOutcome::Ready(
+        PreparedTranslateCall {
+            endpoint,
+            model,
+            temperature,
+            max_tokens,
+            api_key,
+            prompt: assembled.prompt,
+            system: assembled.system,
+        },
+        assembled.source_text,
+    ))
 }
 
 /// Builds a call from the prompt string the record already holds, byte for byte: it never
@@ -476,12 +482,17 @@ pub fn prepare_resend_call_with_key(
     record: &LastAssembledPromptState,
     key: &mut ApiKeySource,
 ) -> Result<(i64, PrepareOutcome), IpcError> {
-    let (segment_id, prompt, system) = {
+    let (segment_id, prompt, system, source_text) = {
         let guard = record
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         match guard.as_ref() {
-            Some(r) => (r.segment_id, r.prompt.clone(), r.system.clone()),
+            Some(r) => (
+                r.segment_id,
+                r.prompt.clone(),
+                r.system.clone(),
+                r.source_text.clone(),
+            ),
             None => return Err(no_prompt_to_resend()),
         }
     };
@@ -501,15 +512,18 @@ pub fn prepare_resend_call_with_key(
     };
     Ok((
         segment_id,
-        PrepareOutcome::Ready(PreparedTranslateCall {
-            endpoint,
-            model,
-            temperature,
-            max_tokens,
-            api_key,
-            prompt,
-            system,
-        }),
+        PrepareOutcome::Ready(
+            PreparedTranslateCall {
+                endpoint,
+                model,
+                temperature,
+                max_tokens,
+                api_key,
+                prompt,
+                system,
+            },
+            source_text,
+        ),
     ))
 }
 
@@ -804,7 +818,8 @@ impl AiTranslateGeneration {
 pub async fn run_translate_call<P: TranslationProvider>(
     provider: &P,
     prepared: &PreparedTranslateCall,
-    channel: &tauri::ipc::Channel<String>,
+    source_text: &str,
+    channel: &tauri::ipc::Channel<AiTranslatePieceWire>,
     should_cancel: &dyn Fn() -> bool,
 ) -> Result<SingleRun, SingleRunError<P::Error>> {
     let request = TranslateRequest {
@@ -821,11 +836,14 @@ pub async fn run_translate_call<P: TranslationProvider>(
         let mut on_token = |text: &str| {
             // Pieces are pushed one line at a time so the opening a piece belongs to is known.
             for part in text.split_inclusive('\n') {
-                let first_opening = reader.ended_openings(1) == 0;
                 for piece in reader.push(part) {
-                    if piece.index == 1 && first_opening {
+                    let first_opening = reader.ended_openings(piece.index) == 0;
+                    if first_opening && (1..=SINGLE_VARIANTS as u32).contains(&piece.index) {
                         // A closed channel or transient error leaves earlier text on screen.
-                        let _ = channel.send(piece.text);
+                        let _ = channel.send(AiTranslatePieceWire {
+                            variant: piece.index,
+                            text: piece.text,
+                        });
                     }
                 }
             }
@@ -837,24 +855,22 @@ pub async fn run_translate_call<P: TranslationProvider>(
     .map_err(SingleRunError::Provider)?;
     let blocks = reader.finish();
     match result {
-        TranslateOutcome::Cancelled => Ok(SingleRun::Cancelled),
+        TranslateOutcome::Cancelled => Ok(SingleRun::Cancelled {
+            variants: read_variants(&blocks, source_text, false),
+        }),
         TranslateOutcome::Done {
             usage,
             finish_reason,
         } => {
-            let mut first = blocks.iter().filter(|b| b.index == 1);
-            match (first.next(), first.next()) {
-                (Some(block), None)
-                    if !block.text.is_empty() && block.end != BlockEnd::Superseded =>
-                {
-                    Ok(SingleRun::Done {
-                        usage,
-                        finish_reason,
-                        block_open: block.end == BlockEnd::StreamEnd,
-                    })
-                }
-                _ => Err(SingleRunError::ResultMissing),
+            let variants = read_variants(
+                &blocks,
+                source_text,
+                finish_reason.as_deref() == Some("stop"),
+            );
+            if variants.is_empty() {
+                return Err(SingleRunError::ResultMissing);
             }
+            Ok(SingleRun::Done { usage, variants })
         }
     }
 }
@@ -862,19 +878,19 @@ pub async fn run_translate_call<P: TranslationProvider>(
 /// What the single-sentence reader made of a finished call.
 #[derive(Debug, PartialEq)]
 pub enum SingleRun {
-    Cancelled,
+    Cancelled {
+        variants: Vec<Variant>,
+    },
     Done {
         usage: Option<TranslateUsage>,
-        finish_reason: Option<String>,
-        /// Block 1 had not closed when the stream ended.
-        block_open: bool,
+        variants: Vec<Variant>,
     },
 }
 
 #[derive(Debug, PartialEq)]
 pub enum SingleRunError<E> {
     Provider(E),
-    /// The model answered, but block 1 is absent, repeated or empty.
+    /// The model answered, but no usable variant block came out of it.
     ResultMissing,
 }
 
@@ -2264,12 +2280,13 @@ fn emit_verdicts(
 /// riêng CƠ CHẾ điều phối lệnh của Tauri đòi.
 async fn send_prepared_translate_call(
     prepared: PreparedTranslateCall,
-    channel: tauri::ipc::Channel<String>,
+    source_text: String,
+    channel: tauri::ipc::Channel<AiTranslatePieceWire>,
     generation_state: AiTranslateGeneration,
     generation: u64,
     activity: AiTranslateActivityGuard,
 ) -> Result<SingleRun, IpcError> {
-    send_with_cancel(prepared, channel, activity, move || {
+    send_with_cancel(prepared, source_text, channel, activity, move || {
         !generation_state.is_current(generation)
     })
     .await
@@ -2277,7 +2294,8 @@ async fn send_prepared_translate_call(
 
 async fn send_with_cancel(
     prepared: PreparedTranslateCall,
-    channel: tauri::ipc::Channel<String>,
+    source_text: String,
+    channel: tauri::ipc::Channel<AiTranslatePieceWire>,
     activity: AiTranslateActivityGuard,
     should_cancel: impl Fn() -> bool + Send + 'static,
 ) -> Result<SingleRun, IpcError> {
@@ -2285,12 +2303,15 @@ async fn send_with_cancel(
         let _activity = activity;
         let provider = OpenAiChatClient::new();
         if should_cancel() {
-            return Ok(SingleRun::Cancelled);
+            return Ok(SingleRun::Cancelled {
+                variants: Vec::new(),
+            });
         }
 
         tauri::async_runtime::handle().block_on(run_translate_call(
             &provider,
             &prepared,
+            &source_text,
             &channel,
             &should_cancel,
         ))
@@ -2547,10 +2568,12 @@ pub fn operation_result_wire(
     result: Result<AiTranslateBatchOutcome, OperationError<OpenAiClientError>>,
 ) -> Result<AiTranslateOutcomeWire, IpcError> {
     match result {
-        Ok(AiTranslateBatchOutcome::Cancelled) => Ok(AiTranslateOutcomeWire::Cancelled),
+        Ok(AiTranslateBatchOutcome::Cancelled) => Ok(AiTranslateOutcomeWire::Cancelled {
+            variants: Vec::new(),
+        }),
         Ok(AiTranslateBatchOutcome::Done) => Ok(AiTranslateOutcomeWire::Done {
             usage: None,
-            maybe_truncated: false,
+            variants: Vec::new(),
         }),
         Err(OperationError::Provider {
             call_index,
@@ -2616,7 +2639,7 @@ fn now_utc_iso8601(global: &Store) -> Option<String> {
 /// spec 4.8): `generating` không có mặt ở đây (nó là trạng thái webview tự giữ TRONG LÚC lời gọi
 /// này chưa trả về — Phase 3), và `error` đi qua `Result::Err(IpcError)` của chính lệnh này,
 /// không qua biến thể nào ở đây.
-#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum AiTranslateOutcomeWire {
     /// `endpoint`/`model` rỗng, hoặc chưa có khoá API nào lưu — KHÔNG một lượt gọi mạng nào đã
@@ -2630,14 +2653,48 @@ pub enum AiTranslateOutcomeWire {
     /// đây — tổng của lô đi qua từng [`AiTranslateBatchEventWire::Done`], không qua giá trị cuối
     /// dùng chung này (hai wire khác hình dạng, không nên đọc `usage` ở đây cho một lô).
     ///
-    /// `maybe_truncated`: the provider sent no `finish_reason` or one other than `"stop"`; only
-    /// the one-sentence path can set it.
+    /// `variants`: the final list of the one-sentence path (AD-70 rules 3, 4); a batch always
+    /// sends it empty.
     Done {
         usage: Option<AiTranslateUsageWire>,
-        maybe_truncated: bool,
+        variants: Vec<AiTranslateVariantWire>,
     },
     /// Huỷ giữa chừng — token đã nhận ở lại trên màn hình webview, không khung nào gửi thêm.
-    Cancelled,
+    /// `variants` is what the reader made of the text received so far (empty for a batch).
+    Cancelled {
+        variants: Vec<AiTranslateVariantWire>,
+    },
+}
+
+/// A piece of streamed text of one-sentence variant `variant` (1..=3); display only (FR74).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct AiTranslatePieceWire {
+    pub variant: u32,
+    pub text: String,
+}
+
+/// One final variant of a one-sentence result, keeping the model's own block number.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct AiTranslateVariantWire {
+    pub index: u32,
+    pub text: String,
+    pub maybe_truncated: bool,
+    pub has_han: bool,
+}
+
+impl From<Variant> for AiTranslateVariantWire {
+    fn from(v: Variant) -> Self {
+        Self {
+            index: v.index,
+            text: v.text,
+            maybe_truncated: v.maybe_truncated,
+            has_han: v.has_han,
+        }
+    }
+}
+
+fn variants_wire(variants: Vec<Variant>) -> Vec<AiTranslateVariantWire> {
+    variants.into_iter().map(Into::into).collect()
 }
 
 /// Ánh xạ THUẦN `TranslateOutcome -> AiTranslateOutcomeWire` cho lượt dịch MỘT SEGMENT — tách
@@ -2653,14 +2710,12 @@ pub enum AiTranslateOutcomeWire {
 /// `AppHandle`.
 pub fn single_run_outcome_wire(outcome: SingleRun) -> AiTranslateOutcomeWire {
     match outcome {
-        SingleRun::Cancelled => AiTranslateOutcomeWire::Cancelled,
-        SingleRun::Done {
-            usage,
-            finish_reason,
-            block_open,
-        } => AiTranslateOutcomeWire::Done {
+        SingleRun::Cancelled { variants } => AiTranslateOutcomeWire::Cancelled {
+            variants: variants_wire(variants),
+        },
+        SingleRun::Done { usage, variants } => AiTranslateOutcomeWire::Done {
             usage: usage.map(AiTranslateUsageWire::from),
-            maybe_truncated: block_open || finish_reason.as_deref() != Some("stop"),
+            variants: variants_wire(variants),
         },
     }
 }
@@ -2671,9 +2726,10 @@ pub fn single_run_outcome_wire(outcome: SingleRun) -> AiTranslateOutcomeWire {
 pub mod wire {
     use super::AiTranslateUsageWire;
     use super::{
-        AiTranslateBatchEventWire, AiTranslateGeneration, AiTranslateOutcomeWire, AiTranslateScope,
-        AppStores, OperationCallSource, PrepareOperationOutcome, PrepareOutcome, ResendCallSource,
-        SingleRun, StoreAccess, prepare_resend_call_with_key, prepare_translate_call_with_key,
+        AiTranslateBatchEventWire, AiTranslateGeneration, AiTranslateOutcomeWire,
+        AiTranslatePieceWire, AiTranslateScope, AppStores, OperationCallSource,
+        PrepareOperationOutcome, PrepareOutcome, ResendCallSource, SingleRun, StoreAccess,
+        prepare_resend_call_with_key, prepare_translate_call_with_key,
         prepare_translate_operation_with_key, prepare_with_api_key, resend_plan,
         send_prepared_operation, send_prepared_translate_call, single_run_outcome_wire,
     };
@@ -2704,7 +2760,7 @@ pub mod wire {
         app: tauri::AppHandle<R>,
         segment_id: i64,
         prompt_set_name: Option<String>,
-        channel: tauri::ipc::Channel<String>,
+        channel: tauri::ipc::Channel<AiTranslatePieceWire>,
     ) -> Result<AiTranslateOutcomeWire, IpcError> {
         use tauri::Manager as _;
 
@@ -2745,9 +2801,9 @@ pub mod wire {
             })
         })?;
 
-        let prepared = match prepared {
+        let (prepared, source_text) = match prepared {
             PrepareOutcome::NotConfigured => return Ok(AiTranslateOutcomeWire::NotConfigured),
-            PrepareOutcome::Ready(p) => p,
+            PrepareOutcome::Ready(p, source_text) => (p, source_text),
         };
 
         // `prepared.model`/`prepared.prompt` doc TRUOC khi `prepared` bi MOVE lam tham so cua
@@ -2759,17 +2815,19 @@ pub mod wire {
         let model_sent = prepared.model.clone();
         let prompt_sent = prepared.prompt.clone();
         let system_sent = prepared.system.clone();
-        let outcome =
-            send_prepared_translate_call(prepared, channel, generation_state, generation, activity)
-                .await;
+        let outcome = send_prepared_translate_call(
+            prepared,
+            source_text,
+            channel,
+            generation_state,
+            generation,
+            activity,
+        )
+        .await;
 
         match outcome {
-            Ok(SingleRun::Cancelled) => Ok(single_run_outcome_wire(SingleRun::Cancelled)),
-            Ok(SingleRun::Done {
-                usage,
-                finish_reason,
-                block_open,
-            }) => {
+            Ok(run @ SingleRun::Cancelled { .. }) => Ok(single_run_outcome_wire(run)),
+            Ok(SingleRun::Done { usage, variants }) => {
                 if let Some(global) = app.try_state::<Store>()
                     && let Some(sent_at) = super::now_utc_iso8601(&global)
                 {
@@ -2783,11 +2841,7 @@ pub mod wire {
                         usage.map(AiTranslateUsageWire::from),
                     );
                 }
-                Ok(single_run_outcome_wire(SingleRun::Done {
-                    usage,
-                    finish_reason,
-                    block_open,
-                }))
+                Ok(single_run_outcome_wire(SingleRun::Done { usage, variants }))
             }
             Err(err) => Err(err),
         }
@@ -2799,7 +2853,7 @@ pub mod wire {
     #[tauri::command]
     pub async fn ai_translate_resend<R: tauri::Runtime>(
         app: tauri::AppHandle<R>,
-        channel: tauri::ipc::Channel<String>,
+        channel: tauri::ipc::Channel<AiTranslatePieceWire>,
     ) -> Result<AiTranslateOutcomeWire, IpcError> {
         use tauri::Manager as _;
 
@@ -2832,25 +2886,27 @@ pub mod wire {
             })
         })?;
 
-        let prepared = match prepared {
+        let (prepared, source_text) = match prepared {
             PrepareOutcome::NotConfigured => return Ok(AiTranslateOutcomeWire::NotConfigured),
-            PrepareOutcome::Ready(p) => p,
+            PrepareOutcome::Ready(p, source_text) => (p, source_text),
         };
 
         let model_sent = prepared.model.clone();
         let prompt_sent = prepared.prompt.clone();
         let system_sent = prepared.system.clone();
-        let outcome =
-            send_prepared_translate_call(prepared, channel, generation_state, generation, activity)
-                .await;
+        let outcome = send_prepared_translate_call(
+            prepared,
+            source_text,
+            channel,
+            generation_state,
+            generation,
+            activity,
+        )
+        .await;
 
         match outcome {
-            Ok(SingleRun::Cancelled) => Ok(single_run_outcome_wire(SingleRun::Cancelled)),
-            Ok(SingleRun::Done {
-                usage,
-                finish_reason,
-                block_open,
-            }) => {
+            Ok(run @ SingleRun::Cancelled { .. }) => Ok(single_run_outcome_wire(run)),
+            Ok(SingleRun::Done { usage, variants }) => {
                 if let Some(global) = app.try_state::<Store>()
                     && let Some(sent_at) = super::now_utc_iso8601(&global)
                 {
@@ -2864,11 +2920,7 @@ pub mod wire {
                         usage.map(AiTranslateUsageWire::from),
                     );
                 }
-                Ok(single_run_outcome_wire(SingleRun::Done {
-                    usage,
-                    finish_reason,
-                    block_open,
-                }))
+                Ok(single_run_outcome_wire(SingleRun::Done { usage, variants }))
             }
             Err(err) => Err(err),
         }
@@ -2936,7 +2988,7 @@ pub mod wire {
             let _ = channel.send(AiTranslateBatchEventWire::Planned { calls: Vec::new() });
             return Ok(AiTranslateOutcomeWire::Done {
                 usage: None,
-                maybe_truncated: false,
+                variants: Vec::new(),
             });
         };
 

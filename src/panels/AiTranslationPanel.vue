@@ -59,14 +59,14 @@ import {
 import { aiUsageVisible } from '../aiUsageVisibleState'
 import { clearAiPromptAssembleError, refreshAiPromptRecord } from '../aiPromptInspectorState'
 import {
-  aiTranslateAccumulatedText,
   aiTranslateError,
-  aiTranslateMaybeTruncated,
   aiTranslateRunSegmentId,
   aiTranslateStateValue,
   aiTranslateUsage,
+  aiTranslateVariants,
   isAiTranslateResultStale,
 } from '../aiTranslateState'
+import type { AiTranslateVariant } from '../aiTranslateState'
 // Story 4.9, Phase 3 — "Dịch theo LÔ với tiến độ và huỷ giữa chừng" (FR73, AD-22, AC2).
 import {
   aiTranslateBatchDoneCount,
@@ -195,7 +195,7 @@ const canPromoteAiTranslate = computed<boolean>(() => {
   if (
     !isAiTranslateStale.value &&
     (aiTranslateStateValue.value === 'done' || aiTranslateStateValue.value === 'cancelled') &&
-    aiTranslateAccumulatedText.value !== ''
+    aiTranslateVariants.value.length > 0
   ) {
     return true
   }
@@ -362,10 +362,39 @@ const batchRowTexts = computed<string[]>(() => {
   return aiTranslateBatchRows.value.map((row) => (row.text !== '' ? row.text : (sourceById.get(row.segmentId) ?? '')))
 })
 
-const aiTranslateParts = computed(() => {
+const VARIANT_TOTAL = 3
+
+const variantCard = (index: number): AiTranslateVariant | null =>
+  aiTranslateVariants.value.find((variant) => variant.index === index) ?? null
+
+const variantCardParts = computed(() => {
   const entry = conventionSuggestionSingle.value
-  const marks = entry !== null && entry.segmentId === aiTranslateRunSegmentId.value ? entry : null
-  return conventionSuggestionParts(aiTranslateAccumulatedText.value, marks)
+  const marks = entry !== null && entry.segmentId === aiTranslateRunSegmentId.value ? entry.byVariant : null
+  return new Map(
+    aiTranslateVariants.value.map((variant) => [
+      variant.index,
+      conventionSuggestionParts(variant.text, marks?.get(variant.index) ?? null),
+    ]),
+  )
+})
+
+// A cancel flags its last variant too, but the "cancelled" line already says so and the provider is not to blame.
+const showsMaybeTruncated = (index: number): boolean =>
+  aiTranslateStateValue.value === 'done' && variantCard(index)?.maybeTruncated === true
+
+const canPromoteVariant = computed<boolean>(
+  () =>
+    !isAiTranslateStale.value &&
+    (aiTranslateStateValue.value === 'done' || aiTranslateStateValue.value === 'cancelled'),
+)
+
+const variantsReceivedText = computed<string | null>(() => {
+  const received = aiTranslateVariants.value.length
+  if (aiTranslateStateValue.value !== 'done' || received === 0 || received >= VARIANT_TOTAL) return null
+  return t('panel.ai_translation.variants_received', {
+    count: String(received),
+    total: String(VARIANT_TOTAL),
+  })
 })
 
 const batchRowParts = computed(() =>
@@ -636,18 +665,93 @@ const openSettingsLabel = computed(() =>
         {{ promoteBatchReportText }}
       </p>
       <div
-        v-if="(aiTranslateAccumulatedText !== '' || aiTranslateMaybeTruncated || (aiUsageVisible && aiTranslateUsageLineValue !== null)) && !isAiTranslateStale"
+        v-if="(aiTranslateVariants.length > 0 || (aiUsageVisible && aiTranslateUsageLineValue !== null)) && !isAiTranslateStale"
         class="ai-result-card"
         data-ai-result-card
       >
-        <p v-if="aiTranslateAccumulatedText !== '' && !isAiTranslateStale" class="ai-translate-text" data-ai-translate-text>
-          <template v-for="(part, partIndex) in aiTranslateParts" :key="partIndex">
-            <!-- aura-allow-text: DỮ LIỆU (văn bản do AI sinh ra, chảy dần qua Channel; phần khớp quy ước mang `title`). -->
-            <span :class="{ 'convention-mark': part.title !== null }" :title="part.title ?? undefined" :data-convention-suggestion-mark="part.title !== null ? '' : undefined">{{ part.text }}</span>
-          </template>
-        </p>
-        <p v-if="aiTranslateMaybeTruncated" class="ai-translate-usage" role="status" data-ai-translate-maybe-truncated>
-          {{ t('panel.ai_translation.flag_maybe_truncated') }}
+        <div class="ai-variants">
+        <div v-if="variantCard(1) !== null" class="ai-variant" data-ai-variant="1">
+          <p class="ai-variant-head">
+            <span class="ai-variant-title">{{ t('panel.ai_translation.variant_title', { number: '1' }) }}</span>
+            <span v-if="variantCard(1)?.hasHan" class="ai-batch-row-flag" data-ai-variant-han>
+              {{ t('panel.ai_translation.flag_has_han') }}
+            </span>
+          </p>
+          <p class="ai-translate-text" data-ai-translate-text>
+            <template v-for="(part, partIndex) in variantCardParts.get(1)" :key="partIndex">
+              <!-- aura-allow-text: DỮ LIỆU (văn bản do AI sinh ra, chảy dần qua Channel; phần khớp quy ước mang `title`). -->
+              <span :class="{ 'convention-mark': part.title !== null }" :title="part.title ?? undefined" :data-convention-suggestion-mark="part.title !== null ? '' : undefined">{{ part.text }}</span>
+            </template>
+          </p>
+          <p v-if="showsMaybeTruncated(1)" class="ai-translate-usage" role="status" data-ai-translate-maybe-truncated>
+            {{ t('panel.ai_translation.flag_maybe_truncated') }}
+          </p>
+          <button
+            type="button"
+            class="ui-btn"
+            data-ai-translate-promote-variant="1"
+            :disabled="!canPromoteVariant"
+            @click="dispatch('ai.translate.promote_variant_1')"
+          >
+            {{ t('command.ai.translate.promote_variant_1') }}
+          </button>
+        </div>
+        <div v-if="variantCard(2) !== null" class="ai-variant" data-ai-variant="2">
+          <p class="ai-variant-head">
+            <span class="ai-variant-title">{{ t('panel.ai_translation.variant_title', { number: '2' }) }}</span>
+            <span v-if="variantCard(2)?.hasHan" class="ai-batch-row-flag" data-ai-variant-han>
+              {{ t('panel.ai_translation.flag_has_han') }}
+            </span>
+          </p>
+          <p class="ai-translate-text" data-ai-translate-text>
+            <template v-for="(part, partIndex) in variantCardParts.get(2)" :key="partIndex">
+              <!-- aura-allow-text: DỮ LIỆU (văn bản do AI sinh ra, chảy dần qua Channel; phần khớp quy ước mang `title`). -->
+              <span :class="{ 'convention-mark': part.title !== null }" :title="part.title ?? undefined" :data-convention-suggestion-mark="part.title !== null ? '' : undefined">{{ part.text }}</span>
+            </template>
+          </p>
+          <p v-if="showsMaybeTruncated(2)" class="ai-translate-usage" role="status" data-ai-translate-maybe-truncated>
+            {{ t('panel.ai_translation.flag_maybe_truncated') }}
+          </p>
+          <button
+            type="button"
+            class="ui-btn"
+            data-ai-translate-promote-variant="2"
+            :disabled="!canPromoteVariant"
+            @click="dispatch('ai.translate.promote_variant_2')"
+          >
+            {{ t('command.ai.translate.promote_variant_2') }}
+          </button>
+        </div>
+        <div v-if="variantCard(3) !== null" class="ai-variant" data-ai-variant="3">
+          <p class="ai-variant-head">
+            <span class="ai-variant-title">{{ t('panel.ai_translation.variant_title', { number: '3' }) }}</span>
+            <span v-if="variantCard(3)?.hasHan" class="ai-batch-row-flag" data-ai-variant-han>
+              {{ t('panel.ai_translation.flag_has_han') }}
+            </span>
+          </p>
+          <p class="ai-translate-text" data-ai-translate-text>
+            <template v-for="(part, partIndex) in variantCardParts.get(3)" :key="partIndex">
+              <!-- aura-allow-text: DỮ LIỆU (văn bản do AI sinh ra, chảy dần qua Channel; phần khớp quy ước mang `title`). -->
+              <span :class="{ 'convention-mark': part.title !== null }" :title="part.title ?? undefined" :data-convention-suggestion-mark="part.title !== null ? '' : undefined">{{ part.text }}</span>
+            </template>
+          </p>
+          <p v-if="showsMaybeTruncated(3)" class="ai-translate-usage" role="status" data-ai-translate-maybe-truncated>
+            {{ t('panel.ai_translation.flag_maybe_truncated') }}
+          </p>
+          <button
+            type="button"
+            class="ui-btn"
+            data-ai-translate-promote-variant="3"
+            :disabled="!canPromoteVariant"
+            @click="dispatch('ai.translate.promote_variant_3')"
+          >
+            {{ t('command.ai.translate.promote_variant_3') }}
+          </button>
+        </div>
+        </div>
+        <p v-if="variantsReceivedText !== null" class="ai-translate-usage" role="status" data-ai-variants-received>
+          <!-- aura-allow-text: KẾT QUẢ của t() (số bản nhận được trên ba). -->
+          {{ variantsReceivedText }}
         </p>
         <p
           v-if="aiUsageVisible && aiTranslateUsageLineValue !== null && !isAiTranslateStale"
@@ -989,6 +1093,38 @@ const openSettingsLabel = computed(() =>
   text-decoration-color: var(--color-on-surface-variant);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
+}
+
+.ai-variants {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-unit) * 30)), 1fr));
+  gap: var(--space-panel-block);
+}
+
+.ai-variant {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-unit) * 1);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.ai-variant > button {
+  margin-top: auto;
+}
+
+.ai-variant .ai-translate-text {
+  overflow-wrap: anywhere;
+}
+
+.ai-variant-head {
+  margin: 0;
+  display: flex;
+  gap: calc(var(--space-unit) * 2);
+  font-family: var(--face-ui-sm);
+  font-size: var(--font-ui-sm);
+  line-height: var(--leading-ui-sm);
+  color: var(--color-on-surface-variant);
 }
 
 .ai-translate-text {

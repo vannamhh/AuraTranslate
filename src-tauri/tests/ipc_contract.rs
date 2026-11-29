@@ -2666,7 +2666,7 @@ fn the_ai_translate_wires_are_registered_and_keep_their_parameter_names() {
         normalize_param_list(&segment_params),
         normalize_param_list(
             "app: tauri::AppHandle<R>, segment_id: i64, prompt_set_name: Option<String>, \
-             channel: tauri::ipc::Channel<String>,"
+             channel: tauri::ipc::Channel<AiTranslatePieceWire>,"
         ),
         "vo `ai_translate_segment` trong `pub mod wire` cua commands/aitranslate.rs khong con \
          dung danh sach tham so mong doi -- doi ten/thu tu tham so la doi DAY, va \
@@ -2684,7 +2684,9 @@ fn the_ai_translate_wires_are_registered_and_keep_their_parameter_names() {
     let resend_params = fn_param_list_async(&aitranslate_src, "ai_translate_resend");
     assert_eq!(
         normalize_param_list(&resend_params),
-        normalize_param_list("app: tauri::AppHandle<R>, channel: tauri::ipc::Channel<String>,"),
+        normalize_param_list(
+            "app: tauri::AppHandle<R>, channel: tauri::ipc::Channel<AiTranslatePieceWire>,"
+        ),
         "vo `ai_translate_resend` khong nhan prompt tu webview: chi `channel`."
     );
 
@@ -2730,7 +2732,7 @@ fn the_ai_translate_wires_are_registered_and_keep_their_parameter_names() {
         normalize_param_list(&promote_params),
         normalize_param_list(
             "app: tauri::AppHandle<R>, segment_id: i64, target_text: String, force: bool, \
-             source_hash: Option<String>,"
+             source_hash: Option<String>, sibling_texts: Option<Vec<String>>,"
         ),
         "vo `promote_ai_translation` trong `commands/segment/wire.rs` khong con \
          dung danh sach tham so mong doi -- doi ten/thu tu tham so la doi DAY, va \

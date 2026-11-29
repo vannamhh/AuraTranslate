@@ -36,12 +36,12 @@ import {
 } from './aiPromptInspectorState'
 import type { AiPromptTierBlockKind } from './aiPromptInspectorState'
 import {
-  aiTranslateAccumulatedText,
   aiTranslateError,
   aiTranslateRunSegmentId,
   aiTranslateStartStamp,
   aiTranslateStateValue,
   aiTranslateUsage,
+  aiTranslateVariants,
 } from './aiTranslateState'
 import {
   aiTranslateBatchRows,
@@ -245,7 +245,7 @@ const result = computed(() => {
     recordSegmentId: rec.segment_id,
     singleSegmentId: aiTranslateRunSegmentId.value,
     singleState: aiTranslateStateValue.value,
-    singleText: aiTranslateAccumulatedText.value,
+    singleTexts: aiTranslateVariants.value.map((variant) => ({ index: variant.index, text: variant.text })),
     singleStamp: aiTranslateStartStamp.value,
     batchText: aiTranslateBatchTextForSegment(aiTranslateBatchRows.value, rec.segment_id),
     batchStamp: aiTranslateBatchStartStamp.value,
@@ -426,8 +426,13 @@ const resultUsage = computed(() => {
               {{ t('panel.ai_translation.state_cancelled') }}
             </p>
             <p v-else class="aip-hidden" data-aip-result-state="text" />
-            <!-- aura-allow-text: DỮ LIỆU (bản dịch AI đang chảy về, không phải chữ giao diện). -->
-            <pre class="aip-result-text" data-aip-result-text>{{ result.text }}</pre>
+            <template v-for="entry in result.texts" :key="entry.index">
+              <h4 v-if="result.kind === 'text' && result.from === 'single'" class="aip-sh" data-aip-result-variant-title>
+                {{ t('panel.ai_translation.variant_title', { number: String(entry.index) }) }}
+              </h4>
+              <!-- aura-allow-text: DỮ LIỆU (bản dịch AI đang chảy về, không phải chữ giao diện). -->
+              <pre class="aip-result-text" data-aip-result-text>{{ entry.text }}</pre>
+            </template>
             <p v-if="resultUsage !== null" class="aip-note" data-aip-result-usage>
               <!-- aura-allow-text: KẾT QUẢ của t() (số token, chi phí). -->
               {{ t(resultUsage.key, resultUsage.params) }}

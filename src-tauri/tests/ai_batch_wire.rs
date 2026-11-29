@@ -14,8 +14,8 @@ use auratranslate_lib::commands::aiprompt::{
     AiCallRecordsState, LastAssembledPromptState, read_prompt_record_for_segment,
 };
 use auratranslate_lib::commands::aitranslate::{
-    AiTranslateBatchEventWire, AiTranslateGeneration, AiTranslateOutcomeWire, AiTranslateScope,
-    wire,
+    AiTranslateBatchEventWire, AiTranslateGeneration, AiTranslateOutcomeWire, AiTranslatePieceWire,
+    AiTranslateScope, wire,
 };
 use auratranslate_lib::commands::project::{OpenWork, OpenWorkState, create_work_from_text};
 use auratranslate_lib::commands::promptset::prompt_set_create;
@@ -545,14 +545,31 @@ impl SingleRun {
     }
 }
 
+fn piece_text(json: &str) -> String {
+    let piece: serde_json::Value = serde_json::from_str(json).expect("piece json");
+    piece["text"].as_str().expect("piece text").to_owned()
+}
+
+fn done_variants(
+    result: &Result<AiTranslateOutcomeWire, auratranslate_lib::core::i18n::IpcError>,
+) -> Vec<(u32, String, bool)> {
+    match result {
+        Ok(AiTranslateOutcomeWire::Done { variants, .. }) => variants
+            .iter()
+            .map(|v| (v.index, v.text.clone(), v.maybe_truncated))
+            .collect(),
+        other => panic!("expected Done, got {other:?}"),
+    }
+}
+
 fn run_single(h: &Harness, id: i64) -> SingleRun {
     let pieces = Arc::new(Mutex::new(Vec::<String>::new()));
     let sink = Arc::clone(&pieces);
-    let channel = tauri::ipc::Channel::<String>::new(move |body| {
+    let channel = tauri::ipc::Channel::<AiTranslatePieceWire>::new(move |body| {
         if let tauri::ipc::InvokeResponseBody::Json(json) = body {
             sink.lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .push(serde_json::from_str(&json).expect("piece json"));
+                .push(piece_text(&json));
         }
         Ok(())
     });
@@ -750,7 +767,10 @@ fn a_cancel_between_two_calls_sends_exactly_the_calls_already_started_and_closes
             wire::ai_translate_cancel(handle.clone());
         }
     });
-    assert!(matches!(result, Ok(AiTranslateOutcomeWire::Cancelled)));
+    assert!(matches!(
+        result,
+        Ok(AiTranslateOutcomeWire::Cancelled { .. })
+    ));
     assert_eq!(h.accepted.load(Ordering::SeqCst), 1);
     assert_eq!(of_kind(&events, "call_done").len(), 1);
     assert!(of_kind(&events, "call_started").len() == 1);
@@ -779,7 +799,10 @@ fn a_cancel_mid_stream_still_closes_the_call_and_marks_the_open_sentences_interr
             wire::ai_translate_cancel(handle.clone());
         }
     });
-    assert!(matches!(result, Ok(AiTranslateOutcomeWire::Cancelled)));
+    assert!(matches!(
+        result,
+        Ok(AiTranslateOutcomeWire::Cancelled { .. })
+    ));
     assert_eq!(
         of_kind(&events, "call_done").len(),
         1,
@@ -1117,6 +1140,7 @@ fn promoting_a_received_sentence_is_refused_after_its_source_changed_and_writes_
         text.clone(),
         false,
         Some(hash.clone()),
+        None,
     )
     .expect_err("a changed source must be refused");
     assert_eq!(err.code(), "segment.source_changed");
@@ -1129,6 +1153,7 @@ fn promoting_a_received_sentence_is_refused_after_its_source_changed_and_writes_
         other["text"].as_str().expect("text").to_owned(),
         false,
         Some(other["source_hash"].as_str().expect("hash").to_owned()),
+        None,
     )
     .expect("an unchanged source goes through");
     assert!(!outcome.needs_confirmation);
@@ -1266,22 +1291,16 @@ fn a_single_sentence_run_without_a_finish_reason_is_marked_maybe_truncated() {
         }),
     );
     let first = run_single(&h, h.ids[0]);
-    assert!(matches!(
-        first.result,
-        Ok(AiTranslateOutcomeWire::Done {
-            maybe_truncated: true,
-            ..
-        })
-    ));
+    assert_eq!(
+        done_variants(&first.result),
+        vec![(1, "Mot cau.".to_owned(), true)]
+    );
     assert_eq!(first.shown(), "Mot cau.");
     let second = run_single(&h, h.ids[0]);
-    assert!(matches!(
-        second.result,
-        Ok(AiTranslateOutcomeWire::Done {
-            maybe_truncated: false,
-            ..
-        })
-    ));
+    assert_eq!(
+        done_variants(&second.result),
+        vec![(1, "Mot cau.".to_owned(), false)]
+    );
     assert_eq!(second.shown(), "Mot cau.");
 }
 
@@ -1373,16 +1392,9 @@ fn a_context_block_the_model_copies_never_reaches_the_channel_and_the_pieces_joi
         }),
     );
     let run = run_single(&h, h.ids[3]);
-    assert!(
-        matches!(
-            run.result,
-            Ok(AiTranslateOutcomeWire::Done {
-                maybe_truncated: false,
-                ..
-            })
-        ),
-        "{:?}",
-        run.result
+    assert_eq!(
+        done_variants(&run.result),
+        vec![(1, "VI mot\nVI hai".to_owned(), false)]
     );
     assert_eq!(run.shown(), "VI mot\nVI hai");
     assert!(h.targets().iter().all(String::is_empty));
@@ -1398,13 +1410,10 @@ fn a_single_sentence_stream_cut_inside_block_one_shows_the_text_so_far_and_sets_
         Arc::new(|_, _| Reply::no_finish("<<<SEGMENT 1\nVI nua cau")),
     );
     let run = run_single(&h, h.ids[1]);
-    assert!(matches!(
-        run.result,
-        Ok(AiTranslateOutcomeWire::Done {
-            maybe_truncated: true,
-            ..
-        })
-    ));
+    assert_eq!(
+        done_variants(&run.result),
+        vec![(1, "VI nua cau".to_owned(), true)]
+    );
     assert_eq!(run.shown(), "VI nua cau");
 }
 
@@ -1413,10 +1422,9 @@ fn a_single_sentence_reply_without_a_usable_block_one_is_result_missing_and_writ
     let _k = lock_keychain("sk-batch-65c2");
     let replies = [
         "Mot cau khong co khoi.",
-        "<<<SEGMENT 2\nVI sai so\nSEGMENT>>>",
+        "<<<SEGMENT 4\nVI sai so\nSEGMENT>>>",
         "<<<SEGMENT 1\nVI a\nSEGMENT>>>\n<<<SEGMENT 1\nVI b\nSEGMENT>>>",
-        "<<<SEGMENT 1\n\nSEGMENT>>>",
-        "<<<SEGMENT 1\nVI a\n<<<SEGMENT 2\nVI b\nSEGMENT>>>",
+        "<<<SEGMENT 1\n\nSEGMENT>>>\n<<<SEGMENT 2\n\nSEGMENT>>>",
         "<<<SEGMENT 1\n",
     ];
     let h = Harness::new(

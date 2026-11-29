@@ -1163,6 +1163,8 @@ export async function restoreSegmentVersion(
  *
  * `sourceHash` (batch results only): Rust recomputes it from the current source and refuses with
  * `segment.source_changed` on a mismatch.
+ * `siblingTexts` (one-segment run only): the text of every variant on screen; Rust skips the
+ * overwrite question only when the stored text is byte-equal to one of them and still equals the baseline.
  * `force`: call with `false` first. `needs_confirmation = true` means nothing was written yet;
  * `unsigned_draft` carries the draft about to be lost — ask, then call again with `force = true`.
  */
@@ -1171,6 +1173,7 @@ export async function promoteAiTranslation(
   targetText: string,
   force: boolean,
   sourceHash?: string,
+  siblingTexts?: readonly string[],
 ): Promise<PromoteAiTranslationResult> {
   try {
     const outcome = await invoke<unknown>(CMD_PROMOTE_AI_TRANSLATION, {
@@ -1178,6 +1181,7 @@ export async function promoteAiTranslation(
       targetText,
       force,
       sourceHash: sourceHash ?? null,
+      siblingTexts: siblingTexts ?? null,
     })
     if (!isPromoteAiTranslationOutcome(outcome)) {
       console.error(

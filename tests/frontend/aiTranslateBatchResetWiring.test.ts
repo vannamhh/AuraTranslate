@@ -139,11 +139,11 @@ vi.mock('../../src/config/project', async (importOriginal) => {
 vi.mock('@tauri-apps/api/event', () => ({ listen: async () => () => {} }))
 
 type RunResult = { value: AiTranslateOutcomeWire | null; error: IpcError | null }
-type OnToken = (text: string) => void
+type OnToken = (piece: { variant: number; text: string }) => void
 type OnEvent = (event: AiTranslateBatchEventWire) => void
 
 /** Cùng khuôn `aiTranslate.test.ts::pendingRun()` — lượt dịch MỘT segment không trả lời ngay. */
-function pendingSegmentRun(): { token: OnToken; settle: (result: RunResult) => void } {
+function pendingSegmentRun(): { token: (text: string) => void; settle: (result: RunResult) => void } {
   let capturedOnToken: OnToken = () => {
     throw new Error('onToken chưa được gán — runSegmentMock chưa gọi tới')
   }
@@ -156,7 +156,7 @@ function pendingSegmentRun(): { token: OnToken; settle: (result: RunResult) => v
       resolve = res
     })
   })
-  return { token: (text: string) => capturedOnToken(text), settle: (result: RunResult) => resolve(result) }
+  return { token: (text: string) => capturedOnToken({ variant: 1, text }), settle: (result: RunResult) => resolve(result) }
 }
 
 /** Cùng khuôn `aiTranslateBatch.test.ts::pendingBatchRun()` — lô không trả lời ngay. */
@@ -289,7 +289,7 @@ describe('bước ③ `switchChapter` huỷ lượt AI đang bay của Chương 
     expect(state.aiTranslateStateValue.value).toBe('generating')
     fake.token('Mot phan ket qua dang chay')
     await flushPromises()
-    expect(state.aiTranslateAccumulatedText.value).toBe('Mot phan ket qua dang chay')
+    expect(state.aiTranslateVariants.value[0]?.text).toBe('Mot phan ket qua dang chay')
 
     cancelMock.mockClear()
     editorState.goToNextChapter()
@@ -301,7 +301,7 @@ describe('bước ③ `switchChapter` huỷ lượt AI đang bay của Chương 
     expect(state.aiTranslateStateValue.value).toBe('not_configured')
     // "…and its result cleared" (AC7 nguyên văn) — không chỉ trạng thái đổi, văn bản đã nhận
     // cũng phải bị vứt, không sống sót sang Chương người dùng vừa rời tới.
-    expect(state.aiTranslateAccumulatedText.value).toBe('')
+    expect(state.aiTranslateVariants.value).toEqual([])
     expect(state.aiTranslateRunSegmentId.value).toBeNull()
   })
 })

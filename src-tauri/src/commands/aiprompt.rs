@@ -31,7 +31,7 @@ use crate::commands::aitranslate::AiTranslateUsageWire;
 use crate::commands::project::OpenWork;
 use crate::commands::promptset::PromptSetTierWire;
 use crate::core::ai::batch::{
-    CallEntry, PlanScope, PlanSegment, plan_calls, system_with_block_format,
+    CallEntry, PlanScope, PlanSegment, plan_calls, system_with_variant_format,
 };
 use crate::core::ai::rag::{
     CallPromptEntry, GlossaryInjectionStatus, InjectedGlossaryTerm, InjectedTmPair,
@@ -393,6 +393,8 @@ pub struct AssembledPromptRecord {
     pub prompt: String,
     /// System prompt resolved when this record was assembled; `None` when none is sent.
     pub system: Option<String>,
+    /// The sentence's source exactly as it was when this record was assembled. Never on the wire.
+    pub source_text: String,
     pub ledger: InjectionLedger,
     pub segment_id: i64,
     pub chapter_id: i64,
@@ -530,6 +532,20 @@ pub fn assemble_and_record_prompt_with_tm(
     segment_id: i64,
     tm_cache: &mut TmRowsCache,
 ) -> Result<AssembledPromptWire, IpcError> {
+    assemble_record_with_tm(global, open, record, prompt_set_name, segment_id, tm_cache)
+        .map(AssembledPromptWire::from)
+}
+
+/// [`assemble_and_record_prompt_with_tm`] returning the record itself, so a caller reads the
+/// `source_text` that belongs to the prompt it just recorded.
+pub fn assemble_record_with_tm(
+    global: Option<&Store>,
+    open: Option<&OpenWork>,
+    record: &LastAssembledPromptState,
+    prompt_set_name: Option<&str>,
+    segment_id: i64,
+    tm_cache: &mut TmRowsCache,
+) -> Result<AssembledPromptRecord, IpcError> {
     let global_store = global.ok_or_else(store_is_missing)?;
     let resolver = open
         .map(|w| w.scope.clone())
@@ -614,7 +630,7 @@ pub fn assemble_and_record_prompt_with_tm(
     }
     let (prompt, ledger) = assemble_call_prompt(&set.body, &entries);
     let system =
-        Some(system_with_block_format(
+        Some(system_with_variant_format(
             crate::core::aiconfig::resolve_system_prompt(
                 &crate::core::aiconfig::resolve_two_tiers(&resolver, global_store, work_store)?,
             )
@@ -624,6 +640,7 @@ pub fn assemble_and_record_prompt_with_tm(
     let record_value = AssembledPromptRecord {
         prompt,
         system,
+        source_text: sentence.to_owned(),
         ledger,
         segment_id,
         chapter_id: chapter.chapter_id,
@@ -643,7 +660,7 @@ pub fn assemble_and_record_prompt_with_tm(
     *guard = Some(record_value.clone());
     drop(guard);
 
-    Ok(record_value.into())
+    Ok(record_value)
 }
 
 /// ĐỌC lại bản ghi hiện tại của phiên — KHÔNG lắp ráp gì, KHÔNG chạm `Store`/`OpenWork`

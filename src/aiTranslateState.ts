@@ -16,7 +16,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * [`runAiTranslate`] từ chối khởi một lượt mới khi [`aiTranslateStateValue`] đang `'generating'`
  * — Rust phía sau cũng chỉ giữ MỘT `AiTranslateGeneration` cho cả tiến trình
- * (`commands/aitranslate.rs`), nên hai lượt cùng bay sẽ đua nhau ghi [`accumulatedText`]. Muốn
+ * (`commands/aitranslate.rs`), nên hai lượt cùng bay sẽ đua nhau ghi [`variants`]. Muốn
  * dịch câu khác trong lúc một lượt đang chạy, người dùng huỷ lượt cũ trước ([`cancelAiTranslate`]).
  *
  * ─────────────────────────────────────────────────────────────────────────────
@@ -30,10 +30,10 @@
  *
  * ⚠️ Cùng luật mọi state Vue khác: tệp này KHÔNG được `import` vào `src/commands/index.ts`.
  */
-import { readonly, ref, shallowRef } from 'vue'
+import { readonly, ref, shallowReadonly, shallowRef } from 'vue'
 import type { DeepReadonly, Ref } from 'vue'
 import { runAiTranslateResendCall, runAiTranslateSegment } from './config/aitranslate'
-import type { AiTranslateOutcomeWire } from './config/aitranslate'
+import type { AiTranslateOutcomeWire, AiTranslatePieceWire, AiTranslateVariantWire } from './config/aitranslate'
 import { cancelWhenGenerating } from './aiTranslateCancel'
 import type { AiTranslateUsageWire } from './config/aitranslate'
 import type { IpcError } from './i18n'
@@ -43,8 +43,15 @@ import { nextAiTranslateRunStamp } from './aiTranslateRunClock'
 export type AiTranslateState = 'not_configured' | 'generating' | 'done' | 'error' | 'cancelled'
 
 const state = ref<AiTranslateState>('not_configured')
-/** Văn bản đã nhận, CỘNG DỒN theo từng token qua `Channel` — KHÔNG một mảng token rời. */
-const accumulatedText = ref('')
+export type AiTranslateVariant = {
+  readonly index: number
+  readonly text: string
+  readonly maybeTruncated: boolean
+  readonly hasHan: boolean
+}
+
+/** Variants by model index: text accumulates per piece while streaming, `Done`/`Cancelled` replace it with Rust's final list. */
+const variants = shallowRef<readonly AiTranslateVariant[]>([])
 const error = shallowRef<IpcError | null>(null)
 /** `segment.id` mà lượt dịch hiện tại/gần nhất được khởi cho — xem doc-comment đầu tệp. */
 const runSegmentId = shallowRef<number | null>(null)
@@ -57,7 +64,6 @@ const startStamp = ref(0)
  * mặt nhưng `cost_usd` bên trong nó là `null`).
  */
 const usage = shallowRef<AiTranslateUsageWire | null>(null)
-const maybeTruncated = ref(false)
 
 /**
  * Số thứ tự lượt dịch — cùng cơ chế và cùng lý do `sequence` của `aiPromptInspectorState.ts`:
@@ -68,12 +74,11 @@ const maybeTruncated = ref(false)
 let sequence = 0
 
 export const aiTranslateStateValue: DeepReadonly<Ref<AiTranslateState>> = readonly(state)
-export const aiTranslateAccumulatedText: DeepReadonly<Ref<string>> = readonly(accumulatedText)
+export const aiTranslateVariants: Readonly<Ref<readonly AiTranslateVariant[]>> = shallowReadonly(variants)
 /** Lỗi của lượt dịch gần nhất — có nghĩa khi và chỉ khi [`aiTranslateStateValue`] là `'error'`. */
 export const aiTranslateError: DeepReadonly<Ref<IpcError | null>> = readonly(error)
 export const aiTranslateRunSegmentId: DeepReadonly<Ref<number | null>> = readonly(runSegmentId)
 export const aiTranslateStartStamp: DeepReadonly<Ref<number>> = readonly(startStamp)
-export const aiTranslateMaybeTruncated: DeepReadonly<Ref<boolean>> = readonly(maybeTruncated)
 export const aiTranslateUsage: DeepReadonly<Ref<AiTranslateUsageWire | null>> = readonly(usage)
 
 /**
@@ -107,7 +112,7 @@ export async function runAiTranslate(promptSetName: string | null, segmentId: nu
     console.warn('[ai-translate] khong dich: khong co cau nao dang duoc chon (editorActiveSegmentId === null)')
     return
   }
-  await runTranslateWith(segmentId, (onToken) => runAiTranslateSegment(segmentId, promptSetName, onToken))
+  await runTranslateWith(segmentId, (onPiece) => runAiTranslateSegment(segmentId, promptSetName, onPiece))
 }
 
 /** Resends the prompt Rust recorded for `segmentId`; shares `runAiTranslate`'s state, so the result lands in the AI panel. */
@@ -122,7 +127,7 @@ export async function resendAiPrompt(segmentId: number | null): Promise<void> {
 const RESULT_MISSING_CODE = 'ai_translate.result_missing'
 
 type TranslateCall = (
-  onToken: (text: string) => void,
+  onPiece: (piece: AiTranslatePieceWire) => void,
 ) => Promise<{ value: AiTranslateOutcomeWire | null; error: IpcError | null }>
 
 async function runTranslateWith(segmentId: number, call: TranslateCall): Promise<void> {
@@ -135,25 +140,24 @@ async function runTranslateWith(segmentId: number, call: TranslateCall): Promise
   runSegmentId.value = segmentId
   startStamp.value = nextAiTranslateRunStamp()
   state.value = 'generating'
-  accumulatedText.value = ''
+  variants.value = []
   error.value = null
   usage.value = null
-  maybeTruncated.value = false
 
-  const onToken = (text: string): void => {
-    // Một lượt MỚI (hoặc một lượt reset) đã vượt mặt lượt này — token trễ không được cộng
+  const onPiece = (piece: AiTranslatePieceWire): void => {
+    // Một lượt MỚI (hoặc một lượt reset) đã vượt mặt lượt này — mảnh trễ không được cộng
     // dồn vào văn bản của lượt hiện hành.
     if (mine !== sequence) return
-    accumulatedText.value += text
+    variants.value = appendPiece(variants.value, piece)
   }
 
-  const result = await call(onToken)
+  const result = await call(onPiece)
   if (mine !== sequence) return // đã bị vượt mặt trong lúc lượt gọi này còn đang bay
 
   if (result.error !== null) {
     state.value = 'error'
     error.value = result.error
-    if (result.error.code === RESULT_MISSING_CODE) accumulatedText.value = ''
+    if (result.error.code === RESULT_MISSING_CODE) variants.value = []
     return
   }
 
@@ -165,12 +169,32 @@ async function runTranslateWith(segmentId: number, call: TranslateCall): Promise
     state.value = 'not_configured'
     return
   }
+  // Variants first: a sync watcher on `state` (convention scan) reads them the moment it turns `done`.
+  if (result.value.state !== 'not_configured') variants.value = result.value.variants.map(variantFromWire)
   state.value = result.value.state
   // Story 4.11 -- chỉ biến thể `'done'` mang `usage`; `'not_configured'`/`'cancelled'` không có
   // trường đó ở kiểu Rust (xem doc-comment `AiTranslateOutcomeWire`), nên `usage` PHẢI về `null`
   // ở hai nhánh kia -- không giữ lại số liệu của một lượt dịch TRƯỚC đó.
   usage.value = result.value.state === 'done' ? result.value.usage : null
-  maybeTruncated.value = result.value.state === 'done' && result.value.maybe_truncated
+}
+
+export function aiTranslateVariantTexts(list: readonly AiTranslateVariant[]): string[] {
+  return list.map((variant) => variant.text)
+}
+
+function variantFromWire(wire: AiTranslateVariantWire): AiTranslateVariant {
+  return { index: wire.index, text: wire.text, maybeTruncated: wire.maybe_truncated, hasHan: wire.has_han }
+}
+
+function appendPiece(list: readonly AiTranslateVariant[], piece: AiTranslatePieceWire): readonly AiTranslateVariant[] {
+  const existing = list.find((variant) => variant.index === piece.variant)
+  if (existing === undefined) {
+    const added = { index: piece.variant, text: piece.text, maybeTruncated: false, hasHan: false }
+    return [...list, added].sort((a, b) => a.index - b.index)
+  }
+  return list.map((variant) =>
+    variant.index === piece.variant ? { ...variant, text: variant.text + piece.text } : variant,
+  )
 }
 
 /**
@@ -205,10 +229,9 @@ export function resetAiTranslate(): void {
 
   sequence += 1
   state.value = 'not_configured'
-  accumulatedText.value = ''
+  variants.value = []
   error.value = null
   runSegmentId.value = null
   startStamp.value = 0
   usage.value = null
-  maybeTruncated.value = false
 }

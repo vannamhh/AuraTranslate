@@ -294,7 +294,7 @@ describe('hàng lô 20 câu, lỗi ở lượt 2 (matrix: "Lô chạy dở có m
     fake.emit({ kind: 'planned', calls: [{ call_index: 1, segment_ids: BATCH_IDS.slice(0, 2) }] })
     fake.emit({ ...received(1, BATCH_IDS[0], 'Con 字'), has_han: true } as AiTranslateBatchEventWire)
     fake.emit(received(1, BATCH_IDS[1], 'Sach'))
-    fake.settle({ value: { state: 'done', usage: null, maybe_truncated: false }, error: null })
+    fake.settle({ value: { state: 'done', usage: null, variants: [] }, error: null })
     await flushPromises()
     await wrapper.vm.$nextTick()
 
@@ -330,7 +330,7 @@ describe('Huỷ lô (matrix: "Huỷ giữa lô")', () => {
     expect(cancelMock).toHaveBeenCalledTimes(1)
 
     fake.emit({ kind: 'discarded', call_index: 1, segment_id: 102, reason: 'interrupted' })
-    fake.settle({ value: { state: 'cancelled' }, error: null })
+    fake.settle({ value: { state: 'cancelled', variants: [] }, error: null })
     await flushPromises()
     await wrapper.vm.$nextTick()
 
@@ -402,7 +402,7 @@ describe('Bỏ lô (matrix: "Bỏ lô")', () => {
 
     // Khung và lời đáp đến muộn của lượt đã bỏ không được dựng lại hàng nào.
     fake.emit({ kind: 'token', call_index: 1, segment_id: 102, text: 'Muon' })
-    fake.settle({ value: { state: 'cancelled' }, error: null })
+    fake.settle({ value: { state: 'cancelled', variants: [] }, error: null })
     await flushPromises()
     await wrapper.vm.$nextTick()
     expect(fresh.batchState.aiTranslateBatchRows.value).toEqual([])
@@ -545,7 +545,7 @@ describe('đưa cả lô sang Bản dịch (matrix: "Đưa cả lô sang", "Đư
     fake.emit({ kind: 'call_started', call_index: 1 })
     for (let i = 0; i < 5; i += 1) fake.emit(received(1, BATCH_IDS[i], `Moi ${i + 1}`))
     fake.emit({ kind: 'call_done', call_index: 1, finish_reason: 'stop', usage: usage(10) })
-    fake.settle({ value: { state: 'done', usage: null, maybe_truncated: false }, error: null })
+    fake.settle({ value: { state: 'done', usage: null, variants: [] }, error: null })
     await flushPromises()
     await wrapper.vm.$nextTick()
     return wrapper
@@ -720,7 +720,7 @@ describe('đưa cả lô sang Bản dịch (matrix: "Đưa cả lô sang", "Đư
     await flushPromises()
     expect(promoteMock).not.toHaveBeenCalled()
 
-    fake.settle({ value: { state: 'done', usage: null, maybe_truncated: false }, error: null })
+    fake.settle({ value: { state: 'done', usage: null, variants: [] }, error: null })
     await flushPromises()
     await wrapper.vm.$nextTick()
     expect(wrapper.get('[data-ai-translate-promote-batch]').attributes('disabled')).toBeUndefined()

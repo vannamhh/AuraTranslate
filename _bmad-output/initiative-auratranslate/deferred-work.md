@@ -4138,3 +4138,10 @@ chưa có ai phán.
 - FR25 và bảng Phím của EXPERIENCE.md chưa nêu hai lệnh `editor.next_unconfirmed` / `editor.prev_unconfirmed` mà Ice chọn 2026-11-29 (kể cả câu rỗng, dừng ở biên, không phím mặc định).
   Quan trọng vì PRD đang là nơi duy nhất định nghĩa các lệnh điều hướng câu. Chủ: John. Trỏ: `plan-den-cau-chua-xac-nhan.md`.
 - Lượt dùng thật hai lệnh đó bằng phím tự gán trong WKWebView chưa ai làm. Chủ: Ice. Trỏ: `plan-den-cau-chua-xac-nhan.md` §Manual checks.
+
+## Deferred from: Dịch một câu ra ba bản (2026-11-30)
+
+- Lượt dùng thật ba bản bằng nhà cung cấp của Ice trong app thật: ba bản có khác nhau, giữ thuật ngữ Glossary, đổi qua lại bằng chuột và kéo vách panel thật chưa ai làm; e2e chạy với cổng nghe cục bộ và ép bề rộng. Chủ: Ice. Trỏ: `plan-dich-mot-cau-ra-ba-ban.md` §Manual checks.
+- Dịch vùng chọn, cả Chương và thử lại vẫn dùng `BLOCK_FORMAT_INSTRUCTION` tiếng Anh. Đo 2026-11-29 bằng `gemini-3.5-flash-lite`, đường một câu cũ, bộ prompt rút gọn: 3/30 lượt trả chữ Hán thay vì tiếng Việt; chỉ dẫn tiếng Việt 0/30. Chưa đo trên lô và bộ prompt thật. Chủ: Ice. Trỏ: `plan-dich-mot-cau-ra-ba-ban.md` §Design Notes.
+- `EXPERIENCE.md` và `DESIGN.md` chưa nêu ba thẻ của panel AI (cạnh nhau từ 210px mỗi cột, xếp dọc khi hẹp, cờ từng thẻ). Chủ: Sally. Trỏ: FR162, AD-70 mục 7.
+- AD-70 test (p) chỉ đứng ở cấu trúc: hai cột mốc đọc bằng `tx` trong cùng closure `store.write` của `promote_inner`, nhưng chưa có móc để chen một lượt flush giữa đọc và ghi, nên dời phép đọc ra ngoài giao dịch chưa làm đỏ ca nào. Chủ: Amelia. Trỏ: AD-70 mục 6, `src-tauri/src/commands/segment/targets.rs`.

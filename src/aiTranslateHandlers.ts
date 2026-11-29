@@ -15,11 +15,12 @@ import {
   runAiTranslateBatch,
 } from './aiTranslateBatchState'
 import {
-  aiTranslateAccumulatedText,
   aiTranslateError,
   aiTranslateRunSegmentId,
   aiTranslateStartStamp,
   aiTranslateStateValue,
+  aiTranslateVariants,
+  aiTranslateVariantTexts,
   cancelAiTranslate,
   isAiTranslateResultStale,
   resendAiPrompt,
@@ -79,12 +80,14 @@ export const aiTranslateHandlers = {
   promoteAiTranslate: (): void => {
     const state = aiTranslateStateValue.value
     const segmentId = aiTranslateRunSegmentId.value
-    const text = aiTranslateAccumulatedText.value
+    const variants = aiTranslateVariants.value
+    const first = variants.at(0)
     const caretId = editorActiveSegmentId.value
     const singleUsable =
       (state === 'done' || state === 'cancelled') &&
       segmentId !== null &&
-      text !== '' &&
+      first !== undefined &&
+      first.text !== '' &&
       !isAiTranslateResultStale(segmentId, caretId)
 
     const batchResult = caretId === null ? null : aiTranslateBatchResultForSegment(aiTranslateBatchRows.value, caretId)
@@ -96,7 +99,7 @@ export const aiTranslateHandlers = {
       return
     }
     if (singleUsable) {
-      void promoteAiTranslationToEditor(segmentId, text)
+      void promoteAiTranslationToEditor(segmentId, first.text, false, undefined, aiTranslateVariantTexts(variants))
       return
     }
 
@@ -104,6 +107,26 @@ export const aiTranslateHandlers = {
       `[ai-translate] khong dua sang Editor: chua co ket qua hop le (state=${state}, ` +
         `segmentId=${String(segmentId)}, caretId=${String(caretId)})`,
     )
+  },
+
+  promoteAiTranslateVariant: (number: 1 | 2 | 3): void => {
+    const state = aiTranslateStateValue.value
+    const segmentId = aiTranslateRunSegmentId.value
+    const variants = aiTranslateVariants.value
+    const chosen = variants.find((variant) => variant.index === number)
+    if (chosen === undefined || chosen.text === '') {
+      console.warn(`[ai-translate] khong dua ban ${number} sang Editor: the nay khong ton tai`)
+      return
+    }
+    if ((state !== 'done' && state !== 'cancelled') || segmentId === null) {
+      console.warn(`[ai-translate] khong dua ban ${number} sang Editor: chua co ket qua hop le (state=${state})`)
+      return
+    }
+    if (isAiTranslateResultStale(segmentId, editorActiveSegmentId.value)) {
+      console.warn(`[ai-translate] khong dua ban ${number} sang Editor: ket qua thuoc ve cau khac cau dang xem`)
+      return
+    }
+    void promoteAiTranslationToEditor(segmentId, chosen.text, false, undefined, aiTranslateVariantTexts(variants))
   },
 
   runAiTranslateBatch: (): void => {

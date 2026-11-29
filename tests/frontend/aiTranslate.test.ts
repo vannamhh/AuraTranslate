@@ -68,7 +68,7 @@ vi.mock('../../src/config/convention', () => ({
 type RunResult = { value: AiTranslateOutcomeWire | null; error: IpcError | null }
 
 /** Kiểu callback `onToken` mà `runAiTranslateSegment` (thật lẫn mock) nhận ở tham số thứ ba. */
-type OnToken = (text: string) => void
+type OnToken = (piece: { variant: number; text: string }) => void
 
 /**
  * 🔴 SỬA 2026-09-22 (Story 4.10, Phase 3) — trước bản sửa này hằng số này tên
@@ -116,7 +116,7 @@ const PROVIDER_REFUSED_ERROR: IpcError = {
  * cộng một hàm `settle(result)` giả lập Rust trả lời sau cùng. Đây là "fake Channel" của Phase
  * 4b — mô phỏng đúng thứ tự thật: nhiều `onToken` trước, ĐÚNG MỘT lần `settle` sau.
  */
-function pendingRun(): { token: OnToken; settle: (result: RunResult) => void } {
+function pendingRun(): { token: (text: string) => void; settle: (result: RunResult) => void } {
   let capturedOnToken: OnToken = () => {
     throw new Error('onToken chưa được gán — runMock chưa gọi tới')
   }
@@ -129,11 +129,24 @@ function pendingRun(): { token: OnToken; settle: (result: RunResult) => void } {
       resolve = res
     })
   })
+  let streamed = ''
   return {
     token: (text: string) => {
-      capturedOnToken(text)
+      streamed += text
+      capturedOnToken({ variant: 1, text })
     },
     settle: (result: RunResult) => {
+      const outcome = result.value
+      if (
+        outcome !== null &&
+        outcome.state !== 'not_configured' &&
+        outcome.variants.length === 0 &&
+        streamed !== ''
+      ) {
+        const final = [{ index: 1, text: streamed, maybe_truncated: false, has_han: false }]
+        resolve({ ...result, value: { ...outcome, variants: final } })
+        return
+      }
       resolve(result)
     },
   }
@@ -237,7 +250,7 @@ describe('AiTranslationPanel.vue — câu hiện tại của luồng AI khi tiê
     const { AiTranslationPanel, caretSegmentId } = await freshPanel()
     caretSegmentId.value = 3
     caretSegmentId.value = null
-    runMock.mockResolvedValue({ value: { state: 'done', maybe_truncated: false, usage: null }, error: null })
+    runMock.mockResolvedValue({ value: { state: 'done', variants: [], usage: null }, error: null })
 
     const wrapper = mountPanel(AiTranslationPanel)
     await wrapper.vm.$nextTick()
@@ -258,7 +271,7 @@ describe('AiTranslationPanel.vue — câu hiện tại của luồng AI khi tiê
     const { commands, AiTranslationPanel, caretSegmentId } = await freshPanel()
     caretSegmentId.value = 3
     caretSegmentId.value = null
-    runMock.mockResolvedValue({ value: { state: 'done', maybe_truncated: false, usage: null }, error: null })
+    runMock.mockResolvedValue({ value: { state: 'done', variants: [], usage: null }, error: null })
 
     const wrapper = mountPanel(AiTranslationPanel)
     await wrapper.vm.$nextTick()
@@ -339,19 +352,22 @@ describe('AiTranslationPanel.vue — dispatch("ai.translate.run") qua "fake Chan
     await wrapper.get('[data-ai-translate-run]').trigger('click')
     await flushPromises()
     fake.token('Nửa câu')
-    fake.settle({ value: { state: 'done', maybe_truncated: true, usage: null }, error: null })
+    fake.settle({
+      value: { state: 'done', usage: null, variants: [{ index: 1, text: 'Nửa câu', maybe_truncated: true, has_han: false }] },
+      error: null,
+    })
     await flushPromises()
     await wrapper.vm.$nextTick()
 
-    expect(state.aiTranslateMaybeTruncated.value).toBe(true)
+    expect(state.aiTranslateVariants.value[0]?.maybeTruncated).toBe(true)
     expect(wrapper.find('[data-ai-translate-maybe-truncated]').exists()).toBe(true)
     expect(wrapper.get('[data-ai-translate-promote]').attributes('disabled')).toBeUndefined()
 
     const second = pendingRun()
     await wrapper.get('[data-ai-translate-run]').trigger('click')
     await flushPromises()
-    expect(state.aiTranslateMaybeTruncated.value).toBe(false)
-    second.settle({ value: { state: 'done', maybe_truncated: false, usage: null }, error: null })
+    expect(state.aiTranslateVariants.value).toEqual([])
+    second.settle({ value: { state: 'done', variants: [], usage: null }, error: null })
     await flushPromises()
     expect(wrapper.find('[data-ai-translate-maybe-truncated]').exists()).toBe(false)
 
@@ -372,7 +388,7 @@ describe('AiTranslationPanel.vue — dispatch("ai.translate.run") qua "fake Chan
     fake.token('day du.')
     await wrapper.vm.$nextTick()
 
-    fake.settle({ value: { state: 'done', maybe_truncated: false, usage: null }, error: null })
+    fake.settle({ value: { state: 'done', variants: [], usage: null }, error: null })
     await flushPromises()
     await wrapper.vm.$nextTick()
 
@@ -403,7 +419,7 @@ describe('AiTranslationPanel.vue — dispatch("ai.translate.run") qua "fake Chan
     fake.token('Ket qua.')
     fake.settle({
       value: {
-        state: 'done', maybe_truncated: false,
+        state: 'done', variants: [],
         usage: { prompt_tokens: 100, completion_tokens: 312, total_tokens: 412, cost_usd: 0.004 },
       },
       error: null,
@@ -428,7 +444,7 @@ describe('AiTranslationPanel.vue — dispatch("ai.translate.run") qua "fake Chan
     await flushPromises()
     fake.token('Ket qua.')
     fake.settle({
-      value: { state: 'done', maybe_truncated: false, usage: { prompt_tokens: 1, completion_tokens: 2, total_tokens: 3, cost_usd: null } },
+      value: { state: 'done', variants: [], usage: { prompt_tokens: 1, completion_tokens: 2, total_tokens: 3, cost_usd: null } },
       error: null,
     })
     await flushPromises()
@@ -458,7 +474,7 @@ describe('AiTranslationPanel.vue — dispatch("ai.translate.run") qua "fake Chan
     fake.token('Ket qua.')
     fake.settle({
       value: {
-        state: 'done', maybe_truncated: false,
+        state: 'done', variants: [],
         usage: { prompt_tokens: 4, completion_tokens: 6, total_tokens: 10, cost_usd: null },
       },
       error: null,
@@ -484,7 +500,7 @@ describe('AiTranslationPanel.vue — dispatch("ai.translate.run") qua "fake Chan
     await wrapper.get('[data-ai-translate-run]').trigger('click')
     await flushPromises()
     fake.token('Ket qua.')
-    fake.settle({ value: { state: 'done', maybe_truncated: false, usage: null }, error: null })
+    fake.settle({ value: { state: 'done', variants: [], usage: null }, error: null })
     await flushPromises()
     await wrapper.vm.$nextTick()
 
@@ -503,7 +519,7 @@ describe('AiTranslationPanel.vue — dispatch("ai.translate.run") qua "fake Chan
     await wrapper.get('[data-ai-translate-run]').trigger('click')
     await flushPromises()
     fake.token('Mot phan.')
-    fake.settle({ value: { state: 'cancelled' }, error: null })
+    fake.settle({ value: { state: 'cancelled', variants: [] }, error: null })
     await flushPromises()
     await wrapper.vm.$nextTick()
 
@@ -551,7 +567,7 @@ describe('AiTranslationPanel.vue — dispatch("ai.translate.run") qua "fake Chan
     // — vẫn 'generating' cho tới khi Rust xác nhận.
     expect(state.aiTranslateStateValue.value).toBe('generating')
 
-    fake.settle({ value: { state: 'cancelled' }, error: null })
+    fake.settle({ value: { state: 'cancelled', variants: [] }, error: null })
     await flushPromises()
     await wrapper.vm.$nextTick()
 
@@ -608,14 +624,14 @@ describe('AiTranslationPanel.vue — dispatch("ai.translate.run") qua "fake Chan
 
     fake.token('Chu cua khoi bi bo')
     await wrapper.vm.$nextTick()
-    expect(state.aiTranslateAccumulatedText.value).toBe('Chu cua khoi bi bo')
+    expect(state.aiTranslateVariants.value[0]?.text).toBe('Chu cua khoi bi bo')
 
     fake.settle({ value: null, error: RESULT_MISSING_ERROR })
     await flushPromises()
     await wrapper.vm.$nextTick()
 
     expect(state.aiTranslateStateValue.value).toBe('error')
-    expect(state.aiTranslateAccumulatedText.value).toBe('')
+    expect(state.aiTranslateVariants.value).toEqual([])
     expect(wrapper.find('[data-ai-translate-text]').exists() ? wrapper.get('[data-ai-translate-text]').text() : '').toBe('')
     expect(wrapper.get('.ai-translate-alert').text()).toBe(
       'Thiếu kết quả AI: mô hình có trả lời nhưng không có khối dịch dùng được — chưa có bản dịch.',
@@ -700,7 +716,7 @@ describe('AiTranslationPanel.vue — nút "Thử lại" lượt ĐƠN (Story 4.1
     expect(runMock).toHaveBeenLastCalledWith(3, null, expect.any(Function))
     expect(state.aiTranslateStateValue.value).toBe('generating')
 
-    fake2.settle({ value: { state: 'done', maybe_truncated: false, usage: null }, error: null })
+    fake2.settle({ value: { state: 'done', variants: [], usage: null }, error: null })
     await flushPromises()
 
     wrapper.unmount()
@@ -756,7 +772,7 @@ describe('AiTranslationPanel.vue — panel chỉ nói về câu con trỏ đang 
 
   it('Sang câu khác: đã dịch xong câu 1, con trỏ sang câu 2 ⇒ không bản dịch, không usage, không dòng đỏ; quay lại ⇒ hiện lại', async () => {
     const { fake, wrapper, caretSegmentId } = await doneOnSegment(1)
-    fake.settle({ value: { state: 'done', maybe_truncated: false, usage: null }, error: null })
+    fake.settle({ value: { state: 'done', variants: [], usage: null }, error: null })
     await flushPromises()
     await wrapper.vm.$nextTick()
     expect(wrapper.get('[data-ai-translate-text]').text()).toBe('Ban dich cau 1')
@@ -838,7 +854,7 @@ describe('dispatch("ai.translate.promote") — hai lớp phòng thủ, và landi
   it('done VỚI văn bản rỗng (0 token nào tới) ⇒ nút vẫn `disabled`, không đủ theo I/O Matrix "panel text non-empty"', async () => {
     const { state, AiTranslationPanel, caretSegmentId } = await freshPanel()
     caretSegmentId.value = 21
-    runMock.mockResolvedValue({ value: { state: 'done', maybe_truncated: false, usage: null }, error: null })
+    runMock.mockResolvedValue({ value: { state: 'done', variants: [], usage: null }, error: null })
 
     const wrapper = mountPanel(AiTranslationPanel)
     await wrapper.vm.$nextTick()
@@ -864,7 +880,7 @@ describe('dispatch("ai.translate.promote") — hai lớp phòng thủ, và landi
     await flushPromises()
 
     fake.token('Ket qua AI')
-    fake.settle({ value: { state: 'done', maybe_truncated: false, usage: null }, error: null })
+    fake.settle({ value: { state: 'done', variants: [], usage: null }, error: null })
     await flushPromises()
     await wrapper.vm.$nextTick()
 
@@ -879,7 +895,7 @@ describe('dispatch("ai.translate.promote") — hai lớp phòng thủ, và landi
     await promoteButton.trigger('click')
 
     expect(promoteMock).toHaveBeenCalledTimes(1)
-    expect(promoteMock).toHaveBeenCalledWith(21, 'Ket qua AI')
+    expect(promoteMock).toHaveBeenCalledWith(21, 'Ket qua AI', false, undefined, ['Ket qua AI'])
 
     wrapper.unmount()
   })
@@ -894,7 +910,7 @@ describe('dispatch("ai.translate.promote") — hai lớp phòng thủ, và landi
     await wrapper.get('[data-ai-translate-run]').trigger('click')
     await flushPromises()
     fake.token('Ket qua AI')
-    fake.settle({ value: { state: 'done', maybe_truncated: false, usage: null }, error: null })
+    fake.settle({ value: { state: 'done', variants: [], usage: null }, error: null })
     await flushPromises()
 
     caretSegmentId.value = 99
@@ -907,7 +923,7 @@ describe('dispatch("ai.translate.promote") — hai lớp phòng thủ, và landi
     await wrapper.vm.$nextTick()
     commands.dispatch('ai.translate.promote')
     await flushPromises()
-    expect(promoteMock).toHaveBeenCalledWith(21, 'Ket qua AI')
+    expect(promoteMock).toHaveBeenCalledWith(21, 'Ket qua AI', false, undefined, ['Ket qua AI'])
 
     wrapper.unmount()
   })
@@ -923,7 +939,7 @@ describe('dispatch("ai.translate.promote") — hai lớp phòng thủ, và landi
     await flushPromises()
 
     fake.token('Truoc khi huy')
-    fake.settle({ value: { state: 'cancelled' }, error: null })
+    fake.settle({ value: { state: 'cancelled', variants: [] }, error: null })
     await flushPromises()
     await wrapper.vm.$nextTick()
 
@@ -932,7 +948,7 @@ describe('dispatch("ai.translate.promote") — hai lớp phòng thủ, và landi
     await promoteButton.trigger('click')
 
     expect(promoteMock).toHaveBeenCalledTimes(1)
-    expect(promoteMock).toHaveBeenCalledWith(30, 'Truoc khi huy')
+    expect(promoteMock).toHaveBeenCalledWith(30, 'Truoc khi huy', false, undefined, ['Truoc khi huy'])
 
     wrapper.unmount()
   })
@@ -994,7 +1010,7 @@ describe('AC "mỗi lệnh ... hoạt động khi được rebind qua màn hình
     expect(runMock).toHaveBeenCalledWith(42, null, expect.any(Function))
     expect(state.aiTranslateStateValue.value).toBe('generating')
 
-    fake.settle({ value: { state: 'done', maybe_truncated: false, usage: null }, error: null })
+    fake.settle({ value: { state: 'done', variants: [], usage: null }, error: null })
     await flushPromises()
     wrapper.unmount()
   })
@@ -1032,7 +1048,7 @@ describe('AC "mỗi lệnh ... hoạt động khi được rebind qua màn hình
     // ở trên: KHÔNG tự đặt 'cancelled' ở đây — vẫn 'generating' cho tới khi Rust xác nhận.
     expect(state.aiTranslateStateValue.value).toBe('generating')
 
-    fake.settle({ value: { state: 'cancelled' }, error: null })
+    fake.settle({ value: { state: 'cancelled', variants: [] }, error: null })
     await flushPromises()
     await wrapper.vm.$nextTick()
     expect(state.aiTranslateStateValue.value).toBe('cancelled')
@@ -1054,7 +1070,7 @@ describe('AC "mỗi lệnh ... hoạt động khi được rebind qua màn hình
     await wrapper.get('[data-ai-translate-run]').trigger('click')
     await flushPromises()
     fake.token('Ket qua AI')
-    fake.settle({ value: { state: 'done', maybe_truncated: false, usage: null }, error: null })
+    fake.settle({ value: { state: 'done', variants: [], usage: null }, error: null })
     await flushPromises()
     await wrapper.vm.$nextTick()
 
@@ -1076,7 +1092,7 @@ describe('AC "mỗi lệnh ... hoạt động khi được rebind qua màn hình
     }
 
     expect(promoteMock).toHaveBeenCalledTimes(1)
-    expect(promoteMock).toHaveBeenCalledWith(21, 'Ket qua AI')
+    expect(promoteMock).toHaveBeenCalledWith(21, 'Ket qua AI', false, undefined, ['Ket qua AI'])
 
     wrapper.unmount()
   })

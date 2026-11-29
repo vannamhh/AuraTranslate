@@ -38,20 +38,27 @@ describe('runAiTranslateResendCall', () => {
   it('gọi `ai_translate_resend` với payload chỉ gồm `channel`, token tới theo thứ tự, kết quả cuối trả nguyên', async () => {
     const adapter = await freshAdapter()
     invokeMock.mockImplementation(async () => {
-      channels[0].onmessage('Xin ' as never)
-      channels[0].onmessage('chào' as never)
-      return { state: 'done', usage: null, maybe_truncated: false }
+      channels[0].onmessage({ variant: 1, text: 'Xin ' } as never)
+      channels[0].onmessage({ variant: 1, text: 'chào' } as never)
+      return { state: 'done', usage: null, variants: [{ index: 1, text: 'Xin chào', maybe_truncated: false, has_han: false }] }
     })
     const tokens: string[] = []
 
-    const result = await adapter.runAiTranslateResendCall((t) => tokens.push(t))
+    const result = await adapter.runAiTranslateResendCall((piece) => tokens.push(piece.text))
 
     expect(invokeMock).toHaveBeenCalledTimes(1)
     const [command, payload] = invokeMock.mock.calls[0] as [string, Record<string, unknown>]
     expect(command).toBe('ai_translate_resend')
     expect(Object.keys(payload)).toEqual(['channel'])
     expect(tokens).toEqual(['Xin ', 'chào'])
-    expect(result).toEqual({ value: { state: 'done', usage: null, maybe_truncated: false }, error: null })
+    expect(result).toEqual({
+      value: {
+        state: 'done',
+        usage: null,
+        variants: [{ index: 1, text: 'Xin chào', maybe_truncated: false, has_han: false }],
+      },
+      error: null,
+    })
   })
 
   it('hình dạng kết quả sai ⇒ { value: null, error: lỗi không rõ }', async () => {
@@ -95,7 +102,7 @@ describe('resendAiCall', () => {
     invokeMock.mockImplementation(async () => {
       channels[0].onmessage({ kind: 'planned', calls: [{ call_index: 3, segment_ids: [7] }] } as never)
       channels[0].onmessage({ kind: 'call_started', call_index: 3 } as never)
-      return { state: 'done', usage: null, maybe_truncated: false }
+      return { state: 'done', usage: null, variants: [{ index: 1, text: 'Xin chào', maybe_truncated: false, has_han: false }] }
     })
     const kinds: string[] = []
 
@@ -115,7 +122,7 @@ describe('resendAiCall', () => {
     invokeMock.mockImplementation(async () => {
       channels[0].onmessage({ kind: 'done', segment_id: 1, usage: null } as never)
       channels[0].onmessage({ kind: 'token', segment_id: 1, text: 'x' } as never)
-      return { state: 'done', usage: null, maybe_truncated: false }
+      return { state: 'done', usage: null, variants: [{ index: 1, text: 'Xin chào', maybe_truncated: false, has_han: false }] }
     })
     const seen: unknown[] = []
 

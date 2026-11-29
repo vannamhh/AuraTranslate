@@ -405,10 +405,12 @@ export function aiPromptTokenLine(current: ReadonlyAssembledPromptWire | null): 
   return { kind: 'real', promptTokens: current.sent_usage.prompt_tokens, costUsd: current.sent_usage.cost_usd }
 }
 
+export type AiPromptResultText = { readonly index: number; readonly text: string }
+
 export type AiPromptResult =
   | { kind: 'empty' }
-  | { kind: 'generating'; text: string }
-  | { kind: 'text'; text: string; from: 'single' | 'batch' }
+  | { kind: 'generating'; texts: readonly AiPromptResultText[] }
+  | { kind: 'text'; texts: readonly AiPromptResultText[]; from: 'single' | 'batch' }
   | { kind: 'error' }
   | { kind: 'not_configured' }
 
@@ -416,7 +418,7 @@ export type AiPromptResultInput = {
   recordSegmentId: number
   singleSegmentId: number | null
   singleState: string
-  singleText: string
+  singleTexts: readonly AiPromptResultText[]
   singleStamp: number
   batchText: string | null
   batchStamp: number
@@ -425,15 +427,15 @@ export type AiPromptResultInput = {
 /** Translation result of the record's own segment only; another segment's result never shows. */
 export function aiPromptResultFor(input: AiPromptResultInput): AiPromptResult {
   const mine = input.singleSegmentId === input.recordSegmentId
-  if (mine && input.singleState === 'generating') return { kind: 'generating', text: input.singleText }
+  if (mine && input.singleState === 'generating') return { kind: 'generating', texts: input.singleTexts }
 
   const singleUsable =
-    mine && (input.singleState === 'done' || input.singleState === 'cancelled') && input.singleText !== ''
+    mine && (input.singleState === 'done' || input.singleState === 'cancelled') && input.singleTexts.length > 0
   const batchUsable = input.batchText !== null
   if (batchUsable && (!singleUsable || input.batchStamp > input.singleStamp)) {
-    return { kind: 'text', text: input.batchText ?? '', from: 'batch' }
+    return { kind: 'text', texts: [{ index: 1, text: input.batchText ?? '' }], from: 'batch' }
   }
-  if (singleUsable) return { kind: 'text', text: input.singleText, from: 'single' }
+  if (singleUsable) return { kind: 'text', texts: input.singleTexts, from: 'single' }
   if (mine && input.singleState === 'error') return { kind: 'error' }
   if (mine && input.singleState === 'not_configured') return { kind: 'not_configured' }
   return { kind: 'empty' }

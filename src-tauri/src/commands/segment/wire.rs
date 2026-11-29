@@ -348,8 +348,9 @@ pub fn restore_segment_version(
 /// Vỏ IPC của [`super::promote_ai_translation`]. Story 4.8 · FR72 · AD-47①/③; `force`
 /// theo khuôn AD-49 iii.
 ///
-/// ⚠️ Bốn tham số đi trên dây dưới tên **`segmentId`** · **`targetText`** · **`force`** ·
-/// **`sourceHash`** (tuỳ chọn; có thì nguồn hiện tại phải còn khớp) —
+/// ⚠️ Năm tham số đi trên dây dưới tên **`segmentId`** · **`targetText`** · **`force`** ·
+/// **`sourceHash`** (tuỳ chọn; có thì nguồn hiện tại phải còn khớp) · **`siblingTexts`** (tuỳ
+/// chọn; chữ mọi bản của lượt dịch một câu, AD-70 mục 6) —
 /// `invoke()` gửi tham số ở dạng camelCase. Trường của [`PromoteAiTranslationOutcome`]
 /// **trả về** giữ `snake_case`.
 ///
@@ -371,6 +372,7 @@ pub fn promote_ai_translation<R: tauri::Runtime>(
     target_text: String,
     force: bool,
     source_hash: Option<String>,
+    sibling_texts: Option<Vec<String>>,
 ) -> Result<PromoteAiTranslationOutcome, IpcError> {
     use tauri::Manager as _;
 
@@ -381,6 +383,7 @@ pub fn promote_ai_translation<R: tauri::Runtime>(
             &target_text,
             force,
             source_hash.as_deref(),
+            sibling_texts.as_deref(),
         );
     };
     let guard = state
@@ -392,6 +395,7 @@ pub fn promote_ai_translation<R: tauri::Runtime>(
         &target_text,
         force,
         source_hash.as_deref(),
+        sibling_texts.as_deref(),
     )
 }
 

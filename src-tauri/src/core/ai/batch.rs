@@ -37,6 +37,20 @@ pub const TM_BLOCK_LEAD: &str = "A TM block inside a SEGMENT lists close earlier
 // aura-allow-text: prompt text sent to the model, not UI text
 const BLOCK_FORMAT_INSTRUCTION: &str = "Reply format: translate every SEGMENT block. For each one write a line <<<SEGMENT n (n is the number after SEGMENT in the input), then the translation of that segment only, then a line SEGMENT>>>. Keep the input order, one reply block per input block, never merge or skip a segment, and write nothing outside the blocks. CONTEXT blocks are already translated lines shown for context only: do not translate or copy them.";
 
+pub const SINGLE_VARIANTS: usize = crate::core::segment::translation_origin::SIBLING_TEXTS_MAX;
+
+// aura-allow-text: prompt text sent to the model, not UI text
+const VARIANT_FORMAT_INSTRUCTION: &str = "Đầu vào có một khối SEGMENT. Hãy dịch khối đó sang tiếng Việt thành ba bản. Cả ba bản đều viết hoàn toàn bằng tiếng Việt, đủ ý, trung thành với nguồn, đúng sắc thái của nguồn, và gọi mỗi tên riêng, mỗi thuật ngữ theo cùng một cách. Ba bản khác nhau về cách dùng từ và cấu trúc câu.\nTrả lời đúng ba khối theo mẫu này, mỗi dấu khối đứng riêng một dòng:\n\n<<<SEGMENT 1\nbản dịch tiếng Việt thứ nhất\nSEGMENT>>>\n<<<SEGMENT 2\nbản dịch tiếng Việt thứ hai\nSEGMENT>>>\n<<<SEGMENT 3\nbản dịch tiếng Việt thứ ba\nSEGMENT>>>\n\nKhông viết gì ngoài các khối. Khối CONTEXT là câu đứng trước, chỉ để tham khảo: không dịch, không chép lại.";
+
+/// The system message of the one-sentence call: the resolved system prompt with the three
+/// variant instruction after it, or the instruction alone when the prompt is empty.
+pub fn system_with_variant_format(resolved: Option<&str>) -> String {
+    match resolved.filter(|s| !s.trim().is_empty()) {
+        Some(system) => format!("{system}\n\n{VARIANT_FORMAT_INSTRUCTION}"),
+        None => VARIANT_FORMAT_INSTRUCTION.to_owned(),
+    }
+}
+
 const ZERO_WIDTH_SPACE: char = '\u{200B}';
 
 /// The system message of a batch call: the resolved system prompt (Work, Global, default) with
@@ -630,4 +644,57 @@ pub fn reconcile(k: usize, blocks: &[ParsedBlock], end: &StreamEnd<'_>) -> Vec<V
 pub fn has_han(source_text: &str, translated_text: &str) -> bool {
     source_text.chars().any(crate::core::dict::is_han)
         && translated_text.chars().any(crate::core::dict::is_han)
+}
+
+/// One expression of the sentence the model returned, keeping the model's own block number.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Variant {
+    pub index: u32,
+    pub text: String,
+    pub maybe_truncated: bool,
+    pub has_han: bool,
+}
+
+/// Reads the variants of a one-sentence reply from the blocks of a [`BlockStream`]. `stopped`
+/// is `true` only when the provider ended with `finish_reason == "stop"`; a cancel is `false`.
+pub fn read_variants(blocks: &[ParsedBlock], source_text: &str, stopped: bool) -> Vec<Variant> {
+    let in_range = |index: u32| (1..=SINGLE_VARIANTS as u32).contains(&index);
+    let stream_cut = blocks.iter().any(|b| b.end == BlockEnd::StreamEnd);
+
+    let mut kept: Vec<(usize, &ParsedBlock)> = Vec::new();
+    for (position, block) in blocks.iter().enumerate() {
+        if !in_range(block.index)
+            || block.end == BlockEnd::Superseded
+            || block.text.trim().is_empty()
+        {
+            continue;
+        }
+        let repeated = blocks
+            .iter()
+            .filter(|other| other.index == block.index)
+            .count()
+            > 1;
+        if repeated {
+            continue;
+        }
+        let text = block.text.trim();
+        if kept.iter().any(|(_, earlier)| earlier.text.trim() == text) {
+            continue;
+        }
+        kept.push((position, block));
+    }
+
+    let last_in_stream = kept.iter().map(|(position, _)| *position).max();
+    let flag_last = stream_cut || !stopped;
+    let mut variants: Vec<Variant> = kept
+        .iter()
+        .map(|(position, block)| Variant {
+            index: block.index,
+            text: block.text.clone(),
+            maybe_truncated: flag_last && Some(*position) == last_in_stream,
+            has_han: has_han(source_text, &block.text),
+        })
+        .collect();
+    variants.sort_by_key(|v| v.index);
+    variants
 }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import type { ConventionSpanWire, ConventionSuggestionScanWire } from '../../src/config/convention'
 
 type Row = { segmentId: number; status: string; text: string }
@@ -7,6 +7,7 @@ type Row = { segmentId: number; status: string; text: string }
 const scanMock = vi.fn()
 const singleState = ref('idle')
 const singleText = ref('')
+const singleList = ref<{ index: number; text: string }[] | null>(null)
 const singleSegment = ref<number | null>(null)
 const batchState = ref('not_configured')
 const batchRows = ref<Row[]>([])
@@ -18,7 +19,13 @@ vi.mock('../../src/config/convention', () => ({
 }))
 vi.mock('../../src/aiTranslateState', () => ({
   aiTranslateStateValue: singleState,
-  aiTranslateAccumulatedText: singleText,
+  aiTranslateVariants: computed(() =>
+    singleList.value !== null
+      ? singleList.value.map((v) => ({ ...v, maybeTruncated: false, hasHan: false }))
+      : singleText.value === ''
+        ? []
+        : [{ index: 1, text: singleText.value, maybeTruncated: false, hasHan: false }],
+  ),
   aiTranslateRunSegmentId: singleSegment,
 }))
 vi.mock('../../src/aiTranslateBatchState', () => ({
@@ -47,6 +54,7 @@ async function settle(): Promise<void> {
 beforeEach(async () => {
   singleState.value = 'idle'
   singleText.value = ''
+  singleList.value = null
   singleSegment.value = null
   batchState.value = 'not_configured'
   batchRows.value = []
@@ -76,8 +84,29 @@ describe('one-sentence suggestion', () => {
     expect(scanMock).toHaveBeenCalledTimes(1)
     expect(scanMock).toHaveBeenCalledWith(generation.value, [{ segment_id: 5, text: 'Đảm bảo an toàn.' }])
     expect(marks.conventionSuggestionSingle.value?.segmentId).toBe(5)
-    const parts = marks.conventionSuggestionParts('Đảm bảo an toàn.', marks.conventionSuggestionSingle.value)
+    const parts = marks.conventionSuggestionParts('Đảm bảo an toàn.', marks.conventionSuggestionSingle.value?.byVariant.get(1))
     expect(parts.map((p) => [p.text, p.title !== null])).toEqual([['Đảm bảo', true], [' an toàn.', false]])
+  })
+
+  it('three variants are scanned one call each and marks are keyed by the model index', async () => {
+    singleSegment.value = 5
+    singleList.value = [
+      { index: 1, text: 'An toàn.' },
+      { index: 2, text: 'Đảm bảo an toàn.' },
+      { index: 3, text: '' },
+    ]
+    scanMock.mockImplementation(async (_gen: number, items: { segment_id: number; text: string }[]) => ({
+      scan: scanOf(
+        items
+          .filter((item) => item.text.startsWith('Đảm'))
+          .map((item) => ({ segment_id: item.segment_id, scanned_text: item.text, spans: [span(0, 7)] })),
+      ),
+      error: null,
+    }))
+    singleState.value = 'done'
+    await settle()
+    expect(scanMock).toHaveBeenCalledTimes(2)
+    expect([...(marks.conventionSuggestionSingle.value?.byVariant.keys() ?? [])]).toEqual([2])
   })
 
   it('a new run drops the previous marks before it streams', async () => {

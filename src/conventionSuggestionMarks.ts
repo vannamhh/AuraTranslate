@@ -1,6 +1,6 @@
 import { shallowRef, watch } from 'vue'
 import type { Ref } from 'vue'
-import { aiTranslateAccumulatedText, aiTranslateRunSegmentId, aiTranslateStateValue } from './aiTranslateState'
+import { aiTranslateRunSegmentId, aiTranslateStateValue, aiTranslateVariants } from './aiTranslateState'
 import { aiTranslateBatchRows, aiTranslateBatchStateValue } from './aiTranslateBatchState'
 import { scanConventionSuggestions } from './config/convention'
 import type { ConventionSpanWire, ConventionSuggestionItem } from './config/convention'
@@ -14,15 +14,18 @@ export type ConventionSuggestionEntry = {
 
 export type ConventionSuggestionPart = { readonly text: string; readonly title: string | null }
 
-const single = shallowRef<(ConventionSuggestionEntry & { readonly segmentId: number }) | null>(null)
+export type ConventionSuggestionSingle = {
+  readonly segmentId: number
+  readonly byVariant: ReadonlyMap<number, ConventionSuggestionEntry>
+}
+
+const single = shallowRef<ConventionSuggestionSingle | null>(null)
 const batch = shallowRef<ReadonlyMap<number, ConventionSuggestionEntry>>(new Map())
 
 let singleToken = 0
 let batchToken = 0
 
-export const conventionSuggestionSingle: Readonly<
-  Ref<(ConventionSuggestionEntry & { readonly segmentId: number }) | null>
-> = single
+export const conventionSuggestionSingle: Readonly<Ref<ConventionSuggestionSingle | null>> = single
 export const conventionSuggestionBatch: Readonly<Ref<ReadonlyMap<number, ConventionSuggestionEntry>>> = batch
 
 function entryOf(segment: { segment_id: number; scanned_text: string; spans: ConventionSpanWire[] }): ConventionSuggestionEntry {
@@ -47,15 +50,23 @@ export function resetConventionSuggestions(): void {
 
 async function scanSingle(): Promise<void> {
   const segmentId = aiTranslateRunSegmentId.value
-  const text = aiTranslateAccumulatedText.value
-  if (segmentId === null || text.trim() === '') return
+  const texts = aiTranslateVariants.value.filter((variant) => variant.text.trim() !== '')
+  if (segmentId === null || texts.length === 0) return
   const mine = ++singleToken
   const generation = conventionGeneration.value
-  const { scan } = await scanConventionSuggestions(generation, [{ segment_id: segmentId, text }])
+  // The wire keys a scan item by `segment_id`, so each variant needs its own call.
+  const scans = await Promise.all(
+    texts.map((variant) => scanConventionSuggestions(generation, [{ segment_id: segmentId, text: variant.text }])),
+  )
   if (mine !== singleToken || generation !== conventionGeneration.value) return
-  if (scan === null || scan.generation !== generation) return
-  const hit = scan.items.find((item) => item.segment_id === segmentId)
-  single.value = hit === undefined ? null : { segmentId, ...entryOf(hit) }
+  const byVariant = new Map<number, ConventionSuggestionEntry>()
+  texts.forEach((variant, position) => {
+    const scan = scans.at(position)?.scan
+    if (scan === null || scan === undefined || scan.generation !== generation) return
+    const hit = scan.items.find((item) => item.segment_id === segmentId)
+    if (hit !== undefined) byVariant.set(variant.index, entryOf(hit))
+  })
+  single.value = byVariant.size === 0 ? null : { segmentId, byVariant }
 }
 
 async function scanBatch(): Promise<void> {

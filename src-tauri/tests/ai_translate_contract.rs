@@ -61,17 +61,19 @@ use auratranslate_lib::commands::aiprompt::{
     read_last_assembled_prompt,
 };
 use auratranslate_lib::commands::aitranslate::{
-    AiTranslateScope, PrepareOperationOutcome, PrepareOutcome, PreparedTranslateCall, SingleRun,
-    SingleRunError, batch_panicked_error, batch_stopped_error, prepare_resend_call,
-    prepare_translate_call, prepare_translate_operation, run_translate_call,
+    AiTranslatePieceWire, AiTranslateScope, PrepareOperationOutcome, PrepareOutcome,
+    PreparedTranslateCall, SingleRun, SingleRunError, batch_panicked_error, batch_stopped_error,
+    prepare_resend_call, prepare_translate_call, prepare_translate_operation, run_translate_call,
 };
 use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
 use auratranslate_lib::commands::promptset::prompt_set_create;
 use auratranslate_lib::commands::segment::{
-    TRANSLATION_ORIGIN_OTHER, confirm_segment, promote_ai_translation, read_open_chapter_segments,
-    set_segment_omitted,
+    TRANSLATION_ORIGIN_OTHER, confirm_segment, promote_ai_translation, promote_inner,
+    read_open_chapter_segments, set_segment_omitted,
 };
-use auratranslate_lib::core::ai::batch::system_with_block_format;
+use auratranslate_lib::core::ai::batch::{
+    Variant, system_with_block_format, system_with_variant_format,
+};
 use auratranslate_lib::core::ai::client::{
     ChunkUsage, OpenAiClientError, SseChunk, SseEventOutcome, build_request_body,
     enforce_sse_buffer_cap, interpret_sse_event, split_sse_frames,
@@ -735,7 +737,7 @@ fn translate_a_segment_sends_the_string_the_producer_recorded_byte_for_byte() {
     )
     .expect("prepare khong duoc loi");
     let prepared = match outcome {
-        PrepareOutcome::Ready(p) => p,
+        PrepareOutcome::Ready(p, _) => p,
         PrepareOutcome::NotConfigured => panic!("phai san sang, khong phai chua cau hinh"),
     };
 
@@ -1084,7 +1086,7 @@ fn a_blank_temperature_and_max_tokens_does_not_yield_not_configured() {
     )
     .expect("prepare khong duoc loi");
     match outcome {
-        PrepareOutcome::Ready(p) => {
+        PrepareOutcome::Ready(p, _) => {
             assert_eq!(
                 p.temperature, None,
                 "chua dat phai la None, khong mot so duc san thay ho"
@@ -1145,7 +1147,7 @@ fn an_explicit_default_at_either_tier_leaves_temperature_and_max_tokens_unsent()
     )
     .expect("prepare khong duoc loi")
     {
-        PrepareOutcome::Ready(p) => (p.temperature, p.max_tokens),
+        PrepareOutcome::Ready(p, _) => (p.temperature, p.max_tokens),
         PrepareOutcome::NotConfigured => panic!("{label}: khong duoc la chua cau hinh"),
     };
 
@@ -1238,7 +1240,7 @@ fn assemble_only_and_translate_write_an_identical_record_differing_only_in_the_s
     )
     .expect("prepare khong duoc loi")
     {
-        PrepareOutcome::Ready(p) => p,
+        PrepareOutcome::Ready(p, _) => p,
         PrepareOutcome::NotConfigured => panic!("phai san sang"),
     };
     mark_prompt_as_sent(
@@ -1346,7 +1348,7 @@ fn a_record_replaced_mid_flight_by_a_newer_assemble_is_left_unstamped() {
     )
     .expect("prepare khong duoc loi")
     {
-        PrepareOutcome::Ready(p) => p,
+        PrepareOutcome::Ready(p, _) => p,
         PrepareOutcome::NotConfigured => panic!("phai san sang"),
     };
     let sent_prompt = prepared.prompt.clone();
@@ -1416,6 +1418,7 @@ impl std::error::Error for FakeProviderError {}
 enum FakeFinish {
     Done,
     DoneWithUsage(TranslateUsage),
+    DoneWithFinish(&'static str),
     Err(FakeProviderError),
 }
 
@@ -1455,6 +1458,10 @@ impl TranslationProvider for FakeProvider {
                 usage: Some(*u),
                 finish_reason: None,
             }),
+            FakeFinish::DoneWithFinish(reason) => Ok(TranslateOutcome::Done {
+                usage: None,
+                finish_reason: Some((*reason).to_owned()),
+            }),
             FakeFinish::Err(e) => Err(e.clone()),
         }
     }
@@ -1476,20 +1483,59 @@ fn dummy_prepared() -> PreparedTranslateCall {
 /// spec 4.8 §Code Map: "The Channel is testable") thu lại đúng chuỗi mà `channel.send(...)` đã
 /// gửi, giải mã NGƯỢC khỏi `InvokeResponseBody::Json` (thứ `send()` thật sự tạo ra, chính là
 /// điều sẽ chạy trên dây).
-fn collecting_channel() -> (tauri::ipc::Channel<String>, Arc<Mutex<Vec<String>>>) {
+fn collecting_channel() -> (
+    tauri::ipc::Channel<AiTranslatePieceWire>,
+    Arc<Mutex<Vec<String>>>,
+) {
     let received = Arc::new(Mutex::new(Vec::new()));
     let received_in = Arc::clone(&received);
     let channel = tauri::ipc::Channel::new(move |body| {
         if let tauri::ipc::InvokeResponseBody::Json(json) = body {
-            let text: String = serde_json::from_str(&json).unwrap_or_default();
+            let piece: serde_json::Value = serde_json::from_str(&json).unwrap_or_default();
             received_in
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .push(text);
+                .push(piece["text"].as_str().unwrap_or_default().to_owned());
         }
         Ok(())
     });
     (channel, received)
+}
+
+type Pieces = Vec<(u64, String)>;
+
+/// Same channel as [`collecting_channel`], keeping the variant number of every piece.
+fn collecting_pieces() -> (
+    tauri::ipc::Channel<AiTranslatePieceWire>,
+    Arc<Mutex<Pieces>>,
+) {
+    let received = Arc::new(Mutex::new(Vec::new()));
+    let received_in = Arc::clone(&received);
+    let channel = tauri::ipc::Channel::new(move |body| {
+        if let tauri::ipc::InvokeResponseBody::Json(json) = body {
+            let piece: serde_json::Value = serde_json::from_str(&json).unwrap_or_default();
+            received_in
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .push((
+                    piece["variant"].as_u64().unwrap_or_default(),
+                    piece["text"].as_str().unwrap_or_default().to_owned(),
+                ));
+        }
+        Ok(())
+    });
+    (channel, received)
+}
+
+const SOURCE: &str = "Hello world.";
+
+fn variant(index: u32, text: &str, maybe_truncated: bool, has_han: bool) -> Variant {
+    Variant {
+        index,
+        text: text.to_owned(),
+        maybe_truncated,
+        has_han,
+    }
 }
 
 /// I/O Matrix "Translate a segment" (nửa "tokens arrive ... render as they land") + AC2 —
@@ -1507,6 +1553,7 @@ fn tokens_arrive_on_the_channel_in_order_as_they_land_and_the_call_ends_done() {
     let outcome = tauri::async_runtime::block_on(run_translate_call(
         &provider,
         &prepared,
+        SOURCE,
         &channel,
         &should_cancel,
     ))
@@ -1516,8 +1563,7 @@ fn tokens_arrive_on_the_channel_in_order_as_they_land_and_the_call_ends_done() {
         outcome,
         SingleRun::Done {
             usage: None,
-            finish_reason: None,
-            block_open: false
+            variants: vec![variant(1, "Xin chào", true, false)]
         }
     );
     let got = received
@@ -1549,12 +1595,18 @@ fn cancel_mid_stream_sends_no_further_channel_message_and_reports_cancelled() {
     let outcome = tauri::async_runtime::block_on(run_translate_call(
         &provider,
         &prepared,
+        SOURCE,
         &channel,
         &should_cancel,
     ))
     .expect("huy la Ok(Cancelled), khong phai mot Err");
 
-    assert_eq!(outcome, SingleRun::Cancelled);
+    assert_eq!(
+        outcome,
+        SingleRun::Cancelled {
+            variants: vec![variant(1, "one", true, false)]
+        }
+    );
     let got = received
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -1582,6 +1634,7 @@ fn a_provider_error_after_partial_tokens_leaves_earlier_tokens_visible_and_propa
     let err = tauri::async_runtime::block_on(run_translate_call(
         &provider,
         &prepared,
+        SOURCE,
         &channel,
         &should_cancel,
     ))
@@ -1621,6 +1674,7 @@ fn a_provider_error_with_zero_tokens_received_leaves_the_channel_empty_and_propa
     let err = tauri::async_runtime::block_on(run_translate_call(
         &provider,
         &prepared,
+        SOURCE,
         &channel,
         &should_cancel,
     ))
@@ -1667,6 +1721,7 @@ fn usage_reported_by_the_provider_is_carried_through_run_translate_call_unchange
     let outcome = tauri::async_runtime::block_on(run_translate_call(
         &provider,
         &prepared,
+        SOURCE,
         &channel,
         &should_cancel,
     ))
@@ -1676,8 +1731,7 @@ fn usage_reported_by_the_provider_is_carried_through_run_translate_call_unchange
         outcome,
         SingleRun::Done {
             usage: Some(usage),
-            finish_reason: None,
-            block_open: false
+            variants: vec![variant(1, "Xin chào", true, false)]
         },
         "usage phai di qua NGUYEN VEN, khong doi mot truong nao"
     );
@@ -1700,6 +1754,7 @@ fn a_stream_that_ends_done_without_ever_seeing_a_usage_frame_carries_none() {
     let outcome = tauri::async_runtime::block_on(run_translate_call(
         &provider,
         &prepared,
+        SOURCE,
         &channel,
         &should_cancel,
     ))
@@ -1709,8 +1764,7 @@ fn a_stream_that_ends_done_without_ever_seeing_a_usage_frame_carries_none() {
         outcome,
         SingleRun::Done {
             usage: None,
-            finish_reason: None,
-            block_open: false
+            variants: vec![variant(1, "Xin chào", true, false)]
         }
     );
 }
@@ -1740,12 +1794,18 @@ fn cancelling_before_the_usage_frame_arrives_reports_cancelled_with_no_usage_to_
     let outcome = tauri::async_runtime::block_on(run_translate_call(
         &provider,
         &prepared,
+        SOURCE,
         &channel,
         &should_cancel,
     ))
     .expect("huy la Ok(Cancelled), khong phai mot Err");
 
-    assert_eq!(outcome, SingleRun::Cancelled);
+    assert_eq!(
+        outcome,
+        SingleRun::Cancelled {
+            variants: vec![variant(1, "partial", true, false)]
+        }
+    );
     let got = received
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -1801,12 +1861,11 @@ fn single_run_outcome_wire_carries_the_real_usage_through_for_done_and_carries_n
     };
     match single_run_outcome_wire(SingleRun::Done {
         usage: Some(usage),
-        finish_reason: None,
-        block_open: false,
+        variants: vec![variant(1, "Xin chào", false, false)],
     }) {
         AiTranslateOutcomeWire::Done {
             usage: Some(wire),
-            maybe_truncated: _,
+            variants: _,
         } => {
             assert_eq!(
                 wire.total_tokens, 412,
@@ -1821,48 +1880,61 @@ fn single_run_outcome_wire_carries_the_real_usage_through_for_done_and_carries_n
 
     match single_run_outcome_wire(SingleRun::Done {
         usage: None,
-        finish_reason: None,
-        block_open: false,
+        variants: vec![variant(1, "Xin chào", false, false)],
     }) {
         AiTranslateOutcomeWire::Done {
             usage: None,
-            maybe_truncated: _,
+            variants: _,
         } => {}
         other => panic!(
             "Done(None) (provider khong tra usage) phai anh xa thanh Done{{ usage: None }}, nhan duoc {other:?}"
         ),
     }
 
-    match single_run_outcome_wire(SingleRun::Cancelled) {
-        AiTranslateOutcomeWire::Cancelled => {}
+    match single_run_outcome_wire(SingleRun::Cancelled {
+        variants: Vec::new(),
+    }) {
+        AiTranslateOutcomeWire::Cancelled { .. } => {}
         other => panic!("Cancelled phai anh xa thanh Cancelled, nhan duoc {other:?}"),
     }
 }
 
-/// `maybe_truncated` bật khi khối 1 chưa đóng hoặc `finish_reason` khác `stop`, và chỉ tắt khi
-/// khối đóng với `stop` (AD-65 mục 5).
+/// The wire carries every variant field of the reader unchanged, in the reader's order.
 #[test]
-fn single_run_outcome_wire_sets_maybe_truncated_for_an_open_block_or_a_non_stop_finish_reason() {
+fn single_run_outcome_wire_carries_every_variant_field_for_done_and_cancelled() {
     use auratranslate_lib::commands::aitranslate::{
-        AiTranslateOutcomeWire, single_run_outcome_wire,
+        AiTranslateOutcomeWire, AiTranslateVariantWire, single_run_outcome_wire,
     };
 
-    let truncated = |finish_reason: Option<&str>, block_open: bool| match single_run_outcome_wire(
-        SingleRun::Done {
-            usage: None,
-            finish_reason: finish_reason.map(str::to_owned),
-            block_open,
+    let expected = vec![
+        AiTranslateVariantWire {
+            index: 1,
+            text: "a".to_owned(),
+            maybe_truncated: false,
+            has_han: true,
         },
-    ) {
+        AiTranslateVariantWire {
+            index: 3,
+            text: "c".to_owned(),
+            maybe_truncated: true,
+            has_han: false,
+        },
+    ];
+    let variants = vec![variant(1, "a", false, true), variant(3, "c", true, false)];
+    assert_eq!(
+        single_run_outcome_wire(SingleRun::Done {
+            usage: None,
+            variants: variants.clone()
+        }),
         AiTranslateOutcomeWire::Done {
-            maybe_truncated, ..
-        } => maybe_truncated,
-        other => panic!("phai Done, nhan duoc {other:?}"),
-    };
-    assert!(!truncated(Some("stop"), false), "khoi dong + stop");
-    assert!(truncated(Some("stop"), true), "khoi chua dong");
-    assert!(truncated(None, false), "khong co finish_reason");
-    assert!(truncated(Some("length"), false), "finish_reason khac stop");
+            usage: None,
+            variants: expected.clone()
+        }
+    );
+    assert_eq!(
+        single_run_outcome_wire(SingleRun::Cancelled { variants }),
+        AiTranslateOutcomeWire::Cancelled { variants: expected }
+    );
 }
 
 fn translate_events_are_activity_only(source: &str) -> bool {
@@ -2244,11 +2316,11 @@ fn a_translate_call_sends_exactly_the_system_and_prompt_the_inspector_record_hol
     )
     .expect("khong loi")
     {
-        PrepareOutcome::Ready(p) => p,
+        PrepareOutcome::Ready(p, _) => p,
         PrepareOutcome::NotConfigured => panic!("phai san sang"),
     };
     let record = read_last_assembled_prompt(&fx.record).expect("phai co ban ghi");
-    let expected_system = system_with_block_format(Some(typed));
+    let expected_system = system_with_variant_format(Some(typed));
     assert_eq!(record.system.as_deref(), Some(expected_system.as_str()));
     assert_eq!(prepared.system.as_deref(), Some(expected_system.as_str()));
     assert_eq!(prepared.prompt, record.prompt);
@@ -2289,10 +2361,10 @@ fn a_resend_uses_the_system_prompt_recorded_with_the_first_send_not_the_current_
     let (_, outcome) =
         prepare_resend_call(Some(&fx.global), Some(&fx.open), &fx.record).expect("khong loi");
     let prepared = match outcome {
-        PrepareOutcome::Ready(p) => p,
+        PrepareOutcome::Ready(p, _) => p,
         PrepareOutcome::NotConfigured => panic!("phai san sang"),
     };
-    let expected_system = system_with_block_format(Some("Ban dau"));
+    let expected_system = system_with_variant_format(Some("Ban dau"));
     assert_eq!(prepared.system.as_deref(), Some(expected_system.as_str()));
     let recorded = read_last_assembled_prompt(&fx.record).expect("ban ghi");
     assert_eq!(recorded.system, prepared.system);
@@ -2676,7 +2748,7 @@ fn resend_sends_the_recorded_prompt_byte_for_byte_writes_no_segment_and_stamps_t
         "ket qua thuoc segment cua ban ghi"
     );
     let prepared = match outcome {
-        PrepareOutcome::Ready(p) => p,
+        PrepareOutcome::Ready(p, _) => p,
         PrepareOutcome::NotConfigured => panic!("phai san sang"),
     };
     assert_eq!(prepared.prompt, recorded);
@@ -2687,17 +2759,19 @@ fn resend_sends_the_recorded_prompt_byte_for_byte_writes_no_segment_and_stamps_t
         usage: Some(RESEND_USAGE),
     };
     let (channel, received) = collecting_channel();
-    let done =
-        tauri::async_runtime::block_on(run_translate_call(&provider, &prepared, &channel, &|| {
-            false
-        }))
-        .expect("khong duoc loi");
+    let done = tauri::async_runtime::block_on(run_translate_call(
+        &provider,
+        &prepared,
+        SOURCE,
+        &channel,
+        &|| false,
+    ))
+    .expect("khong duoc loi");
     assert_eq!(
         done,
         SingleRun::Done {
             usage: Some(RESEND_USAGE),
-            finish_reason: None,
-            block_open: false
+            variants: vec![variant(1, "Xin chào", true, false)]
         }
     );
     assert_eq!(
@@ -3191,4 +3265,576 @@ fn the_scope_argument_reads_the_two_shapes_the_webview_sends() {
     ));
     let chapter: AiTranslateScope = serde_json::from_str(r#"{"kind":"chapter"}"#).expect("chapter");
     assert!(matches!(chapter, AiTranslateScope::Chapter));
+}
+
+// ═════════════════════════════════════════════════════════════════════════════════
+// AD-70 — one call, three variants: the reader, the pieces and the final list
+// ═════════════════════════════════════════════════════════════════════════════════
+
+const HAN_SOURCE: &str = "龙吼了一声。";
+
+fn run_variants(
+    tokens: Vec<&'static str>,
+    finish: FakeFinish,
+    source: &str,
+) -> (Result<SingleRun, SingleRunError<FakeProviderError>>, Pieces) {
+    let provider = FakeProvider { tokens, finish };
+    let (channel, received) = collecting_pieces();
+    let result = tauri::async_runtime::block_on(run_translate_call(
+        &provider,
+        &dummy_prepared(),
+        source,
+        &channel,
+        &|| false,
+    ));
+    let pieces = received
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone();
+    (result, pieces)
+}
+
+fn done_variants_of(result: Result<SingleRun, SingleRunError<FakeProviderError>>) -> Vec<Variant> {
+    match result.expect("khong duoc loi") {
+        SingleRun::Done { variants, .. } => variants,
+        other => panic!("phai Done, nhan duoc {other:?}"),
+    }
+}
+
+fn three_blocks(a: &'static str, b: &'static str, c: &'static str) -> Vec<&'static str> {
+    vec![
+        "<<<SEGMENT 1\n",
+        a,
+        "\nSEGMENT>>>\n<<<SEGMENT 2\n",
+        b,
+        "\nSEGMENT>>>\n<<<SEGMENT 3\n",
+        c,
+        "\nSEGMENT>>>\n",
+    ]
+}
+
+#[test]
+fn three_closed_blocks_give_three_variants_in_order_with_one_usage() {
+    let usage = TranslateUsage {
+        prompt_tokens: 480,
+        completion_tokens: 226,
+        total_tokens: 706,
+        cost_usd: None,
+    };
+    let (result, _) = run_variants(
+        three_blocks("Mot", "Hai", "Ba"),
+        FakeFinish::DoneWithUsage(usage),
+        SOURCE,
+    );
+    let SingleRun::Done {
+        usage: got,
+        variants,
+    } = result.expect("khong duoc loi")
+    else {
+        panic!("phai Done")
+    };
+    assert_eq!(got, Some(usage), "dung mot usage cho ca luot");
+    assert_eq!(
+        variants
+            .iter()
+            .map(|v| (v.index, v.text.as_str()))
+            .collect::<Vec<_>>(),
+        vec![(1, "Mot"), (2, "Hai"), (3, "Ba")]
+    );
+}
+
+#[test]
+fn a_block_index_that_appears_twice_drops_only_that_variant() {
+    let (result, _) = run_variants(
+        vec![
+            "<<<SEGMENT 1\nMot\nSEGMENT>>>\n<<<SEGMENT 2\nHai\nSEGMENT>>>\n",
+            "<<<SEGMENT 2\nHai khac\nSEGMENT>>>\n<<<SEGMENT 3\nBa\nSEGMENT>>>\n",
+        ],
+        FakeFinish::DoneWithFinish("stop"),
+        SOURCE,
+    );
+    let variants = done_variants_of(result);
+    assert_eq!(
+        variants.iter().map(|v| v.index).collect::<Vec<_>>(),
+        vec![1, 3]
+    );
+}
+
+#[test]
+fn blocks_outside_one_to_three_and_copied_context_never_become_variants() {
+    let (result, pieces) = run_variants(
+        vec![
+            "<<<CONTEXT\nCau ke. → Cau ke dich\nCONTEXT>>>\n",
+            "<<<SEGMENT 0\nKhong\nSEGMENT>>>\n<<<SEGMENT 1\nMot\nSEGMENT>>>\n",
+            "<<<SEGMENT 4\nBon\nSEGMENT>>>\n",
+        ],
+        FakeFinish::DoneWithFinish("stop"),
+        SOURCE,
+    );
+    let variants = done_variants_of(result);
+    assert_eq!(
+        variants.iter().map(|v| v.text.as_str()).collect::<Vec<_>>(),
+        vec!["Mot"]
+    );
+    assert_eq!(
+        pieces,
+        vec![(1, "Mot".to_owned())],
+        "khoi 0, 4 va CONTEXT khong qua kenh"
+    );
+}
+
+#[test]
+fn a_reply_with_no_usable_block_is_result_missing_and_sends_no_text() {
+    for tokens in [
+        vec!["Chu tron khong co khoi."],
+        vec!["<<<SEGMENT 1\n\nSEGMENT>>>\n<<<SEGMENT 2\n\nSEGMENT>>>\n"],
+        vec!["<<<SEGMENT 1\n"],
+    ] {
+        let (result, pieces) = run_variants(tokens, FakeFinish::DoneWithFinish("stop"), SOURCE);
+        assert_eq!(result, Err(SingleRunError::ResultMissing));
+        assert!(pieces.is_empty(), "khong chu nao qua kenh: {pieces:?}");
+    }
+}
+
+#[test]
+fn two_identical_variants_keep_the_earlier_one() {
+    let (result, _) = run_variants(
+        three_blocks("Giong het", "  Giong het ", "Khac"),
+        FakeFinish::DoneWithFinish("stop"),
+        SOURCE,
+    );
+    let variants = done_variants_of(result);
+    assert_eq!(
+        variants.iter().map(|v| v.index).collect::<Vec<_>>(),
+        vec![1, 3]
+    );
+}
+
+#[test]
+fn a_stream_cut_inside_block_three_flags_only_the_last_variant() {
+    let (result, _) = run_variants(
+        vec![
+            "<<<SEGMENT 1\nMot\nSEGMENT>>>\n<<<SEGMENT 2\nHai\nSEGMENT>>>\n<<<SEGMENT 3\nBa chua het",
+        ],
+        FakeFinish::DoneWithFinish("stop"),
+        SOURCE,
+    );
+    let variants = done_variants_of(result);
+    assert_eq!(
+        variants
+            .iter()
+            .map(|v| v.maybe_truncated)
+            .collect::<Vec<_>>(),
+        vec![false, false, true]
+    );
+}
+
+#[test]
+fn a_non_stop_finish_reason_flags_only_the_variant_last_in_the_stream() {
+    let (result, _) = run_variants(
+        three_blocks("Mot", "Hai", "Ba"),
+        FakeFinish::DoneWithFinish("length"),
+        SOURCE,
+    );
+    let flags: Vec<bool> = done_variants_of(result)
+        .iter()
+        .map(|v| v.maybe_truncated)
+        .collect();
+    assert_eq!(flags, vec![false, false, true]);
+
+    let (stopped, _) = run_variants(
+        three_blocks("Mot", "Hai", "Ba"),
+        FakeFinish::DoneWithFinish("stop"),
+        SOURCE,
+    );
+    assert!(done_variants_of(stopped).iter().all(|v| !v.maybe_truncated));
+}
+
+#[test]
+fn the_truncation_flag_moves_to_the_last_remaining_variant_when_the_last_is_dropped() {
+    let (result, _) = run_variants(
+        three_blocks("Mot", "Hai", "Mot"),
+        FakeFinish::DoneWithFinish("length"),
+        SOURCE,
+    );
+    let variants = done_variants_of(result);
+    assert_eq!(
+        variants
+            .iter()
+            .map(|v| (v.index, v.maybe_truncated))
+            .collect::<Vec<_>>(),
+        vec![(1, false), (2, true)]
+    );
+}
+
+#[test]
+fn only_the_variant_that_keeps_a_han_character_the_source_has_carries_has_han() {
+    let (result, _) = run_variants(
+        three_blocks("Con rong gam", "Con 龙 gam", "Rong hu"),
+        FakeFinish::DoneWithFinish("stop"),
+        HAN_SOURCE,
+    );
+    let flags: Vec<bool> = done_variants_of(result).iter().map(|v| v.has_han).collect();
+    assert_eq!(flags, vec![false, true, false]);
+
+    let (plain_source, _) = run_variants(
+        three_blocks("Con rong gam", "Con 龙 gam", "Rong hu"),
+        FakeFinish::DoneWithFinish("stop"),
+        SOURCE,
+    );
+    assert!(done_variants_of(plain_source).iter().all(|v| !v.has_han));
+}
+
+#[test]
+fn cancelling_keeps_the_received_variants_and_flags_the_one_still_streaming() {
+    let provider = FakeProvider {
+        tokens: vec![
+            "<<<SEGMENT 1\n",
+            "Mot",
+            "\nSEGMENT>>>\n<<<SEGMENT 2\n",
+            "Hai dang chay",
+            "them",
+        ],
+        finish: FakeFinish::Done,
+    };
+    let (channel, _received) = collecting_pieces();
+    let calls = AtomicUsize::new(0);
+    let should_cancel = || calls.fetch_add(1, Ordering::SeqCst) >= 4;
+    let outcome = tauri::async_runtime::block_on(run_translate_call(
+        &provider,
+        &dummy_prepared(),
+        SOURCE,
+        &channel,
+        &should_cancel,
+    ))
+    .expect("huy la Ok(Cancelled)");
+    assert_eq!(
+        outcome,
+        SingleRun::Cancelled {
+            variants: vec![
+                variant(1, "Mot", false, false),
+                variant(2, "Hai dang chay", true, false)
+            ]
+        }
+    );
+}
+
+#[test]
+fn pieces_carry_their_variant_and_the_second_opening_of_an_index_is_not_sent() {
+    let (result, pieces) = run_variants(
+        vec![
+            "<<<SEGMENT 1\nMot\nSEGMENT>>>\n",
+            "<<<SEGMENT 2\nHai\nSEGMENT>>>\n",
+            "<<<SEGMENT 2\nHai lan nua\nSEGMENT>>>\n",
+            "<<<SEGMENT 4\nBon\nSEGMENT>>>\n",
+            "<<<SEGMENT 3\nBa\nSEGMENT>>>\n",
+        ],
+        FakeFinish::DoneWithFinish("stop"),
+        SOURCE,
+    );
+    assert_eq!(
+        pieces,
+        vec![
+            (1, "Mot".to_owned()),
+            (2, "Hai".to_owned()),
+            (3, "Ba".to_owned())
+        ]
+    );
+    let variants = done_variants_of(result);
+    assert_eq!(
+        variants.iter().map(|v| v.index).collect::<Vec<_>>(),
+        vec![1, 3],
+        "chu da chay cua khoi 2 bi thay boi danh sach cuoi"
+    );
+}
+
+// ═════════════════════════════════════════════════════════════════════════════════
+// AD-70 rule 6 — switching between the variants of one call
+// ═════════════════════════════════════════════════════════════════════════════════
+
+fn variant_texts() -> Vec<String> {
+    vec![
+        "Ban mot.".to_owned(),
+        "Ban hai.".to_owned(),
+        "Ban ba.".to_owned(),
+    ]
+}
+
+fn promote_variant(
+    open: &OpenWork,
+    id: i64,
+    text: &str,
+    siblings: Option<&[String]>,
+) -> Result<auratranslate_lib::commands::segment::PromoteAiTranslationOutcome, IpcError> {
+    promote_inner(Some(open), id, text, false, None, siblings)
+}
+
+fn stored_target(open: &OpenWork, id: i64) -> String {
+    open.store
+        .read(move |conn| {
+            conn.query_row("SELECT target_text FROM segment WHERE id = ?1", [id], |r| {
+                r.get(0)
+            })
+        })
+        .expect("doc target")
+}
+
+fn set_target_only(open: &OpenWork, id: i64, text: &str) {
+    let text = text.to_owned();
+    open.store
+        .write(move |tx: &Transaction<'_>| {
+            tx.execute(
+                "UPDATE segment SET target_text = ?1 WHERE id = ?2",
+                (text, id),
+            )
+        })
+        .expect("sua tay o dich");
+}
+
+#[test]
+fn switching_from_one_variant_to_another_writes_without_asking() {
+    let work_dir = temp_dir("promote-variants-switch");
+    let open = open_work(&work_dir, "VariantSwitch", "en", "A dragon roared.");
+    let id = first_segment_id(&open);
+    let siblings = variant_texts();
+
+    let first = promote_variant(&open, id, &siblings[0], Some(&siblings)).expect("ban 1");
+    assert!(!first.needs_confirmation);
+    let second = promote_variant(&open, id, &siblings[1], Some(&siblings)).expect("ban 2");
+    assert!(
+        !second.needs_confirmation,
+        "o con nguyen van ban 1 cua cung luot ⇒ khong hoi"
+    );
+    assert_eq!(stored_target(&open, id), siblings[1]);
+    assert_eq!(read_origin(&open, id), TRANSLATION_ORIGIN_OTHER);
+
+    drop(open);
+    cleanup(&work_dir);
+}
+
+#[test]
+fn switching_after_a_one_character_edit_or_a_hand_typed_variant_still_asks() {
+    let work_dir = temp_dir("promote-variants-edited");
+    let open = open_work(&work_dir, "VariantEdited", "en", "A dragon roared.");
+    let id = first_segment_id(&open);
+    let siblings = variant_texts();
+    promote_variant(&open, id, &siblings[0], Some(&siblings)).expect("ban 1");
+
+    set_target_only(&open, id, "Ban mot!");
+    let edited = promote_variant(&open, id, &siblings[1], Some(&siblings)).expect("hoi");
+    assert!(edited.needs_confirmation);
+    assert_eq!(stored_target(&open, id), "Ban mot!", "chua ghi byte nao");
+
+    set_target_only(&open, id, &siblings[2]);
+    let typed = promote_variant(&open, id, &siblings[1], Some(&siblings)).expect("hoi");
+    assert!(
+        typed.needs_confirmation,
+        "chu bang mot ban nhung moc khac chu ⇒ nguoi dung tu go ⇒ hoi"
+    );
+    assert_eq!(stored_target(&open, id), siblings[2]);
+
+    drop(open);
+    cleanup(&work_dir);
+}
+
+#[test]
+fn a_cell_one_whitespace_away_from_a_variant_still_asks() {
+    let work_dir = temp_dir("promote-variants-space");
+    let open = open_work(&work_dir, "VariantSpace", "en", "A dragon roared.");
+    let id = first_segment_id(&open);
+    let siblings = variant_texts();
+    promote_variant(&open, id, &siblings[0], Some(&siblings)).expect("ban 1");
+
+    set_target_only(&open, id, "Ban mot. ");
+    let held = promote_variant(&open, id, &siblings[1], Some(&siblings)).expect("hoi");
+    assert!(held.needs_confirmation);
+    assert_eq!(stored_target(&open, id), "Ban mot. ");
+
+    drop(open);
+    cleanup(&work_dir);
+}
+
+#[test]
+fn a_promote_whose_text_is_not_in_the_sibling_list_is_refused_and_writes_nothing() {
+    let work_dir = temp_dir("promote-variants-refused");
+    let open = open_work(&work_dir, "VariantRefused", "en", "A dragon roared.");
+    let id = first_segment_id(&open);
+    let siblings = variant_texts();
+
+    let cases: [(&str, Vec<String>); 4] = [
+        ("Ban la.", siblings.clone()),
+        (
+            "Ban mot.",
+            vec![
+                "Ban mot.".to_owned(),
+                "b".to_owned(),
+                "c".to_owned(),
+                "d".to_owned(),
+            ],
+        ),
+        ("Ban mot.", vec!["Ban mot.".to_owned(), String::new()]),
+        ("Ban mot.", Vec::new()),
+    ];
+    for (text, list) in cases {
+        let err = promote_variant(&open, id, text, Some(&list)).expect_err("phai tu choi");
+        assert_eq!(
+            err.code(),
+            "segment.promote_siblings_invalid",
+            "{text} {list:?}"
+        );
+        assert_eq!(stored_target(&open, id), "", "khong ghi byte nao");
+    }
+
+    let none = promote_variant(&open, id, "Bat ky chu nao.", None).expect("None chay nhu truoc");
+    assert!(!none.needs_confirmation);
+    let held = promote_variant(&open, id, "Chu khac.", None).expect("None van hoi");
+    assert!(held.needs_confirmation, "None giu dung phep hoi AD-49 iii");
+
+    drop(open);
+    cleanup(&work_dir);
+}
+
+#[test]
+fn an_untouched_sibling_needs_the_exact_text_the_baseline_and_a_foreign_origin() {
+    use auratranslate_lib::core::segment::translation_origin::is_untouched_sibling;
+
+    let siblings = variant_texts();
+    let text = siblings[0].as_str();
+    assert!(is_untouched_sibling(text, text, "other", &siblings));
+    let spaced = format!("{text} ");
+    assert!(!is_untouched_sibling(&spaced, text, "other", &siblings));
+    assert!(!is_untouched_sibling(text, "", "other", &siblings));
+    assert!(!is_untouched_sibling(text, "Cau khac", "other", &siblings));
+    assert!(!is_untouched_sibling(text, text, "self", &siblings));
+    assert!(!is_untouched_sibling(text, text, "", &siblings));
+    assert!(!is_untouched_sibling(text, text, "other", &siblings[1..]));
+}
+
+#[test]
+fn an_edit_flushed_before_the_promote_is_seen_by_the_comparison_and_asks() {
+    let work_dir = temp_dir("promote-variants-tx");
+    let open = open_work(&work_dir, "VariantTx", "en", "A dragon roared.");
+    let id = first_segment_id(&open);
+    let siblings = variant_texts();
+    promote_variant(&open, id, &siblings[0], Some(&siblings)).expect("ban 1");
+
+    // The flushed text is itself a variant, so only the baseline tells it was typed.
+    set_target_only(&open, id, &siblings[2]);
+    let asked = promote_variant(&open, id, &siblings[1], Some(&siblings)).expect("ban 2");
+    assert!(asked.needs_confirmation);
+
+    drop(open);
+    cleanup(&work_dir);
+}
+
+#[test]
+fn the_variant_instruction_pins_the_six_properties_and_replaces_the_block_instruction() {
+    let system = system_with_variant_format(None);
+    for n in 1..=3 {
+        assert!(system.contains(&format!("<<<SEGMENT {n}")), "mau khoi {n}");
+    }
+    assert_eq!(system.matches("SEGMENT>>>").count(), 3);
+    assert!(
+        system.contains("khác nhau về cách dùng từ và cấu trúc câu"),
+        "ba ban cung nghia, khac cach dien dat"
+    );
+    assert!(system.contains("sắc thái"), "giu sac thai nguon");
+    assert!(
+        system.contains("Không viết gì ngoài"),
+        "khong viet gi ngoai cac khoi"
+    );
+    assert!(
+        system.contains("CONTEXT") && system.contains("không dịch"),
+        "CONTEXT chi de doc"
+    );
+    assert!(
+        system.contains("hoàn toàn bằng tiếng Việt"),
+        "khong chu Han"
+    );
+    assert!(
+        system.contains("theo cùng một cách"),
+        "thuat ngu dich giong nhau"
+    );
+
+    let with_prompt = system_with_variant_format(Some("Ban la nguoi dich."));
+    assert!(with_prompt.starts_with("Ban la nguoi dich.\n\n"));
+    assert!(with_prompt.ends_with(&system));
+    assert_eq!(
+        system_with_variant_format(Some("  \n ")),
+        system,
+        "system trong"
+    );
+    assert!(
+        !with_prompt.contains("one reply block per input block"),
+        "hai chi dan mau thuan nhau o 'mot khoi cho moi khoi vao'"
+    );
+}
+
+#[test]
+fn the_batch_block_instruction_is_byte_for_byte_what_it_was() {
+    const BLOCK_FORMAT_INSTRUCTION_BEFORE_AD70: &str = "Reply format: translate every SEGMENT block. For each one write a line <<<SEGMENT n (n is the number after SEGMENT in the input), then the translation of that segment only, then a line SEGMENT>>>. Keep the input order, one reply block per input block, never merge or skip a segment, and write nothing outside the blocks. CONTEXT blocks are already translated lines shown for context only: do not translate or copy them.";
+    assert_eq!(
+        system_with_block_format(None),
+        BLOCK_FORMAT_INSTRUCTION_BEFORE_AD70
+    );
+    assert_eq!(
+        system_with_block_format(Some("S")),
+        format!("S\n\n{BLOCK_FORMAT_INSTRUCTION_BEFORE_AD70}")
+    );
+}
+
+#[test]
+fn the_request_body_never_carries_the_n_parameter() {
+    let request = TranslateRequest {
+        endpoint: "https://api.example.invalid/v1/chat/completions",
+        model: "gpt-test",
+        temperature: Some(1.0),
+        max_tokens: Some(100),
+        api_key: "sk-test",
+        prompt: "Hello.",
+        system: Some("System."),
+    };
+    let body: serde_json::Value =
+        serde_json::from_str(&serde_json::to_string(&build_request_body(&request)).expect("json"))
+            .expect("parse");
+    assert!(body.get("n").is_none(), "{body}");
+}
+
+#[test]
+fn the_record_keeps_the_source_it_was_built_from_and_a_resend_reads_it_not_the_current_source() {
+    let fx = resend_fixture("source-resend", true);
+    write_field(&fx.global, AiConfigField::Provider, "ollama").expect("ghi provider");
+    let original = read_open_chapter_segments(Some(&fx.open))
+        .expect("nap chuong")
+        .segments
+        .iter()
+        .find(|s| s.id == fx.segment_id)
+        .map(|s| s.source_text.clone())
+        .expect("segment");
+    assemble_and_record_prompt(
+        Some(&fx.global),
+        Some(&fx.open),
+        &fx.record,
+        Some("Plain"),
+        fx.segment_id,
+    )
+    .expect("lap rap");
+
+    let id = fx.segment_id;
+    fx.open
+        .store
+        .write(move |tx: &Transaction<'_>| {
+            tx.execute(
+                "UPDATE segment SET source_text = '龙吼了一声。' WHERE id = ?1",
+                [id],
+            )
+        })
+        .expect("doi nguon");
+    let (_, outcome) =
+        prepare_resend_call(Some(&fx.global), Some(&fx.open), &fx.record).expect("khong loi");
+    match outcome {
+        PrepareOutcome::Ready(_, source_text) => assert_eq!(source_text, original),
+        PrepareOutcome::NotConfigured => panic!("phai san sang"),
+    }
+    fx.teardown();
 }

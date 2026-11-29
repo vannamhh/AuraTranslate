@@ -10,8 +10,8 @@
  * `tauri::ipc::Channel<T>` (§Code Map spec 4.8) không giống mọi tham số khác của `invoke()`:
  * nó không phải dữ liệu JSON trần, nó là một đối tượng mang `onmessage` mà chính `invoke()`
  * biết tuần tự hoá (`[SERIALIZE_TO_IPC_FN]`). `runAiTranslateSegment` dựng NGAY một
- * `new Channel<string>(onToken)` rồi truyền nó làm tham số `channel` — mỗi token Rust gửi qua
- * `channel.send(text)` (`commands/aitranslate.rs::run_translate_call`) chạy thẳng `onToken`,
+ * `new Channel<unknown>()` rồi truyền nó làm tham số `channel` — mỗi mảnh `{ variant, text }` Rust gửi qua
+ * `channel.send(piece)` (`commands/aitranslate.rs::run_translate_call`) chạy thẳng `onPiece`,
  * không một lượt `emit`/`listen` nào ở giữa (§Always spec 4.8: "grep tìm 0 emit/listen trên
  * đường này").
  *
@@ -50,6 +50,15 @@ export function isAiTranslateUsageWire(value: unknown): value is AiTranslateUsag
   )
 }
 
+export type AiTranslateVariantWire = {
+  index: number
+  text: string
+  maybe_truncated: boolean
+  has_han: boolean
+}
+
+export type AiTranslatePieceWire = { variant: number; text: string }
+
 /**
  * Kết quả CUỐI của một lượt dịch — khớp NGUYÊN VĂN `AiTranslateOutcomeWire` phía Rust
  * (`#[serde(tag = "state", rename_all = "snake_case")]`). BA biến thể, đúng ba biến thể Rust
@@ -59,11 +68,45 @@ export function isAiTranslateUsageWire(value: unknown): value is AiTranslateUsag
  * nhà cung cấp không trả về một khung `usage` nào cho lượt gọi này (I/O Matrix spec 4.11
  * "Provider sends no usage") — KHÔNG cùng nghĩa với `cost_usd: null` bên trong một `usage` CÓ
  * mặt (đó là "usage tới nhưng mô hình không có giá"). Hai lớp `null` khác nhau, cố ý.
+ *
+ * `variants` is empty only for a batch operation; a one-segment run never ends `done` with none.
  */
 export type AiTranslateOutcomeWire =
   | { state: 'not_configured' }
-  | { state: 'done'; usage: AiTranslateUsageWire | null; maybe_truncated: boolean }
-  | { state: 'cancelled' }
+  | { state: 'done'; usage: AiTranslateUsageWire | null; variants: AiTranslateVariantWire[] }
+  | { state: 'cancelled'; variants: AiTranslateVariantWire[] }
+
+export const AI_TRANSLATE_VARIANT_COUNT = 3
+
+function isAiTranslateVariantWire(value: unknown): value is AiTranslateVariantWire {
+  if (typeof value !== 'object' || value === null) return false
+  const v = value as Partial<AiTranslateVariantWire>
+  return (
+    typeof v.index === 'number' &&
+    Number.isInteger(v.index) &&
+    v.index >= 1 &&
+    v.index <= AI_TRANSLATE_VARIANT_COUNT &&
+    typeof v.text === 'string' &&
+    typeof v.maybe_truncated === 'boolean' &&
+    typeof v.has_han === 'boolean'
+  )
+}
+
+function isAiTranslateVariantList(value: unknown): value is AiTranslateVariantWire[] {
+  return Array.isArray(value) && value.every(isAiTranslateVariantWire)
+}
+
+export function isAiTranslatePieceWire(value: unknown): value is AiTranslatePieceWire {
+  if (typeof value !== 'object' || value === null) return false
+  const v = value as Partial<AiTranslatePieceWire>
+  return (
+    typeof v.variant === 'number' &&
+    Number.isInteger(v.variant) &&
+    v.variant >= 1 &&
+    v.variant <= AI_TRANSLATE_VARIANT_COUNT &&
+    typeof v.text === 'string'
+  )
+}
 
 export function isIpcError(value: unknown): value is IpcError {
   if (typeof value !== 'object' || value === null) return false
@@ -91,10 +134,11 @@ export const UNKNOWN_IPC_ERROR: IpcError = {
 
 export function isAiTranslateOutcomeWire(value: unknown): value is AiTranslateOutcomeWire {
   if (typeof value !== 'object' || value === null) return false
-  const v = value as { state?: unknown; usage?: unknown; maybe_truncated?: unknown }
-  if (v.state === 'not_configured' || v.state === 'cancelled') return true
+  const v = value as { state?: unknown; usage?: unknown; variants?: unknown }
+  if (v.state === 'not_configured') return true
+  if (v.state === 'cancelled') return isAiTranslateVariantList(v.variants)
   if (v.state === 'done') {
-    return (v.usage === null || isAiTranslateUsageWire(v.usage)) && typeof v.maybe_truncated === 'boolean'
+    return (v.usage === null || isAiTranslateUsageWire(v.usage)) && isAiTranslateVariantList(v.variants)
   }
   return false
 }
@@ -105,23 +149,34 @@ const CMD_TRANSLATE_RESEND = 'ai_translate_resend'
 const CMD_TRANSLATE_RESEND_CALL = 'ai_translate_resend_call'
 const CMD_CANCEL = 'ai_translate_cancel'
 
+function pieceChannel(onPiece: (piece: AiTranslatePieceWire) => void): Channel<unknown> {
+  const channel = new Channel<unknown>()
+  channel.onmessage = (raw) => {
+    if (!isAiTranslatePieceWire(raw)) {
+      console.error('[aitranslate] mot khung Channel khong dung AiTranslatePieceWire')
+      return
+    }
+    onPiece(raw)
+  }
+  return channel
+}
+
 /**
- * Chạy MỘT lượt dịch cho `segmentId` bằng bộ prompt hiệu lực `promptSetName`, gọi `onToken`
+ * Chạy MỘT lượt dịch cho `segmentId` bằng bộ prompt hiệu lực `promptSetName`, gọi `onPiece`
  * cho MỖI mảnh văn bản chảy tới qua `Channel` — không đợi lượt gọi trả lời mới thấy chữ đầu
  * tiên. **Không bao giờ ném.** `value: null` khi lượt gọi trượt bằng một thứ không phải
  * `IpcError` hoặc khi không có cầu Tauri — chỗ gọi PHẢI kiểm `error` trước khi dùng `value`,
  * cùng khuôn `aiPromptAssemble`.
  *
- * ⚠️ `onToken` có thể được gọi **không lần nào** (huỷ ngay lập tức, hoặc lượt gọi trượt trước
+ * ⚠️ `onPiece` có thể được gọi **không lần nào** (huỷ ngay lập tức, hoặc lượt gọi trượt trước
  * khung đầu tiên) — chỗ gọi không được giả định ít nhất một lần gọi.
  */
 export async function runAiTranslateSegment(
   segmentId: number,
   promptSetName: string | null,
-  onToken: (text: string) => void,
+  onPiece: (piece: AiTranslatePieceWire) => void,
 ): Promise<{ value: AiTranslateOutcomeWire | null; error: IpcError | null }> {
-  const channel = new Channel<string>()
-  channel.onmessage = onToken
+  const channel = pieceChannel(onPiece)
 
   try {
     const wire = await invoke<unknown>(CMD_TRANSLATE, { segmentId, promptSetName, channel })
@@ -145,10 +200,9 @@ export async function runAiTranslateSegment(
 
 /** Resends the prompt Rust holds; only `channel` crosses the wire, never prompt text or a segment id. */
 export async function runAiTranslateResendCall(
-  onToken: (text: string) => void,
+  onPiece: (piece: AiTranslatePieceWire) => void,
 ): Promise<{ value: AiTranslateOutcomeWire | null; error: IpcError | null }> {
-  const channel = new Channel<string>()
-  channel.onmessage = onToken
+  const channel = pieceChannel(onPiece)
 
   try {
     const wire = await invoke<unknown>(CMD_TRANSLATE_RESEND, { channel })

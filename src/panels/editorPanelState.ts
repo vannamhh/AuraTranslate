@@ -430,6 +430,7 @@ export async function promoteAiTranslationToEditor(
   text: string,
   force = false,
   sourceHash?: string,
+  siblingTexts?: readonly string[],
 ): Promise<PromoteAiTranslationToEditorResult> {
   // Flush first, same shape as `restoreVersion`: Rust only reads what is on disk already.
   const flushed = await flushEditorBeforeDiscreteWrite()
@@ -441,7 +442,7 @@ export async function promoteAiTranslationToEditor(
     return 'refused'
   }
 
-  const { outcome, error } = await promoteAiTranslation(segmentId, text, force, sourceHash)
+  const { outcome, error } = await promoteAiTranslation(segmentId, text, force, sourceHash, siblingTexts)
   if (outcome === null) {
     // ⚠️ `error === null` cũng vào đây: ca "không có cầu IPC" (`npm run dev` ngoài Tauri).
     promoteAiTranslationError.value = error

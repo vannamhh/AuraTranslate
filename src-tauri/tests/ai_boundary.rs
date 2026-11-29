@@ -520,30 +520,32 @@ fn commands_aitranslate_rs_names_nothing_beyond_the_allowed_ai_client_surface() 
 /// layer may take from it are frozen below, so it cannot grow a second path into `core::ai`.
 const AI_TRANSLATE_BATCH_MARKER: &str = "crate::core::ai::batch::";
 
-const ALLOWED_AI_BATCH_NAMES_IN_COMMAND_SEAM: [&str; 13] = [
-    "BlockEnd",
+const ALLOWED_AI_BATCH_NAMES_IN_COMMAND_SEAM: [&str; 15] = [
     "BlockStream",
     "CallEntry",
     "DiscardReason",
     "PlanScope",
     "PlanSegment",
     "PlannedCall",
+    "SINGLE_VARIANTS",
     "StreamEnd",
+    "Variant",
     "Verdict",
     "has_han",
     "plan_calls",
+    "read_variants",
     "reconcile",
     "system_with_block_format",
 ];
 
 /// Names `commands/aiprompt.rs` may take from `core::ai::batch`: the prompt inspector rebuilds
-/// the same call plan and block-format system prompt the batch sends (Ice approved, 2026-11-04).
+/// the same call plan and the variant-format system prompt the one-sentence call sends (AD-70).
 const ALLOWED_AI_BATCH_NAMES_IN_PROMPT_SEAM: [&str; 5] = [
     "CallEntry",
     "PlanScope",
     "PlanSegment",
     "plan_calls",
-    "system_with_block_format",
+    "system_with_variant_format",
 ];
 
 fn line_is_the_approved_ai_batch_import_in_command_file(rel: &str, code: &str) -> bool {

@@ -69,7 +69,7 @@ function pendingBatchRun(): {
     emit: (e) => captured(e),
     settle: () =>
       resolveRun({
-        value: { state: "done", usage: null, maybe_truncated: false },
+        value: { state: "done", usage: null, variants: [] },
         error: null,
       }),
   };
@@ -155,11 +155,15 @@ describe("AiTranslationPanel convention marks", () => {
       async (
         _id: number,
         _set: string | null,
-        onToken: (t: string) => void,
+        onToken: (p: { variant: number; text: string }) => void,
       ) => {
-        onToken(TEXT);
+        onToken({ variant: 1, text: TEXT });
         return {
-          value: { state: "done", maybe_truncated: false, usage: null },
+          value: {
+            state: "done",
+            usage: null,
+            variants: [{ index: 1, text: TEXT, maybe_truncated: false, has_han: false }],
+          },
           error: null,
         };
       },
@@ -183,11 +187,50 @@ describe("AiTranslationPanel convention marks", () => {
     wrapper.unmount();
   });
 
+  it("three cards are scanned one call each and only the card whose text matched carries a mark", async () => {
+    const { AiTranslationPanel } = await freshPanel();
+    const PLAIN = "An toàn tuyệt đối.";
+    scanMock.mockImplementation(async (_gen: number, items: { segment_id: number; text: string }[]) => ({
+      scan: {
+        generation: 1,
+        chapter_id: 1,
+        items: items
+          .filter((item) => item.text === TEXT)
+          .map((item) => ({ segment_id: item.segment_id, scanned_text: item.text, spans: [span(0, 7)] })),
+        ignored: 0,
+        glossary_suppressed: 0,
+        overlapped: 0,
+      },
+      error: null,
+    }));
+    const final = [
+      { index: 1, text: PLAIN, maybe_truncated: false, has_han: false },
+      { index: 2, text: TEXT, maybe_truncated: false, has_han: false },
+      { index: 3, text: "Bảo đảm an toàn.", maybe_truncated: false, has_han: false },
+    ];
+    runMock.mockImplementation(async () => ({
+      value: { state: "done", usage: null, variants: final },
+      error: null,
+    }));
+    const wrapper = mountPanel(AiTranslationPanel);
+    await wrapper.vm.$nextTick();
+    await wrapper.get("[data-ai-translate-run]").trigger("click");
+    await flushPromises();
+    await wrapper.vm.$nextTick();
+    expect(scanMock).toHaveBeenCalledTimes(3);
+    expect(wrapper.findAll("[data-ai-variant]")).toHaveLength(3);
+    expect(wrapper.findAll("[data-ai-variant] [data-convention-suggestion-mark]")).toHaveLength(1);
+    expect(wrapper.findAll('[data-ai-variant="1"] [data-convention-suggestion-mark]')).toHaveLength(0);
+    expect(wrapper.get('[data-ai-variant="2"] [data-convention-suggestion-mark]').text()).toBe("Đảm bảo");
+    expect(wrapper.findAll('[data-ai-variant="3"] [data-convention-suggestion-mark]')).toHaveLength(0);
+    wrapper.unmount();
+  });
+
   it("a suggestion still streaming has no mark and triggers no scan", async () => {
     const { AiTranslationPanel } = await freshPanel();
-    let tokenCb: (t: string) => void = () => undefined;
+    let tokenCb: (p: { variant: number; text: string }) => void = () => undefined;
     runMock.mockImplementation(
-      (_id: number, _set: string | null, onToken: (t: string) => void) => {
+      (_id: number, _set: string | null, onToken: (p: { variant: number; text: string }) => void) => {
         tokenCb = onToken;
         return new Promise(() => undefined);
       },
@@ -196,7 +239,7 @@ describe("AiTranslationPanel convention marks", () => {
     await wrapper.vm.$nextTick();
     await wrapper.get("[data-ai-translate-run]").trigger("click");
     await flushPromises();
-    tokenCb(TEXT);
+    tokenCb({ variant: 1, text: TEXT });
     await wrapper.vm.$nextTick();
     expect(wrapper.get("[data-ai-translate-text]").text()).toBe(TEXT);
     expect(wrapper.findAll("[data-convention-suggestion-mark]")).toHaveLength(

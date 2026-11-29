@@ -50,6 +50,30 @@ pub fn arbitrate(
         .ok_or_else(|| UnknownBaselineOrigin(baseline_translation_origin.to_owned()))
 }
 
+/// How many variant texts a one-sentence call can hand to a promote (AD-70): the number of
+/// variants the call asks the model for.
+pub const SIBLING_TEXTS_MAX: usize = 3;
+
+/// AD-70 rule 6: the stored text is, byte for byte, one of `sibling_texts` AND still carries the
+/// baseline of a write that was not the user's (`arbitrate` yields `Other`). The caller must read
+/// all three stored values in the transaction that writes.
+pub fn is_untouched_sibling(
+    target_text: &str,
+    baseline_target_text: &str,
+    baseline_translation_origin: &str,
+    sibling_texts: &[String],
+) -> bool {
+    sibling_texts.iter().any(|text| text == target_text)
+        && matches!(
+            arbitrate(
+                target_text,
+                baseline_target_text,
+                baseline_translation_origin
+            ),
+            Ok(Arbitrated::PairOrigin(PairOrigin::Other))
+        )
+}
+
 /// One stored version, as far as [`version_matching_text`] needs it.
 #[derive(Debug, Clone, Copy)]
 pub struct VersionText<'a> {

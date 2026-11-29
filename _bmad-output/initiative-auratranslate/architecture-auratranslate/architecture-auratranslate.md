@@ -838,7 +838,7 @@ graph TD
   2. **Mỗi thao tác ghi rời rạc thuộc đúng một lớp**, khai trong spec của story dựng nó:
      **(i) có lệnh nghịch đảo đi cặp** — đường lui là gọi lệnh kia, và lệnh kia trả lại **mọi** nội dung người dùng (mục 3) mà lệnh đi đã đổi; không trả đủ thì thao tác thuộc lớp (iii) (cắt bỏ ↔ khôi phục câu FR133, ngắt ↔ nối đoạn FR134, dời Chương lên ↔ xuống, gộp ↔ tách Chương). 🔵 2026-10-13: thêm cặp chốt ↔ gỡ chốt bản dịch Glossary (AD-54);
      **(ii) không phá byte nội dung người dùng nào** — bản trước vẫn tra lại được (gộp/tách segment theo AD-5, xác nhận theo AD-31); đường lui là người dùng gọi lại lệnh gộp/tách, hoặc sửa văn bản của câu đã xác nhận để đưa nó về chưa xác nhận (AD-31); không có nghịch đảo tự động;
-     **(iii) phá nội dung người dùng không còn bản sao** — hỏi trước khi ghi: bấm hai lần kèm chữ *"không hoàn tác được"*, hoặc khuôn `needs_confirmation`/`force` của FR101. 🔵 2026-10-10: ngoại lệ có tên duy nhất — chấp nhận đề xuất proofreader không hỏi dù cụm gốc mất bản sao khi ngăn hoàn lại mất (AD-53 mục 3). 🔵 2026-11-03: ngoại lệ thứ hai cùng khuôn — nhận thay một chỗ quy ước chữ Việt (AD-67 mục 8). Phép thử là *"cái sắp mất có bản sao ở đâu không"* (hợp đồng phụ của AD-31), không phải một cờ `dirty`.
+     **(iii) phá nội dung người dùng không còn bản sao** — hỏi trước khi ghi: bấm hai lần kèm chữ *"không hoàn tác được"*, hoặc khuôn `needs_confirmation`/`force` của FR101. 🔵 2026-10-10: ngoại lệ có tên duy nhất — chấp nhận đề xuất proofreader không hỏi dù cụm gốc mất bản sao khi ngăn hoàn lại mất (AD-53 mục 3). 🔵 2026-11-03: ngoại lệ thứ hai cùng khuôn — nhận thay một chỗ quy ước chữ Việt (AD-67 mục 8). 🔵 2026-11-29: ngoại lệ thứ ba — đổi giữa các bản của cùng một lượt dịch một câu không hỏi khi Rust chứng minh ô là chữ chưa ai gõ và bằng một bản đang hiện trên thẻ (AD-70 mục 6). Phép thử là *"cái sắp mất có bản sao ở đâu không"* (hợp đồng phụ của AD-31), không phải một cờ `dirty`.
   3. **Nội dung người dùng** ở lớp (iii) = `segment.target_text` và các hàng người dùng soạn trọn một thực thể (`glossary_entry`, `prompt_set`, `import_cleanup_rule`, `convention_rule` — 🔵 2026-11-03, AD-67). **Không** gồm: siêu dữ liệu Chương (`title`, `origin_*` — AD-43), giá trị ghi đè cấu hình của các tầng AD-18 (`config_value`, `ai_config` — xoá = trả về kế thừa), dữ liệu dẫn xuất (`library_*`). Bảng hoặc cột mới mang văn bản người dùng tự soạn thì vào danh sách này, khai trong spec của story dựng nó.
   4. AD-3, AD-5, AD-31 **không đổi một chữ**.
 
@@ -1323,6 +1323,7 @@ graph TD
       - Mọi lô, kể cả lô chỉ có một câu, đi đường khối.
       - Proofreader không đổi và không phán `finish_reason`.
       - 🔵 2026-11-03: đường dịch một câu nay lắp và đọc theo ngữ pháp khối, mang câu kề, và vẫn giữ `maybe_truncated` (AD-65 mục 5).
+      - 🔵 2026-11-29: `maybe_truncated` nay là cờ của từng bản trong ba bản, không phải cờ của kết quả (AD-70 mục 4).
   13. **FR71, FR145.**
       - Bản ghi prompt khoá theo `(thao tác, call_index)`: prompt, system, `segment_ids` theo thứ tự n, `sent_usage` của lượt, và sổ chèn của lượt.
       - Màn xem prompt của một câu hiện bản ghi mới nhất có câu đó là khối cần dịch, đánh dấu khối của nó. Nếu câu chỉ là ngữ cảnh thì màn ghi rõ điều đó.
@@ -1600,6 +1601,7 @@ graph TD
      - Không có khối 1, hoặc khối 1 xuất hiện hai lần, hoặc chữ rỗng: kết quả là *thiếu kết quả AI*. Không bao giờ lấy chữ nằm ngoài khối thay vào.
      - ⚠️ Mô hình cục bộ kém tuân định dạng có thể ra *thiếu kết quả AI* ở câu mà hôm nay vẫn dịch được. Đây là cái giá có chủ ý để đổi lấy Prevents 3. Đường một câu không có đường lùi về chữ thường.
      - Gửi lại (FR145) gửi đúng prompt đã ghi, kể cả câu kề, và đọc kết quả theo mục này.
+     🔵 2026-11-29: mục này chỉ còn đúng cho phần lắp prompt và việc chữ chỉ lấy từ khối. Đường một câu nay xin ba khối, đọc ba bản, system message mang chỉ dẫn ba bản thay cho phần dặn định dạng khối, Channel mang số bản, và `AiTranslateOutcomeWire` đổi hình dạng (AD-70 mục 1–5). Hai dòng đọc khối 1 và cờ `maybe_truncated` cấp kết quả ở trên nhường chỗ cho AD-70 mục 3–4.
   6. **Không có biến prompt nào cho câu kề.**
      - Câu kề luôn được gửi, mở rộng tại marker `source_segment` cùng chuỗi khối.
      - `{{chapter_context}}` vẫn là marker lạ, giữ nguyên chữ, như `core/promptset/vars.rs` quy định.
@@ -1618,6 +1620,7 @@ graph TD
      - (j) Một dòng của câu kề trùng dấu khối ⇒ được chèn U+200B.
      - (k) Gửi lại (FR145) ở đường một câu ⇒ gửi đúng prompt có câu kề.
      - (l) Test `chapter_context_is_excluded_from_the_ratified_vocabulary_and_reads_as_unknown` giữ nguyên và vẫn xanh.
+     🔵 2026-11-29: ca (b), (c) và (k) viết lại theo AD-70 mục 8: chữ qua Channel và `Done.variants` chỉ có chữ của các khối 1..=3, và gửi lại đọc ba bản.
   9. **Đổi gì, không đổi gì.**
      - Đổi: AD-60 mục 1, mục 2, mục 12 và test (i), cùng AD-14 và dòng `Gọi AI` của bảng Consistency, mỗi chỗ nhận một dòng 🔵 trỏ về đây.
      - Không đổi: system prompt mặc định; bộ ba biến prompt; Proofreader; dịch nhanh (AD-64); AD-22 (không tự thử lại); AD-47 (đường đưa sang Editor); phần cắt lượt theo khe của AD-60 mục 2.
@@ -1994,6 +1997,112 @@ graph TD
     - ⚠️ Các số này mới chỉ gồm `dict-core.db`; `dict-vietphrase.db` (679.302 nghĩa tiếng Việt) chưa đo. Ca (l) đo lại trên cả bốn tệp.
   - Mã đọc: `tools/dict-build/src/schema.rs:34` (`SCHEMA_VERSION = 3`), `:94` (`DICT_ENTRY_DDL`), `:171-189` (FTS); `src-tauri/src/core/dict/layer.rs` (`SUPPORTED_SCHEMA_VERSION`, `MINIMUM_SCHEMA_VERSION`, cảnh báo tệp v2); `core/dict/mod.rs` (`pick_route`, `pick_branch`, `priority_order`); `core/library/indexer.rs` (`classify_query`, `fold_diacritics_case_preserving`); `sense_fts` hiện chỉ được dict-build ghi, chưa có dòng nào của `src-tauri/src` đọc nó.
   - Quyết định của Ice 2026-11-14: ghi ở `plan-tra-tu-nhanh-trong-bang-mod-k.md` §Intent.
+
+### AD-70 — Dịch một câu trả ba bản diễn đạt trong một lượt gọi; mỗi bản được nhận riêng theo chỉ số khối, Done mang danh sách cuối cùng, và đổi giữa các bản của cùng lượt không hỏi ghi đè khi Rust chứng minh ô chưa ai gõ
+
+- **Binds:** C6. Các chỗ trong mã:
+  - `core/ai/batch.rs`: hằng `SINGLE_VARIANTS = 3`, chỉ dẫn ba bản và `system_with_variant_format`, đặt cạnh `BLOCK_FORMAT_INSTRUCTION` mà không sửa nó. Hàm thuần đọc danh sách bản từ các khối của `BlockStream`.
+  - `commands/aiprompt.rs`: `assemble_and_record_prompt_with_tm` chọn system của đường một câu; `AssembledPromptRecord` thêm `source_text`.
+  - `commands/aitranslate.rs`: `run_translate_call`, `SingleRun`, `single_run_outcome_wire`, `AiTranslateOutcomeWire`, và hai vỏ `ai_translate_segment`, gửi lại.
+  - `commands/segment/targets.rs`: `promote_ai_translation`, `promote_inner`. `core/segment/`: hàm thuần so bản cùng lượt, đứng cạnh `arbitrate` (AD-50 mục 4), không nhắc `store` hay `scope` (`segment_files_boundary.rs`, AD-1).
+  - Frontend: `src/config/aitranslate.ts`, `src/config/segment.ts`, `src/aiTranslateState.ts`, `src/aiTranslateHandlers.ts`, `src/panels/AiTranslationPanel.vue`, `src/commands/index.ts`.
+  - Không đổi: `BlockStream`, `BLOCK_FORMAT_INSTRUCTION`, `system_with_block_format`, `core/promptset/vars.rs`.
+- **Prevents:**
+  1. **Muốn so cách diễn đạt phải dịch lại, và lượt sau xoá lượt trước.** Ba lượt gọi riêng đắt hơn và cho bản giống nhau (xem Phương án bị loại).
+  2. **Chữ ngoài khối hay khối `CONTEXT` lọt vào một trong ba thẻ.** Prevents 3 của AD-65 nhân ba chỗ vào: nếu mỗi thẻ đọc chữ thường thì chữ câu kề mô hình chép lại hiện thành một "bản".
+  3. **Thiếu bản mà không ai biết.** Mô hình trả hai bản, hoặc hai bản trùng hệt, mà panel hiện như đủ. Đo cho thấy chỉ dẫn tiếng Việt vẫn có 1/30 lượt không đủ ba bản, nên trạng thái này có thật.
+  4. **Một chỉ số hỏng kéo cả lượt đi theo.** Một khối 2 lặp hai lần mà bỏ luôn bản 1 và 3 là mất chữ đã trả tiền.
+  5. **Hợp đồng định dạng của lô bị đổi.** `BLOCK_FORMAT_INSTRUCTION` đòi "một khối trả lời cho mỗi khối vào" và "không gộp, không bỏ"; gộp luật ba bản vào đó đổi từng byte prompt của lô, của Chương và của dịch nhanh (AD-64).
+  6. **Hỏi ghi đè cho chữ người dùng chưa từng gõ.** Mỗi lần đổi bản đều bật câu hỏi, vì bản dịch đang ở ô là chữ nháp chưa ký và `segment_version` không giữ bản sao (AD-49 iii). Ngược lại, nới câu hỏi bằng một cờ do webview khai thì một chữ người dùng gõ vào ô bị ghi đè im lặng.
+  7. **Webview phán ô có bị sửa hay không.** Đó là chuyện của AD-50 mục 5: mốc không đi qua IPC.
+  8. **Đưa nhầm bản.** Bản 2 bị loại, các thẻ đánh số lại, lệnh "bản 2" đưa chữ của bản 3.
+- **Rule:**
+
+  1. **Một lượt gọi, ba khối.**
+     - `ai_translate_segment` vẫn lập kế hoạch như một vùng chọn có đúng một câu và lắp prompt bằng `assemble_call_prompt` (AD-65 mục 5). Câu kề, Glossary và TM dùng chung cho cả ba bản. Không bản nào được bỏ thuật ngữ đã chốt.
+     - Không gọi ba lượt. Không dùng tham số `n` của API. Không có nút "Dịch" thứ hai: mọi lượt dịch một câu đều ra ba bản.
+     - Ba bản khác nhau tự do về từ ngữ và cấu trúc câu, cùng giữ sắc thái nguồn. Không có văn phong đặt tên.
+     - Ba bản không được lưu vào `.atproj` hay TM. Chữ nằm ở dữ liệu phiên của panel (AD-21). Khi con trỏ rời câu, kết quả bị ẩn vì cũ và hiện lại khi con trỏ quay về, cho tới lượt dịch kế hoặc lúc đặt lại (`isAiTranslateResultStale`, `resetAiTranslate`).
+  2. **Chỉ dẫn và system message của đường một câu.**
+     - Chỉ dẫn ba bản là một hằng riêng trong `core/ai/batch.rs`. Nó viết bằng tiếng Việt, dạng mẫu nhiều dòng có ba cặp dấu `<<<SEGMENT 1` … `SEGMENT>>>` đến `3`, và dặn sáu điều: ba bản cùng nghĩa nhưng khác cách diễn đạt; giữ nguyên sắc thái nguồn; không viết gì ngoài các khối; khối `CONTEXT` chỉ để đọc, không dịch, không chép; cả ba bản viết hoàn toàn bằng tiếng Việt; mọi tên riêng và thuật ngữ được dịch giống nhau ở cả ba bản. Hai điều sau là điều kiện của kết quả 0/30 có chữ Hán trong lượt đo.
+     - Lời chỉ dẫn chính xác thuộc về mã, và test hợp đồng ghim sáu tính chất trên, không ghim từng chữ.
+     - System message của đường một câu là system đã phân giải (Work, Global, mặc định) cộng chỉ dẫn ba bản đứng sau, hoặc chỉ dẫn ba bản khi system trống. Nó thay `BLOCK_FORMAT_INSTRUCTION` ở đường này, không đứng cạnh nó: hai chỉ dẫn mâu thuẫn nhau ở "một khối cho mỗi khối vào".
+     - `AssembledPromptRecord` thêm trường `source_text`: nguồn của câu đúng như lúc lắp, bắt buộc, không `Option`, không bao giờ lên dây. Lượt đầu và gửi lại tính `has_han` (mục 4) từ nguồn này, nên gửi lại dùng nguồn đã gửi chứ không phải nguồn hiện tại của câu.
+     - Ghi chú ghi lại system đã gửi (FR71). Gửi lại (FR145) gửi đúng prompt và đúng system đã ghi, rồi đọc kết quả theo mục 3, 4. Bản ghi của `LastAssembledPromptState` luôn là bản ghi đường một câu, nên không cần một cờ phân biệt; bản ghi của lô ở `AiCallRecordsState` vẫn đọc theo AD-60.
+     - Người dùng sửa system prompt (FR69) không làm mất chỉ dẫn này (cùng lý do AD-60 Prevents 7).
+  3. **Đọc trả lời: mỗi bản nhận riêng.** `BlockStream` đọc mọi chỉ số như hôm nay; hàm đọc danh sách bản chạy trên các khối nó trả ra, theo thứ tự:
+     - Chỉ số ngoài 1..=3 thì bị bỏ, và không tính vào phép đếm trùng. Chữ ngoài khối và khối `CONTEXT` bị bỏ (AD-65 Prevents 3).
+     - Chỉ số trong 1..=3 xuất hiện từ hai lần trở lên, ở bất kỳ trạng thái đóng nào, thì cả hai lần bị bỏ (cùng luật AD-60 mục 7). Chỉ bản có chỉ số đó bị bỏ; các bản khác ở lại.
+     - Khối bị `Superseded` thì bị bỏ. Khối đóng, hoặc chưa đóng khi luồng kết thúc (`StreamEnd`), được giữ nếu chữ khác rỗng; khối chưa đóng đó mang cờ ở mục 4. Đây là chỗ khác dịch lô và giữ đúng AD-65 mục 5: người dùng tự quyết đưa sang (FR72).
+     - Chữ rỗng thì bị bỏ.
+     - Hai bản có chữ giống hệt (sau cắt khoảng trắng hai đầu, so từng byte) thì giữ bản đứng trước trong luồng, bỏ bản sau.
+     - Các bản còn lại giữ **chỉ số của mô hình**, không đánh số lại, và xếp theo chỉ số tăng dần. Bản 2 bị bỏ thì còn bản 1 và 3.
+     - Không bản nào còn lại: kết quả là *thiếu kết quả AI* (`ai_translate.result_missing`), không có chữ nào hiện, gồm cả khi mô hình trả chữ trơn. Ít hơn ba: kết quả bình thường, panel nói "Nhận được N trên 3 bản" (N là số bản còn lại). Đó là trạng thái có tên, không phải lỗi.
+  4. **Cờ theo từng bản.**
+     - `has_han` tính riêng cho từng bản: chữ của bản có ký tự `core/dict::is_han` nhận *và* `source_text` của bản ghi prompt (mục 2) có ký tự đó (AD-60 mục 11). Nguồn không bao giờ vắng, nên không có ca "không rõ" lặng lẽ thành "không có chữ Hán". Cờ không loại bản nào.
+     - `maybe_truncated` bật cho đúng **một** bản: bản còn lại có khối mở sau cùng trong luồng, khi luồng kết thúc giữa một khối hoặc khi `finish_reason` vắng mặt hay khác `"stop"`. Các bản khác không mang cờ. Cờ tính sau khi lọc ở mục 3, nên bản cuối bị bỏ vì trùng thì cờ chuyển sang bản đứng sau cùng trong số còn lại.
+     - Huỷ được coi như `finish_reason` vắng mặt: bản có khối mở sau cùng mang cờ.
+     - Hai cờ không chặn đưa sang Editor.
+     - Cờ `maybe_truncated` cấp kết quả của AD-65 mục 5 bị thay bằng cờ từng bản: một sự thật, một chỗ.
+  5. **Trên dây (AD-22: vẫn một Channel cho cả thao tác).**
+     - Mảnh chữ không còn là chuỗi trần mà là `{ variant, text }`, với `variant` thuộc 1..=3. Mảnh của chỉ số khác, hoặc của lần mở thứ hai trở đi của cùng một chỉ số, không được gửi: webview không bao giờ thấy dấu khối hay chữ ngữ cảnh.
+     - Chữ chảy trong lúc đọc chỉ để hiển thị (FR74). Nó chưa phải kết quả, và chưa được đưa sang Editor.
+     - `AiTranslateOutcomeWire::Done { usage, variants }` với `variants` là danh sách cuối cùng của mục 3 và 4, mỗi phần tử `{ index, text, maybe_truncated, has_han }`. Cờ `maybe_truncated` ở cấp `Done` bị bỏ.
+     - Khi nhận `Done`, webview **thay** chữ đã chảy bằng danh sách này. Bản đã chảy mà không có trong danh sách thì bị xoá. Không bản nào đưa sang được trước `Done`.
+     - `Cancelled { variants }` mang danh sách tính cùng hàm đọc, với luồng dừng ở chỗ huỷ, nên chữ đã nhận (cả bản đang chảy) ở lại và đưa sang được như hôm nay.
+     - Lỗi mạng giữa chừng là `Err` như hôm nay: chữ đã chảy ở lại trên màn, không đưa sang được, `role="alert"`.
+     - Usage là của cả lượt: một dòng token và chi phí, bằng usage nhà cung cấp trả (FR76).
+     - Không tự thử lại (AD-22). Không tự ghi vào Editor (FR72).
+  6. **Đổi giữa các bản của cùng lượt: Rust so, trong transaction của lượt ghi.**
+     - `promote_ai_translation` nhận thêm `sibling_texts: Option<Vec<String>>`, là chữ mọi bản của lượt đang hiện trên thẻ. Đưa sang kết quả lô, và mọi nơi gọi không có lượt một câu, gửi `None` và chạy đúng như hôm nay. Khi là `Some`, chữ cần đưa sang phải nằm trong danh sách, danh sách có 1..=3 phần tử và không phần tử rỗng. Vi phạm thì từ chối, không ghi byte nào.
+     - Trong **cùng** `store.write` với lượt ghi, nơi `is_unsigned_draft` đang chạy, phép hỏi ghi đè bị bỏ qua khi và chỉ khi cả ba điều đúng: chữ đang lưu của ô bằng **từng byte** một phần tử của danh sách ("nguyên văn": một khoảng trắng thừa cũng là sửa); chữ đang lưu bằng `baseline_target_text` theo phép chuẩn hoá của AD-50 mục 4 (cắt khoảng trắng, NFC); `baseline_translation_origin` là *người khác dịch*. Bằng nhau từng byte chỉ hẹp hơn, nên lệch byte chỉ rơi về phép hỏi. Phép so là một hàm thuần ở `core/segment/` nhận (chữ đang lưu, `baseline_target_text`, `baseline_translation_origin`, danh sách bản) và trả `bool`; nó gọi `arbitrate` cho phần mốc. Việc đọc ba cột của ô nằm ở `commands/segment/targets.rs`, trong **cùng** closure `store.write` với lượt ghi, cạnh `is_unsigned_draft` (AD-50 mục 4: đọc mốc trong cùng giao dịch với lượt ghi nó phục vụ).
+     - Thiếu một điều thì đi đúng phép hỏi `needs_confirmation` hiện có, chưa ghi byte nào. Sửa dù một chữ thì chữ đang lưu khác mọi bản và mốc, nên vẫn hỏi.
+     - **Vì sao không mất chữ người dùng.** (a) Chữ bằng mốc là chữ chưa ai gõ từ lượt ghi không-phải-người-dùng gần nhất (AD-47 ①); gõ rồi hoàn tác về đúng mốc vẫn là "không sửa", như AD-31. (b) Mốc xuất xứ *người khác dịch* nghĩa là lượt ghi đó không phải của người dùng. (c) Chữ bằng một bản của lượt nghĩa là bản sao của nó đang nằm trên một thẻ. Danh sách đó do webview khai, nhưng một danh sách khai sai cũng chỉ bỏ qua được câu hỏi cho chữ mà (a) và (b) đã chứng minh không phải của người dùng. Người dùng tự gõ đúng chữ của một bản vào ô thì mốc khác chữ, nên vẫn hỏi.
+     - ⚠️ **Cái mất, ghi ra:** bản sao ở thẻ là dữ liệu phiên (AD-21), không lên đĩa, và không phải bản sao `segment_version`. Chữ máy đang ở ô có thể mất nếu một lượt dịch kế hoặc lúc đặt lại panel xoá các thẻ trước khi người dùng cần lại bản đó. AD-49 iii coi đây là ngoại lệ có tên thứ ba, cùng khuôn AD-53 và AD-67, vì phép thử của iii là "cái sắp mất có bản sao ở đâu không" và cái sắp mất ở đây không phải chữ người dùng. Ice đã trả lời "Không hỏi nếu chưa sửa" ngày 2026-11-29.
+     - Cờ `force` và nhánh xác nhận đang chờ (`ai.translate.confirm_promote`) giữ nguyên: chúng ghi chữ đã chọn và không quan tâm danh sách.
+     - Đưa sang vẫn qua AD-47: ghi chữ, mốc, `translation_origin` = *người khác dịch* và `status` trong một lượt (AD-50 mục 3). Mỗi lần đưa chỉ một bản; thẻ khác còn nguyên trên màn.
+  7. **Lệnh.**
+     - Mỗi bản một command: `ai.translate.promote_variant_1`, `_2`, `_3`, không phím mặc định. Điểm chuột của chúng là `@click="dispatch('<id>')"` literal trên từng thẻ; vì Kiểm A và AD-62 mục 1 đòi literal, template viết ba dòng, không `v-for` ghép id.
+     - Command của một bản không có trong danh sách thì không làm gì (thẻ đó không tồn tại).
+     - `ai.translate.promote` giữ `Mod+Shift+Enter` và đưa **bản đầu tiên còn lại**. Kết quả lô mới hơn vẫn thắng như hôm nay. Nút `data-ai-translate-promote` ở thanh tác vụ giữ nguyên và vẫn `dispatch('ai.translate.promote')`: đó cũng là điểm chuột để đưa kết quả **lô** của câu ở con trỏ sang Editor (`promoteAiTranslate`, `canPromoteAiTranslate`). Command này không khai `pointer`.
+  8. **Test canh.** Mọi ca đi qua cổng nghe cục bộ với khung viết tay, trừ khi ghi khác. Mỗi ca đỏ có phép GỠ thật trong ngoặc, giữ nguyên chữ ký hàm:
+     - (a) Ba khối đóng ⇒ `Done.variants` có ba bản theo thứ tự, đúng một usage cho cả lượt. (Đưa lại lọc `index == 1` ở bộ đọc.)
+     - (b) Khối 2 xuất hiện hai lần ⇒ chỉ bản 2 bị bỏ, bản 1 và 3 còn. (Gỡ phép kiểm trùng.)
+     - (c) Khối 4 và khối 0 ⇒ bị bỏ; một khối `CONTEXT` mô hình chép lại không thành bản. (Nhận mọi chỉ số từ 1 trở lên.)
+     - (d) Mọi khối rỗng, hoặc chữ trơn không có khối ⇒ `ai_translate.result_missing`, không chữ nào qua Channel. (Gỡ phép kiểm không còn bản nào.)
+     - (e) Hai bản chữ giống hệt ⇒ giữ bản trước, "Nhận được 2 trên 3". (Gỡ bước gộp.)
+     - (f) Luồng dừng giữa khối 3 ⇒ cả ba bản còn, chỉ bản 3 mang `maybe_truncated`. `finish_reason: length` khi cả ba khối đóng ⇒ chỉ bản có khối sau cùng mang cờ. (Đặt cờ lên mọi bản, hoặc không bản nào.)
+     - (g) Nguồn có chữ Hán, bản 2 còn chữ Hán, bản 1 và 3 không ⇒ chỉ bản 2 mang `has_han`. (Tính cờ trên cả trả lời.)
+     - (h) Huỷ khi bản 1 đã đóng và bản 2 đang chảy ⇒ `Cancelled` mang cả hai, bản 2 mang `maybe_truncated`. (Trả `Cancelled` không danh sách.)
+     - (i) Mảnh chữ mang `variant`; mảnh của khối 4 và của lần mở khối 2 lần hai không đi qua Channel; chữ đã chảy bị thay bằng `Done.variants`. (Gửi mảnh không số, hoặc gửi mọi chỉ số.)
+     - (j) System của đường một câu là system đã phân giải cộng chỉ dẫn ba bản, không chứa chữ của `BLOCK_FORMAT_INSTRUCTION`; bản ghi prompt mang đúng system đó, và gửi lại gửi nguyên văn. System trống ⇒ chỉ dẫn là toàn bộ. (Cho đường một câu gọi `system_with_block_format`.)
+     - (k) Prompt và system của lô, của cả Chương, của thử lại, của dịch nhanh và của Proofreader giống từng byte một bản chụp trước thay đổi. (Gộp luật ba bản vào `BLOCK_FORMAT_INSTRUCTION`.)
+     - (l) Yêu cầu gửi đi không có khoá `n`. Danh sách tên mượn từ `core::ai::batch` ở `ai_boundary` được cập nhật đúng.
+     - (m) Đưa bản 1 sang rồi đưa bản 2 ⇒ ghi ngay, không hỏi, `needs_confirmation` sai. (Gỡ nhánh bỏ qua trong `promote_inner`.)
+     - (n) Hàm thuần: bằng từng byte một bản + mốc khớp + xuất xứ *người khác dịch* ⇒ `true`; lệch một byte, mốc khác chữ, xuất xứ rỗng hoặc *tôi dịch* ⇒ `false`; xuất xứ ngoài tập ⇒ `false`. Qua `promote_inner`: ô đã sửa một chữ rồi đưa bản 2 ⇒ hỏi, chưa ghi byte nào. Ô đúng chữ bản 2 nhưng người dùng gõ tay (mốc khác) ⇒ hỏi. (Gỡ điều kiện `baseline_target_text`, ca thứ hai đỏ.)
+     - (o) Chữ cần đưa không có trong `sibling_texts`, danh sách 4 phần tử, hoặc có phần tử rỗng ⇒ từ chối, không ghi. `None` ⇒ chạy đúng như trước, kể cả đưa kết quả lô. Ô chỉ lệch bản đúng một khoảng trắng ⇒ hỏi. (Gỡ phép kiểm danh sách; so bằng sau chuẩn hoá.)
+     - (o2) Gửi lại sau khi nguồn của câu đã đổi ⇒ `has_han` tính từ `source_text` của bản ghi, không từ nguồn hiện tại. (Đọc nguồn hiện tại.)
+     - (p) Ba cột được đọc trong closure `store.write` của chính lượt ghi: một lượt flush đã xong trước closure làm chữ khác mốc ⇒ hỏi, chưa ghi. Phép GỠ: chuyển phần đọc ba cột ra một `store.read` đứng trước `store.write`. Ca chỉ đỏ nếu story dựng được một chỗ chen (flush giữa đọc và ghi); chưa dựng được thì story khai (p) chỉ là ca cấu trúc và ghi nợ có chủ.
+     - (q) `check:commands` Kiểm M xanh với ba command mới; `dispatch('ai.translate.promote_variant_n')` literal có mặt ba lần trong panel và `ai.translate.promote` vẫn có điểm chuột ở nút `data-ai-translate-promote`, không khai `pointer`. Đưa kết quả lô qua nút đó vẫn chạy. `Mod+Shift+Enter` đưa bản đầu tiên còn lại, và kết quả lô mới hơn vẫn thắng.
+     - (r) Gửi lại ở đường một câu ⇒ đọc ba bản như lượt đầu.
+     - (s) Ca e2e dựng panel thật: ba thẻ, đưa thẻ 2, hai thẻ kia còn.
+  9. **Đổi gì, không đổi gì.**
+     - Đổi: AD-65 mục 5 (🔵 trỏ về đây), AD-60 mục 12, và AD-49 iii (ngoại lệ thứ ba). Dòng `Gọi AI` của bảng Consistency và AD-14 vẫn đúng, nên không sửa.
+     - Không đổi: `BlockStream`; `BLOCK_FORMAT_INSTRUCTION` và mọi prompt của lô, Chương, thử lại, dịch nhanh (AD-64), Proofreader; bộ ba biến prompt; AD-22; AD-47 (đường đưa sang Editor); AD-50 (mốc vẫn không qua IPC, webview chỉ khai danh sách bản của lượt). `AssembledPromptRecord` chỉ thêm `source_text`; các trường khác và hình dạng `AssembledPromptWire` giữ nguyên.
+     - PRD: thêm FR162 và 🔵 ở FR72/FR73 thuộc lượt correct-course của John.
+- **Phương án bị loại:**
+  - **Ba lượt gọi riêng:** đo ngày 2026-11-29 với `gemini-3.5-flash-lite`, câu Trung thật của một Tác phẩm kèm 3 câu kề, bộ prompt rút gọn không Glossary hay TM, 160 lượt. Một lượt ba khối: 480 token vào, 226 ra. Ba lượt riêng: 1.188 vào, 229 ra, tức token vào gấp 2,5 lần mà token ra gần bằng nhau. 2/10 câu có hai bản trùng hệt; độ giống từ trung bình 0,81, so với khoảng 0,42 của một lượt. Giới hạn: một mô hình, một Tác phẩm, 10 câu nguồn, nhiệt độ mặc định; chưa đo khi có Glossary và TM, nên tỉ số token ở cấu hình thật chưa biết. Ice chọn một lượt ngày 2026-11-29.
+  - **Tham số `n` của API:** Ice loại vì nhà cung cấp tương thích OpenAI không hỗ trợ đồng đều. Chưa đo trên nhà cung cấp nào, và nó không cho bộ đọc khối một ranh giới nào để canh.
+  - **Chỉ dẫn bằng tiếng Anh:** cùng lượt đo. Dạng liệt kê một dòng: mô hình chép cả dấu phẩy, 2/10 đúng định dạng; dạng mẫu nhiều dòng 9/10 đến 10/10. Bản diễn đạt lại bằng chữ Hán xuất hiện 1/10 lượt tự do và 18/30 lượt ba văn phong. Chỉ dẫn tiếng Việt, tự do: 29/30 đủ ba bản, 0/30 có chữ Hán. Giới hạn: một mô hình, 10 câu nguồn, 30 lượt là 10 câu nhân 3.
+  - **Ba văn phong đặt tên:** tiếng Việt, 10/10 đủ ba bản, 1/10 có chữ Hán; bản "văn chương" thêm sắc thái nguồn không có ("tội ác", "kẻ ngoại quốc"), trái ý Ice là giữ sắc thái. Giới hạn: 10 câu, một mô hình. Ice chọn khác nhau tự do ngày 2026-11-29.
+  - **Gộp luật ba bản vào `BLOCK_FORMAT_INSTRUCTION`:** Prevents 5.
+  - **Đánh số lại các bản còn lại 1..N:** Prevents 8.
+  - **Webview khai "ô chưa sửa" bằng một cờ:** Prevents 7. Phép so ở Rust, trong transaction, là chỗ duy nhất đọc được mốc.
+  - **Giữ lại câu hỏi ghi đè cho mọi lần đổi bản:** Ice loại ngày 2026-11-29, vì chữ ở ô là bản mà chính lượt đó đã ghi.
+
+  → bằng chứng:
+  - Ý định đã ký và số đo: `plan-dich-mot-cau-ra-ba-ban.md` (khối frozen, §Design Notes).
+  - Mã đọc ở `98a0e83f`: `src-tauri/src/commands/aitranslate.rs` (`run_translate_call`, `single_run_outcome_wire`), `src-tauri/src/commands/segment/targets.rs` (`promote_inner`, `is_unsigned_draft`, `write_non_user_target`), `src-tauri/src/core/ai/batch.rs` (`BLOCK_FORMAT_INSTRUCTION`, `BlockEnd`).
 
 ## Consistency Conventions
 

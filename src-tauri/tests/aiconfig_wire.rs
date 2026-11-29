@@ -18,8 +18,8 @@ use auratranslate_lib::commands::aiprompt::{
     next_call_record_stamp,
 };
 use auratranslate_lib::commands::aitranslate::{
-    AiTranslateBatchEventWire, AiTranslateGeneration, AiTranslateOutcomeWire, AiTranslateScope,
-    ConnectionCheckGeneration, ConnectionCheckWire, wire as aitranslate_wire,
+    AiTranslateBatchEventWire, AiTranslateGeneration, AiTranslateOutcomeWire, AiTranslatePieceWire,
+    AiTranslateScope, ConnectionCheckGeneration, ConnectionCheckWire, wire as aitranslate_wire,
 };
 use auratranslate_lib::commands::project::{OpenWork, OpenWorkState, create_work_from_text};
 use auratranslate_lib::commands::promptset::prompt_set_create;
@@ -280,7 +280,7 @@ fn recorded_call() -> AiCallRecord {
     }
 }
 
-fn text_channel() -> tauri::ipc::Channel<String> {
+fn text_channel() -> tauri::ipc::Channel<AiTranslatePieceWire> {
     tauri::ipc::Channel::new(|_| Ok(()))
 }
 

@@ -4,7 +4,7 @@ skill: bmad-prd
 title: "PRD: AuraTranslate"
 status: final
 created: 2026-08-02
-updated: 2026-11-14
+updated: 2026-11-29
 ---
 
 # PRD: AuraTranslate
@@ -188,13 +188,13 @@ Sản phẩm này **không cạnh tranh ở tốc độ và không đặt mục 
 | **C3** | Embedded Dictionary & Lookup | Điều kiện tồn tại | FR27–FR41, FR161 *(🔵 2026-11-14: thêm FR161)* |
 | **C4** | Glossary & thuật ngữ | Nơi quyết định biên tập được ghi lại | FR46–FR55, FR79, FR113, FR114, FR154, FR159 |
 | **C5** | Translation Memory & tái sử dụng | Không tra lại thứ đã tra | FR56–FR64, FR118 |
-| **C6** | AI mở & Smart RAG Injector | AI đề xuất dưới quyền người biên tập | FR65–FR77, FR153–FR158 |
+| **C6** | AI mở & Smart RAG Injector | AI đề xuất dưới quyền người biên tập | FR65–FR77, FR153–FR158, FR162 *(🔵 2026-11-29: thêm FR162)* |
 | **C7** | AI Proofreader | Bắt lỗi trước khi bàn giao | FR80–FR86, FR150, FR160 *(🔵 2026-11-04: thêm FR150 còn thiếu từ 2026-10-13, và FR160)* |
 | **C8** | Cầu nối Reviewer — Export / Import / Diff | Cầu nối duy nhất tới nhóm review | FR87–FR95, FR121, FR130, FR131 |
 | **C9** | Dự án & dữ liệu — `.atproj`, chỉ mục, scope | Nền của C1–C8 | FR96–FR104 |
 | **C10** | Phát hành & tin cậy | Vượt rào cản không ký số | FR105–FR112 |
 
-**Tổng: 160 yêu cầu chức năng còn hiệu lực** (FR1–FR161, trừ FR20 đã rút). 🔵 2026-11-14: thêm FR161. 🔵 2026-11-04: thêm FR160. 🔵 2026-11-03: dòng này từng ghi 132, lệch với số định nghĩa có trong tài liệu; số mới đếm các định nghĩa `**FRn.**` sau khi thêm FR159.
+**Tổng: 161 yêu cầu chức năng còn hiệu lực** (FR1–FR162, trừ FR20 đã rút). 🔵 2026-11-29: thêm FR162. 🔵 2026-11-14: thêm FR161. 🔵 2026-11-04: thêm FR160. 🔵 2026-11-03: dòng này từng ghi 132, lệch với số định nghĩa có trong tài liệu; số mới đếm các định nghĩa `**FRn.**` sau khi thêm FR159.
 
 ### 5.2 Glossary thuật ngữ
 
@@ -796,15 +796,47 @@ Glossary là nơi các quyết định biên tập của người dùng được
 
 > 🔵 2026-11-01: kết quả dịch nhanh hiện ngay tại chỗ đang duyệt (FR154, FR155), không qua panel này, và không đưa sang Editor được.
 
+> 🔵 2026-11-29: một lượt dịch một câu ra ba bản, và người dùng chọn bản nào thì chỉ bản đó được đưa sang (FR162).
+
 **FR73.** Dịch theo **từng segment** và theo **lô nhiều segment liên tiếp**, **huỷ được giữa chừng**.
 
+> 🔵 2026-11-29: dịch **một câu** trả ba bản; dịch vùng chọn, cả Chương và thử lại giữ một bản (FR162).
+
 **FR74.** Kết quả hiện **dần theo dòng chảy (streaming)** khi mô hình đang sinh, không bắt người dùng chờ trọn câu trả lời.
+
+> 🔵 2026-11-29: với dịch một câu, ba bản cùng hiện dần, mỗi bản ở chỗ của nó (FR162).
 
 **FR75.** Khi gặp lỗi mạng hoặc lỗi API: thông báo rõ nguyên nhân, **không mất công việc đang làm**, và cho phép thử lại **do người dùng chủ động**. Hệ thống **không được tự động thử lại nhiều lần** — với BYOK, mỗi lần gọi là tiền của người dùng.
 
 **FR76.** Hiển thị số token đã dùng và **ước tính chi phí** cho mỗi lần gọi.
 
+> 🔵 2026-11-29: lượt dịch một câu ra ba bản vẫn là một lần gọi, nên chỉ có một dòng token và chi phí cho cả lượt (FR162).
+
+**FR162.** **Dịch một câu ra ba bản.** Khi người dùng dịch một câu, một lần gọi trả về ba bản cùng nghĩa nhưng khác cách diễn đạt, hiện cạnh nhau ở panel AI Translation để so và chọn.
+
+- **Ba bản.** Khác nhau về từ ngữ và cấu trúc câu, cùng giữ sắc thái của nguồn. Không bản nào bỏ thuật ngữ đã chốt ở Glossary (FR46–FR55). Không có nút riêng: lệnh Dịch một câu luôn ra ba bản.
+- **Hiện dần và huỷ được.** Ba bản hiện dần (FR74), huỷ được giữa chừng; bản đã nhận được thì giữ lại và vẫn đưa sang được.
+- **Đưa sang Editor.** Mỗi bản có nút đưa sang riêng. Không bản nào tự ghi vào Editor (FR72). Người dùng đổi qua lại giữa các bản của cùng lượt khi ô chưa bị sửa thì không bị hỏi ghi đè; sửa dù một chữ thì vẫn hỏi.
+- **Nhận ít hơn ba bản** là một trạng thái có tên, nói rõ nhận được mấy trên ba, không phải lỗi im lặng. Không nhận được bản nào thì báo lỗi riêng.
+- **Bản không chọn không được lưu.** Không vào `.atproj`, không vào TM.
+- **Chi phí.** Một dòng token và chi phí ước tính cho cả lượt (FR76).
+- **Không đổi.** Dịch vùng chọn, dịch cả Chương, thử lại và Dịch nhanh (FR153–FR158) vẫn một bản.
+
+> **Tiêu chí nghiệm thu cho FR162:**
+> - Chọn một câu, bấm Dịch: panel hiện ba bản theo thứ tự, mỗi bản có nút đưa sang riêng.
+> - Đưa bản 2 sang: Editor nhận đúng chữ bản 2, hai bản kia còn trên màn.
+> - Đưa bản 2 sang khi ô đang giữ đúng chữ bản 1 của lượt đó: ghi ngay, không hỏi. Sửa một chữ ở ô rồi đưa bản khác sang: có hỏi ghi đè, và chưa ghi byte nào khi người dùng từ chối.
+> - Mô hình chỉ trả một hoặc hai bản: panel hiện các bản có, kèm dòng "Nhận được N trên 3 bản".
+> - Huỷ khi bản 1 đã có và bản 2 đang chảy: chữ đã nhận ở lại và đưa sang được.
+> - Lỗi mạng giữa chừng: chữ đã nhận ở lại trên màn, báo lỗi, không đưa sang được, không tự thử lại (FR75).
+> - Dịch vùng chọn, cả Chương, thử lại, Dịch nhanh: kết quả vẫn một bản, prompt giống từng byte với trước thay đổi.
+> - Một lượt ba bản: đúng một dòng token và chi phí, bằng số nhà cung cấp trả.
+
+> Thêm 2026-11-29 qua `correct-course` (AD-70). Ice quyết: một lượt gọi ra ba khối; lệnh Dịch một câu luôn ra ba bản; ba bản khác nhau tự do, không văn phong đặt tên; đổi giữa các bản chưa sửa không hỏi ghi đè.
+
 **FR145.** Từ màn Xem prompt, người dùng **gửi lại đúng prompt đã lắp**. Kết quả chỉ về panel Đề xuất AI (FR72).
+
+> 🔵 2026-11-29: Gửi lại một lượt một câu trả lại ba bản như lần đầu (FR162).
 
 > Thêm 2026-10-13 qua `correct-course` (`change-hoan-thien-giao-dien-theo-mockup`).
 

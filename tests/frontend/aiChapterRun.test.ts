@@ -23,14 +23,14 @@ type Channelish = { onmessage: (v: unknown) => void }
 function script(events: unknown[]): void {
   invokeMock.mockImplementationOnce((_cmd: string, args: { channel: Channelish }) => {
     for (const ev of events) args.channel.onmessage(ev)
-    return Promise.resolve({ state: 'done', usage: null, maybe_truncated: false })
+    return Promise.resolve({ state: 'done', usage: null, variants: [] })
   })
 }
 
 async function fresh() {
   vi.resetModules()
   invokeMock.mockReset()
-  invokeMock.mockResolvedValue({ state: 'done', usage: null, maybe_truncated: false })
+  invokeMock.mockResolvedValue({ state: 'done', usage: null, variants: [] })
   const segments = ref<ChapterSegment[]>([seg(1), seg(2), seg(3)])
   const shapes = shallowRef(new Map<number, 0 | 1 | 2>())
   vi.doMock('@tauri-apps/api/core', () => ({

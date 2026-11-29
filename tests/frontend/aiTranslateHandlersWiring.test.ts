@@ -37,13 +37,14 @@ describe('main.ts nối các handler AI từ một module dùng chung', () => {
     }
   })
 
-  it('module xuất đúng mười handler', async () => {
+  it('module xuất đúng mười một handler', async () => {
     const { aiTranslateHandlers } = await import('../../src/aiTranslateHandlers')
     expect(Object.keys(aiTranslateHandlers).sort()).toEqual([
       'cancelAiTranslate',
       'discardAiTranslateBatch',
       'promoteAiTranslate',
       'promoteAiTranslateBatch',
+      'promoteAiTranslateVariant',
       'resendAiPrompt',
       'retryAiTranslate',
       'retryAiTranslateBatch',

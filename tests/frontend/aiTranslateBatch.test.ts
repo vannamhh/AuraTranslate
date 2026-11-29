@@ -40,7 +40,7 @@ vi.mock('../../src/panels/editorPanelState', async (importOriginal) => {
 type RunResult = { value: AiTranslateOutcomeWire | null; error: IpcError | null }
 type OnEvent = (event: AiTranslateBatchEventWire) => void
 
-const DONE: AiTranslateOutcomeWire = { state: 'done', usage: null, maybe_truncated: false }
+const DONE: AiTranslateOutcomeWire = { state: 'done', usage: null, variants: [] }
 
 const PROVIDER_UNREACHABLE: IpcError = {
   code: 'ai_translate.provider_unreachable',
@@ -203,7 +203,7 @@ describe('hàng lô theo sự kiện của Rust (AD-60 mục 5-6)', () => {
     fake.emit(received(1, 11, 'Một'))
     fake.emit({ kind: 'discarded', call_index: 1, segment_id: 12, reason: 'interrupted' })
     fake.emit({ kind: 'call_done', call_index: 1, finish_reason: null, usage: null })
-    fake.settle({ value: { state: 'cancelled' }, error: null })
+    fake.settle({ value: { state: 'cancelled', variants: [] }, error: null })
     await flushPromises()
 
     expect(batchState.aiTranslateBatchStateValue.value).toBe('cancelled')

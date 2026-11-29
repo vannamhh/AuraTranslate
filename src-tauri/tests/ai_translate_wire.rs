@@ -17,8 +17,8 @@ use auratranslate_lib::commands::aiprompt::{
     read_last_assembled_prompt,
 };
 use auratranslate_lib::commands::aitranslate::{
-    AiTranslateBatchEventWire, AiTranslateGeneration, AiTranslateOutcomeWire, AiTranslateScope,
-    wire,
+    AiTranslateBatchEventWire, AiTranslateGeneration, AiTranslateOutcomeWire, AiTranslatePieceWire,
+    AiTranslateScope, wire,
 };
 use auratranslate_lib::commands::project::{OpenWork, OpenWorkState, create_work_from_text};
 use auratranslate_lib::commands::promptset::prompt_set_create;
@@ -284,7 +284,7 @@ fn a_single_run_that_reaches_done_stamps_the_record_as_sent() {
 
     let tokens = Arc::new(Mutex::new(Vec::<String>::new()));
     let sink = Arc::clone(&tokens);
-    let channel = tauri::ipc::Channel::<String>::new(move |body| {
+    let channel = tauri::ipc::Channel::<AiTranslatePieceWire>::new(move |body| {
         if let tauri::ipc::InvokeResponseBody::Json(json) = body {
             sink.lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -345,7 +345,7 @@ fn assert_state_missing(err: &auratranslate_lib::core::i18n::IpcError, code: &st
 #[test]
 fn single_run_without_prompt_record_state_fails_with_record_state_missing() {
     let app = bare_app();
-    let channel = tauri::ipc::Channel::<String>::new(|_| Ok(()));
+    let channel = tauri::ipc::Channel::<AiTranslatePieceWire>::new(|_| Ok(()));
     let err = tauri::async_runtime::block_on(wire::ai_translate_segment(
         app.handle().clone(),
         1,
@@ -380,7 +380,7 @@ fn single_run_without_generation_state_fails_with_generation_state_missing() {
     save_key("sk-wire-nogen-single");
     let h = Harness::build("nogen-single", "A dragon roared.", 0, false, false, None);
     let segment_id = h.segment_ids()[0];
-    let channel = tauri::ipc::Channel::<String>::new(|_| Ok(()));
+    let channel = tauri::ipc::Channel::<AiTranslatePieceWire>::new(|_| Ok(()));
     let err = tauri::async_runtime::block_on(wire::ai_translate_segment(
         h.app.handle().clone(),
         segment_id,
@@ -434,7 +434,7 @@ fn a_cancel_arriving_during_single_prepare_is_not_overwritten() {
     let segment_id = h.segment_ids()[0];
     let handle = h.app.handle().clone();
     let outcome = cancel_while_prepare_is_pinned(&h, move || {
-        let channel = tauri::ipc::Channel::<String>::new(|_| Ok(()));
+        let channel = tauri::ipc::Channel::<AiTranslatePieceWire>::new(|_| Ok(()));
         tauri::async_runtime::block_on(wire::ai_translate_segment(
             handle,
             segment_id,
@@ -444,7 +444,7 @@ fn a_cancel_arriving_during_single_prepare_is_not_overwritten() {
     })
     .expect("ai_translate_segment phai tra Ok");
     assert!(
-        matches!(outcome, AiTranslateOutcomeWire::Cancelled),
+        matches!(outcome, AiTranslateOutcomeWire::Cancelled { .. }),
         "ket qua: {outcome:?}"
     );
     assert_eq!(
@@ -474,7 +474,7 @@ fn a_cancel_arriving_during_batch_prepare_is_not_overwritten() {
     })
     .expect("ai_translate_batch phai tra Ok");
     assert!(
-        matches!(outcome, AiTranslateOutcomeWire::Cancelled),
+        matches!(outcome, AiTranslateOutcomeWire::Cancelled { .. }),
         "ket qua: {outcome:?}"
     );
     assert_eq!(
@@ -497,7 +497,7 @@ fn single_run_without_a_saved_key_returns_not_configured() {
     clear_key();
     let h = Harness::new("nokey-single", "A dragon roared.", 0);
     let segment_id = h.segment_ids()[0];
-    let channel = tauri::ipc::Channel::<String>::new(|_| Ok(()));
+    let channel = tauri::ipc::Channel::<AiTranslatePieceWire>::new(|_| Ok(()));
     let outcome = tauri::async_runtime::block_on(wire::ai_translate_segment(
         h.app.handle().clone(),
         segment_id,
@@ -533,8 +533,12 @@ fn batch_without_a_saved_key_returns_not_configured() {
     );
 }
 
-fn sink_channel() -> tauri::ipc::Channel<String> {
+fn quick_sink_channel() -> tauri::ipc::Channel<String> {
     tauri::ipc::Channel::<String>::new(|_| Ok(()))
+}
+
+fn sink_channel() -> tauri::ipc::Channel<AiTranslatePieceWire> {
+    tauri::ipc::Channel::<AiTranslatePieceWire>::new(|_| Ok(()))
 }
 
 #[test]
@@ -686,7 +690,7 @@ fn cancelled_stale_single_and_batch_executions_stay_active_until_provider_return
                 QuickTranslateTrigger::Auto,
                 700,
                 false,
-                sink_channel(),
+                quick_sink_channel(),
             ))
             .unwrap();
             assert_eq!(automatic, QuickTranslateOutcomeWire::Paused);
@@ -697,7 +701,7 @@ fn cancelled_stale_single_and_batch_executions_stay_active_until_provider_return
                 QuickTranslateTrigger::Manual,
                 701,
                 false,
-                sink_channel(),
+                quick_sink_channel(),
             ))
             .unwrap();
             assert!(matches!(manual, QuickTranslateOutcomeWire::Done { .. }));
@@ -731,7 +735,7 @@ fn cancelled_stale_single_and_batch_executions_stay_active_until_provider_return
         );
         release_tx.send(()).unwrap();
         let outcome = running.join().unwrap().unwrap();
-        assert!(matches!(outcome, AiTranslateOutcomeWire::Cancelled));
+        assert!(matches!(outcome, AiTranslateOutcomeWire::Cancelled { .. }));
         provider.join().unwrap();
         let final_activity = wire::ai_translate_activity(handle).unwrap();
         assert_eq!(
@@ -1064,7 +1068,7 @@ fn a_gemini_stream_with_usage_on_every_frame_delivers_all_text_and_the_final_usa
     let segment_id = h.segment_ids()[0];
     let tokens = Arc::new(Mutex::new(Vec::<String>::new()));
     let sink = Arc::clone(&tokens);
-    let channel = tauri::ipc::Channel::<String>::new(move |body| {
+    let channel = tauri::ipc::Channel::<AiTranslatePieceWire>::new(move |body| {
         if let tauri::ipc::InvokeResponseBody::Json(json) = body {
             sink.lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -1090,9 +1094,9 @@ fn a_gemini_stream_with_usage_on_every_frame_delivers_all_text_and_the_final_usa
     assert_eq!(
         seen,
         vec![
-            "\"Con rong \"".to_owned(),
-            "\"gam \"".to_owned(),
-            "\"len.\"".to_owned()
+            r#"{"variant":1,"text":"Con rong "}"#.to_owned(),
+            r#"{"variant":1,"text":"gam "}"#.to_owned(),
+            r#"{"variant":1,"text":"len."}"#.to_owned()
         ],
         "tung doan chu qua kenh dung thu tu"
     );
@@ -1242,27 +1246,29 @@ fn resending_a_single_sentence_sends_the_recorded_neighbours_and_reads_the_reply
 
     let pieces = Arc::new(Mutex::new(Vec::<String>::new()));
     let sink = Arc::clone(&pieces);
-    let channel = tauri::ipc::Channel::<String>::new(move |body| {
+    let channel = tauri::ipc::Channel::<AiTranslatePieceWire>::new(move |body| {
         if let tauri::ipc::InvokeResponseBody::Json(json) = body {
             sink.lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .push(serde_json::from_str(&json).expect("manh chu"));
+                .push(
+                    serde_json::from_str::<serde_json::Value>(&json).expect("manh chu")["text"]
+                        .as_str()
+                        .expect("chu")
+                        .to_owned(),
+                );
         }
         Ok(())
     });
     let outcome =
         tauri::async_runtime::block_on(wire::ai_translate_resend(h.app.handle().clone(), channel))
             .expect("ai_translate_resend phai tra Ok");
-    assert!(
-        matches!(
-            outcome,
-            AiTranslateOutcomeWire::Done {
-                maybe_truncated: false,
-                ..
-            }
-        ),
-        "{outcome:?}"
-    );
+    match &outcome {
+        AiTranslateOutcomeWire::Done { variants, .. } => {
+            assert_eq!(variants.len(), 1, "{outcome:?}");
+            assert!(!variants[0].maybe_truncated, "{outcome:?}");
+        }
+        other => panic!("{other:?}"),
+    }
     let bodies = h
         .bodies
         .lock()
@@ -1281,6 +1287,40 @@ fn resending_a_single_sentence_sends_the_recorded_neighbours_and_reads_the_reply
         "Con rong",
         "khoi ngu canh mo hinh chep lai khong duoc toi kenh"
     );
+}
+
+const RESEND_THREE_VARIANTS_FRAME: &str = r#"{"choices":[{"delta":{"content":"<<<SEGMENT 1\nMot\nSEGMENT>>>\n<<<SEGMENT 2\nHai\nSEGMENT>>>\n<<<SEGMENT 3\nBa\nSEGMENT>>>"},"finish_reason":"stop"}]}"#;
+
+#[test]
+fn resending_a_single_sentence_reads_three_variants_like_the_first_run() {
+    let _guard = KEYCHAIN_KEY_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    save_key("sk-wire-resend-three");
+    let h = Harness::with_error_reply(
+        "resend-three",
+        "A dragon roared.",
+        1,
+        "200 OK",
+        &sse_body(&[RESEND_THREE_VARIANTS_FRAME]),
+    );
+    let segment_id = h.segment_ids()[0];
+    h.assemble(segment_id);
+    let outcome = tauri::async_runtime::block_on(wire::ai_translate_resend(
+        h.app.handle().clone(),
+        sink_channel(),
+    ))
+    .expect("ai_translate_resend phai tra Ok");
+    match outcome {
+        AiTranslateOutcomeWire::Done { variants, .. } => assert_eq!(
+            variants
+                .iter()
+                .map(|v| (v.index, v.text.as_str()))
+                .collect::<Vec<_>>(),
+            vec![(1, "Mot"), (2, "Hai"), (3, "Ba")]
+        ),
+        other => panic!("{other:?}"),
+    }
 }
 
 #[test]
