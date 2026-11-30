@@ -117,22 +117,26 @@ describe('Settings and overlays on the 7px grid', () => {
       expect(Math.abs(m[1].left - m[0].right - 7)).toBeLessThanOrEqual(TOLERANCE)
     })
 
-    it('TM manager: the first text edge is 14 from the outer edge at top and left and the .tm-actions buttons are 7 apart', async () => {
+    it('TM manager: the head is 35 tall against the frame border, 14 from the outer left edge, and the .tm-actions buttons are 7 apart', async () => {
       await openFromTools('tm.manage.open')
       await $('.tm-panel').waitForDisplayed({ timeout: 10_000 })
       await $('.tm-actions').waitForDisplayed({ timeout: 10_000 })
       const m = await browser.execute(() => {
         const panel = document.querySelector('.tm-panel')
         const box = panel.getBoundingClientRect()
-        const first = panel.firstElementChild.getBoundingClientRect()
+        const head = panel.querySelector('.tm-head').getBoundingClientRect()
         const buttons = [...document.querySelectorAll('.tm-actions > *')].map((b) => b.getBoundingClientRect())
         return {
-          top: first.top - box.top,
-          left: first.left - box.left,
+          top: head.top - box.top,
+          left: head.left - box.left,
+          height: head.height,
+          border: parseFloat(getComputedStyle(panel).borderTopWidth),
           gaps: buttons.slice(1).map((b, i) => (b.top === buttons[i].top ? b.left - buttons[i].right : null)),
         }
       })
-      expect(Math.abs(m.top - 14)).toBeLessThanOrEqual(TOLERANCE)
+      expect(m.border).toBe(1)
+      expect(Math.abs(m.top - m.border)).toBeLessThanOrEqual(TOLERANCE)
+      expect(Math.abs(m.height - 35)).toBeLessThanOrEqual(TOLERANCE)
       expect(Math.abs(m.left - 14)).toBeLessThanOrEqual(TOLERANCE)
       const sameRow = m.gaps.filter((x) => x !== null)
       expect(sameRow.length).toBeGreaterThan(0)

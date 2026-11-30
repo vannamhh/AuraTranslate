@@ -100,8 +100,14 @@ async function pendingCandidates() {
   return browser.execute(() => window.__TAURI_INTERNALS__.invoke('glossary_pending_candidates'))
 }
 
-async function activeModeLabel() {
-  return browser.execute(() => document.querySelector('.mode-tab.on')?.textContent?.trim() ?? null)
+/** The pressed mode tab by position (Library, Workspace, Reading), so a label change cannot break it. */
+async function activeMode() {
+  return browser.execute(() => {
+    const tabs = [...document.querySelectorAll('.modes .mode-tab')]
+    if (tabs.length !== 3) return null
+    const pressed = tabs.flatMap((tab, i) => (tab.getAttribute('aria-pressed') === 'true' ? [i] : []))
+    return pressed.length === 1 ? ['library', 'workspace', 'reading'][pressed[0]] : null
+  })
 }
 
 /**
@@ -169,16 +175,16 @@ describe('Story 3.5 review — IPC thật, event nền và modal độc quyền'
     // Ép tiền đề khác Workspace trước khi mở modal. Nếu để nguyên trạng thái thừa kế từ
     // ca import, `Mod+2` có chạy xuyên modal vẫn giữ cùng nhãn và test xanh giả.
     await browser.keys(['Meta', '1'])
-    await browser.waitUntil(async () => (await activeModeLabel()) === 'Library', {
+    await browser.waitUntil(async () => (await activeMode()) === 'library', {
       timeout: 10_000,
       interval: 50,
       timeoutMsg: 'không ép được mode ban đầu sang Library trước ca modal',
     })
     const opener = await $('[data-settings-open]')
     await opener.waitForDisplayed({ timeout: 30_000 })
-    const modeBefore = await activeModeLabel()
-    expect(modeBefore).toBe('Library')
-    expect(modeBefore).not.toBe('Workspace')
+    const modeBefore = await activeMode()
+    expect(modeBefore).toBe('library')
+    expect(modeBefore).not.toBe('workspace')
 
     await realClick(opener)
     await realClick(await $('[data-tools-item="settings.open"]'))
@@ -209,7 +215,7 @@ describe('Story 3.5 review — IPC thật, event nền và modal độc quyền'
       }))
     })
     expect(await browser.execute(() => document.querySelector('.set-panel') !== null)).toBe(true)
-    expect(await activeModeLabel()).toBe(modeBefore)
+    expect(await activeMode()).toBe(modeBefore)
 
     await setInputValue('7')
     expect(await browser.execute(() => !document.querySelector('.gs-save')?.disabled)).toBe(true)
