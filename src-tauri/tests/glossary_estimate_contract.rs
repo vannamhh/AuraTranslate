@@ -242,3 +242,36 @@ fn a_glossary_term_in_the_other_han_form_is_excluded_but_a_verbatim_pending_one_
     assert_eq!(pending_other_form, nothing);
     assert_eq!(pending_verbatim, nothing - 1);
 }
+
+#[test]
+fn a_fragment_of_a_glossary_term_is_excluded_from_the_estimate() {
+    let chapters = vec![chapter(
+        |i| format!("{}大紀{}。", han(0, i + 1), han(1, i)),
+        8,
+    )];
+    let estimate_with = |glossary_terms: HashSet<String>| {
+        let mut probe = |_: &str| DictionaryProbe::Missing;
+        let mut never = || false;
+        let EstimateOutcome::Estimated(count) = estimate_import_candidates(
+            &chapters,
+            MatchLang::Zh,
+            5,
+            COMMON_SURNAMES,
+            &EstimateExclusions {
+                glossary_terms,
+                pending_terms: HashSet::new(),
+            },
+            &mut probe,
+            &mut never,
+        ) else {
+            panic!("the estimate must complete");
+        };
+        count
+    };
+
+    let nothing = estimate_with(HashSet::new());
+    let covered = estimate_with(["大纪元".to_owned()].into_iter().collect());
+
+    assert!(nothing > 0, "the fixture must queue something");
+    assert_eq!(covered, nothing - 1);
+}

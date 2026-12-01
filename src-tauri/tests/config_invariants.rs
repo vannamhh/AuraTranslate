@@ -1552,6 +1552,11 @@ fn blocking_wire_cases() -> &'static [BlockingWireCase] {
         ),
         (
             "src/commands/glossary.rs",
+            "pub fn glossary_rescan_import_candidates<R: tauri::Runtime>(\n        app: tauri::AppHandle<R>",
+            "quet lai MOI Chuong cua Tac pham, vai giay tren mot Tac pham lon",
+        ),
+        (
+            "src/commands/glossary.rs",
             "pub fn glossary_confirm_import(\n        app: tauri::AppHandle",
             "chan tren `WriteTicket::wait()` qua tron vong ghi cua mot lo nhap co the toi 16 MiB",
         ),
@@ -2421,7 +2426,7 @@ const COMMAND_FILE_CENSUS: [CommandFileCensusRow; 23] = [
          lookup_dictionary); duong tra cuu nong co nguong NFR rieng, chua ai do no o TANG VO.",
     ),
     ("src/commands/export.rs", 8, 8, 8, ""),
-    ("src/commands/glossary.rs", 9, 10, 10, ""),
+    ("src/commands/glossary.rs", 9, 11, 11, ""),
     ("src/commands/library.rs", 4, 8, 8, ""),
     ("src/commands/lifecycle.rs", 1, 4, 4, ""),
     (
@@ -2623,9 +2628,9 @@ fn every_command_bearing_file_is_classified_with_measured_attribute_counts() {
     );
     assert_eq!(
         (tree_plain, tree_async),
-        (141, 88),
+        (141, 89),
         "dem tren TOAN `src-tauri/src/**` duoc {tree_plain} plain / {tree_async} (async), khai \
-         141/88.\n\n\
+         141/89.\n\n\
          Con so nay dem doc lap voi bang tren. Lech o day trong khi tung hang o tren van khop \
          nghia la co lenh nam ngoai mui khai -- nhung mot tep MOI thi assert `unclassified` \
          ngay tren da bat roi, nen truong hop con lai la mot tep DA khai bi doi ten hoac doi \
@@ -2911,12 +2916,12 @@ fn commands_glossary_uses_the_shared_guarded_dict_layers_helper_not_a_bare_unwra
 
     let call_count = code_only.matches("guarded_dict_layers(").count();
     assert_eq!(
-        call_count, 2,
+        call_count, 3,
         "`commands/glossary.rs` goi `guarded_dict_layers(` {call_count} lan trong PHAN MA -- \
-         can DUNG HAI, mot cho `glossary_marks_for_chapter` va mot cho `glossary_pending_\
-         candidates` (Cum F ④). Khac hai (thieu hoac thua) nghia la mot vo dang doc DictLayers \
+         can DUNG BA, mot cho `glossary_marks_for_chapter`, mot cho `glossary_pending_\
+         candidates` (Cum F ④) va mot cho `glossary_rescan_import_candidates`. Khac ba (thieu hoac thua) nghia la mot vo dang doc DictLayers \
          khong qua ham dung chung, mat chan doan dung be mat goi ma `guarded_dict_layers` \
-         them vao, hoac mot chо goi thu ba lang le xen vao ma khong ai xet lai con so nay."
+         them vao, hoac mot chо goi thu tu lang le xen vao ma khong ai xet lai con so nay."
     );
 
     // 🔴 Phép so CẤU TRÚC: MỌI câu lệnh (cắt bởi `;`, sau khi đã gộp mọi dòng thành MỘT

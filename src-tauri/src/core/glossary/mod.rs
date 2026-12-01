@@ -293,13 +293,13 @@ pub use candidate::{
 };
 pub use candidate_store::{
     ReviewHarvestEnqueued, approve_candidate, candidate_chapter_span_counts, chapter_source_texts,
-    chapter_span_counts_in, enqueue_review_harvest, insert_candidate,
-    insert_import_scan_candidates, pending_candidates, reject_candidate,
+    chapter_span_counts_in, delete_pending_import_scan_except, enqueue_review_harvest,
+    insert_candidate, insert_import_scan_candidates, pending_candidates, reject_candidate,
 };
 pub use entry::{Category, GlossaryEntry, GlossaryMark, GlossaryTier, TermOrigin};
 pub use estimate::{
-    EstimateExclusions, EstimateOutcome, entry_source_terms, estimate_import_candidates,
-    import_scan_source_terms,
+    EstimateExclusions, EstimateOutcome, GlossaryCoverage, entry_source_terms,
+    estimate_import_candidates, import_scan_source_terms,
 };
 pub use exchange::{
     ConflictDecision, Delimiter, ImportRow, ImportSummary, ParseIssue, ParsedImport, RowPlan,

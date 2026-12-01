@@ -202,8 +202,9 @@ fn only_the_matching_module_ever_names_the_two_language_crates() {
     );
 }
 
-const FOLD_CALLERS: [&str; 3] = [
+const FOLD_CALLERS: [&str; 4] = [
     "core/glossary/estimate.rs",
+    "core/glossary/scan.rs",
     "core/glossary/store.rs",
     "core/tm/mod.rs",
 ];

@@ -627,7 +627,7 @@ fn each_pending_candidate_row_carries_the_suggestion_of_its_own_source_term() {
     )
     .expect("chen ba ung vien");
 
-    let rows = glossary_pending_candidates(Some(&opened), &layers, &Default::default(), &[])
+    let rows = glossary_pending_candidates(Some(&opened), None, &layers, &Default::default(), &[])
         .expect("liet ke bang cho");
 
     let pick = |term: &str| {

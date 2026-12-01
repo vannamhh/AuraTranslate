@@ -709,6 +709,21 @@ fn spawn_import_scan<R: tauri::Runtime>(
         .map(|_| ())
 }
 
+fn probe_term_in_layers(
+    layers: &crate::core::dict::DictLayers,
+    disabled: &std::collections::BTreeSet<String>,
+    term: &str,
+) -> crate::core::glossary::DictionaryProbe {
+    let result = crate::core::dict::lookup_grouped(
+        layers,
+        term,
+        crate::core::dict::LookupMode::Exact,
+        1,
+        disabled,
+    );
+    dictionary_probe_from_grouped(&result)
+}
+
 /// Thân của MỘT Chương trong vòng lặp [`spawn_import_scan`] — tách ra để hàm cha chỉ còn việc
 /// nạp một lần những gì KHÔNG đổi giữa các Chương (`config`/`disabled`/`layers`/`lang`) rồi lặp.
 /// Nhận `&tauri::AppHandle` (không `move` sở hữu) vì được gọi LẶP LẠI trong cùng một luồng.
@@ -752,16 +767,7 @@ fn run_one_chapter_import_scan<R: tauri::Runtime>(
     let segment_refs: Vec<&str> = segments.iter().map(String::as_str).collect();
     // `skipped` mang CẢ layer hỏng lúc mở lẫn lúc lookup. Một kết quả rỗng kèm
     // `skipped` là KHÔNG KẾT LUẬN, không phải “term không có”.
-    let mut probe_dictionary = |term: &str| {
-        let result = crate::core::dict::lookup_grouped(
-            layers,
-            term,
-            crate::core::dict::LookupMode::Exact,
-            1,
-            disabled,
-        );
-        dictionary_probe_from_grouped(&result)
-    };
+    let mut probe_dictionary = |term: &str| probe_term_in_layers(layers, disabled, term);
     let mut is_cancelled = || !current();
     let scan_outcome = scan_with_configured_threshold(
         config,
@@ -831,6 +837,156 @@ fn run_one_chapter_import_scan<R: tauri::Runtime>(
     ) {
         eprintln!("glossary[import_scan] phat su kien that bai: {err}");
     }
+}
+
+/// Result of [`rescan_open_work_glossary`]. `outcome` is `completed`, `dictionary_inconclusive`
+/// or `cancelled`; only `completed` writes anything.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct GlossaryRescanResult {
+    pub inserted: i64,
+    pub removed: i64,
+    pub outcome: &'static str,
+}
+
+const RESCAN_CANCELLED: &str = "cancelled";
+
+pub(crate) fn rescan_dictionary_inconclusive() -> GlossaryRescanResult {
+    rescan_without_writes(IMPORT_SCAN_DICTIONARY_INCONCLUSIVE)
+}
+
+fn rescan_without_writes(outcome: &'static str) -> GlossaryRescanResult {
+    GlossaryRescanResult {
+        inserted: 0,
+        removed: 0,
+        outcome,
+    }
+}
+
+/// Scans every Chapter of the open Work with the current rules, then replaces the undecided
+/// import-scan candidates with what the scan produced. Nothing is written unless every
+/// Chapter scanned to completion, so a failing dictionary layer never empties the queue.
+///
+/// # Errors
+/// No Work open, or a store read/write failure.
+pub fn rescan_open_work_glossary(
+    work_state: &OpenWorkState,
+    global: &Store,
+    layers: &crate::core::dict::DictLayers,
+    current: &dyn Fn() -> bool,
+) -> Result<GlossaryRescanResult, IpcError> {
+    let config = crate::core::scope::load_global_config(global).map_err(IpcError::from)?;
+    let disabled = config.disabled_source_codes();
+
+    let (work_id, lang, chapter_ids) = {
+        let guard = work_state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let open = guard
+            .as_ref()
+            .ok_or_else(crate::commands::chapter::no_work_open)?;
+        let chapter_ids = open.store.read(|conn| {
+            let mut stmt = conn.prepare("SELECT id FROM chapter ORDER BY ord, id")?;
+            let rows = stmt.query_map([], |row| row.get::<_, i64>(0))?;
+            rows.collect::<Result<Vec<i64>, _>>()
+        })?;
+        (
+            open.meta.work_id.clone(),
+            crate::core::glossary::match_lang_for_source_lang(&open.meta.source_lang),
+            chapter_ids,
+        )
+    };
+
+    let mut per_chapter: Vec<Vec<crate::core::glossary::ScanCandidate>> = Vec::new();
+    let mut generated: std::collections::HashSet<String> = std::collections::HashSet::new();
+    for chapter_id in chapter_ids {
+        if !current() {
+            return Ok(rescan_without_writes(RESCAN_CANCELLED));
+        }
+        let segments = {
+            let guard = work_state
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let Some(store) = guarded_open_store(guard.as_ref(), &work_id) else {
+                return Ok(rescan_without_writes(RESCAN_CANCELLED));
+            };
+            read_chapter_segment_texts(store, chapter_id)?
+        };
+        let segment_refs: Vec<&str> = segments.iter().map(String::as_str).collect();
+        let mut probe = |term: &str| probe_term_in_layers(layers, &disabled, term);
+        let mut is_cancelled = || !current();
+        match scan_with_configured_threshold(
+            &config,
+            &segment_refs,
+            lang,
+            &mut probe,
+            &mut is_cancelled,
+        ) {
+            crate::core::glossary::ScanOutcome::Completed(candidates) => {
+                generated.extend(candidates.iter().map(|c| c.source_term.clone()));
+                per_chapter.push(candidates);
+            }
+            crate::core::glossary::ScanOutcome::DictionaryInconclusive => {
+                return Ok(rescan_without_writes(IMPORT_SCAN_DICTIONARY_INCONCLUSIVE));
+            }
+            crate::core::glossary::ScanOutcome::Cancelled => {
+                return Ok(rescan_without_writes(RESCAN_CANCELLED));
+            }
+        }
+    }
+
+    let mut inserted = 0i64;
+    for mut candidates in per_chapter {
+        let ticket = filter_and_enqueue_current_import_scan(
+            work_state,
+            &work_id,
+            global,
+            &mut candidates,
+            current,
+        )?;
+        let Some(ticket) = ticket else {
+            return Ok(rescan_without_writes(RESCAN_CANCELLED));
+        };
+        inserted += ticket.wait()?.0;
+    }
+    if !current() {
+        return Ok(GlossaryRescanResult {
+            inserted,
+            removed: 0,
+            outcome: RESCAN_CANCELLED,
+        });
+    }
+
+    let removed = {
+        let guard = work_state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(store) = guarded_open_store(guard.as_ref(), &work_id) else {
+            return Ok(GlossaryRescanResult {
+                inserted,
+                removed: 0,
+                outcome: RESCAN_CANCELLED,
+            });
+        };
+        crate::core::glossary::delete_pending_import_scan_except(store, &generated)?
+    };
+    Ok(GlossaryRescanResult {
+        inserted,
+        removed,
+        outcome: IMPORT_SCAN_COMPLETED,
+    })
+}
+
+/// Takes a new scan generation, which supersedes any import scan still running, and rescans.
+pub fn rescan_open_work_glossary_superseding(
+    generation_state: &ImportScanGeneration,
+    work_state: &OpenWorkState,
+    global: &Store,
+    layers: &crate::core::dict::DictLayers,
+) -> Result<GlossaryRescanResult, IpcError> {
+    let generation = generation_state.next();
+    rescan_open_work_glossary(work_state, global, layers, &|| {
+        generation_state.is_current(generation)
+    })
 }
 
 // ═════════════════════════════════════════════════════════════════════════════════

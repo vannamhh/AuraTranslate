@@ -1365,6 +1365,7 @@ pub fn run() {
             // san pham DAU TIEN cua `core::glossary::pending_candidates` (Story 3.2 dung, 0
             // cho goi cho toi luot nay).
             crate::commands::glossary::wire::glossary_pending_candidates,
+            crate::commands::glossary::wire::glossary_rescan_import_candidates,
             // Story 3.6 -- trang thai cho chot va dai moc chot lan dau gap (FR114). Chot ban
             // dich cho mot muc CHO CHOT, va nhan mot ung vien thanh mot muc Glossary. Vo IPC
             // GHI dau tien cua `confirm_translation` (gian tiep) va `approve_candidate`.

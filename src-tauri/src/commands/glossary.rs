@@ -44,15 +44,15 @@ use std::path::{Path, PathBuf};
 use crate::commands::project::OpenWork;
 use crate::core::dict::DictLayers;
 use crate::core::glossary::{
-    Category, ConflictDecision, Delimiter, GlossaryCandidate, GlossaryEntry, GlossaryError,
-    GlossaryMark, GlossaryTier, HanVietSuggestion, ImportSummary, RowPlan, RowPlanKind,
-    WorkContext, add_manual_term, approve_candidate, chapter_source_texts, chapter_span_counts_in,
-    classify_import_rows, confirm_pending_translation, delete_manual_term, export_tier,
-    has_numeric_char, import_into_tier, list_all_entries, marks_for_source_text,
-    match_lang_for_source_lang, parse as parse_glossary_import, pending_candidates,
-    promote_to_global, read_import_file, reject_candidate, resolve_term_for_quick_add,
-    suggest_han_viet_batch, unconfirm_pending_translation, update_manual_term,
-    variant_term_for_quick_add, write_export_file,
+    Category, ConflictDecision, Delimiter, GlossaryCandidate, GlossaryCoverage, GlossaryEntry,
+    GlossaryError, GlossaryMark, GlossaryTier, HanVietSuggestion, ImportSummary, RowPlan,
+    RowPlanKind, WorkContext, add_manual_term, approve_candidate, chapter_source_texts,
+    chapter_span_counts_in, classify_import_rows, confirm_pending_translation, delete_manual_term,
+    entry_source_terms, export_tier, has_numeric_char, import_into_tier, list_all_entries,
+    marks_for_source_text, match_lang_for_source_lang, parse as parse_glossary_import,
+    pending_candidates, promote_to_global, read_import_file, reject_candidate,
+    resolve_term_for_quick_add, suggest_han_viet_batch, unconfirm_pending_translation,
+    update_manual_term, variant_term_for_quick_add, write_export_file,
 };
 use crate::core::i18n::{IpcError, MessageKey};
 use crate::core::matching::MatchLang;
@@ -396,11 +396,12 @@ pub struct GlossaryCandidateWire {
 /// **một lượt cho cả tập** `source_term` đang chờ duyệt, không một lượt cho mỗi hàng.
 pub fn glossary_pending_candidates(
     open: Option<&OpenWork>,
+    global: Option<&Store>,
     layers: &DictLayers,
     disabled: &BTreeSet<String>,
     order: &[String],
 ) -> Result<Vec<GlossaryCandidateWire>, IpcError> {
-    let Some(snapshot) = read_pending_snapshot(open)? else {
+    let Some(snapshot) = read_pending_snapshot(open, global)? else {
         return Ok(Vec::new());
     };
     Ok(build_pending_candidates(snapshot, layers, disabled, order))
@@ -415,7 +416,10 @@ pub struct PendingSnapshot {
 }
 
 /// The DB-reading half of [`glossary_pending_candidates`]; `None` when no Work is open.
-pub fn read_pending_snapshot(open: Option<&OpenWork>) -> Result<Option<PendingSnapshot>, IpcError> {
+pub fn read_pending_snapshot(
+    open: Option<&OpenWork>,
+    global: Option<&Store>,
+) -> Result<Option<PendingSnapshot>, IpcError> {
     let Some(open) = open else {
         return Ok(None);
     };
@@ -423,6 +427,12 @@ pub fn read_pending_snapshot(open: Option<&OpenWork>) -> Result<Option<PendingSn
     let lang = match_lang_for_source_lang(&open.meta.source_lang);
     if lang == MatchLang::Zh {
         rows.retain(|c| !has_numeric_char(&c.source_term));
+        let mut glossary_terms = open.store.read(entry_source_terms)?;
+        if let Some(global) = global {
+            glossary_terms.extend(global.read(entry_source_terms)?);
+        }
+        let coverage = GlossaryCoverage::new(glossary_terms.iter());
+        rows.retain(|c| !coverage.covers(&c.source_term, lang));
     }
     let chapters = if rows.is_empty() {
         Vec::new()
@@ -1393,17 +1403,54 @@ pub mod wire {
         let order = crate::commands::dict::source_order(global.as_deref());
 
         let Some(work_state) = app.try_state::<OpenWorkState>() else {
-            return super::glossary_pending_candidates(None, layers, &disabled, &order);
+            return super::glossary_pending_candidates(
+                None,
+                global.as_deref(),
+                layers,
+                &disabled,
+                &order,
+            );
         };
         let snapshot = {
             let guard = work_state
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            super::read_pending_snapshot(guard.as_ref())?
+            super::read_pending_snapshot(guard.as_ref(), global.as_deref())?
         };
         Ok(snapshot.map_or_else(Vec::new, |s| {
             super::build_pending_candidates(s, layers, &disabled, &order)
         }))
+    }
+
+    /// Rescans every Chapter of the open Work and replaces the undecided import-scan candidates.
+    /// Async: the scan runs for seconds on a large Work.
+    #[tauri::command(async)]
+    pub fn glossary_rescan_import_candidates<R: tauri::Runtime>(
+        app: tauri::AppHandle<R>,
+    ) -> Result<crate::commands::project::GlossaryRescanResult, IpcError> {
+        use tauri::Manager as _;
+
+        let Some(global) = app.try_state::<Store>() else {
+            return Err(crate::commands::segment::global_store_missing());
+        };
+        let Some(work_state) = app.try_state::<OpenWorkState>() else {
+            return Err(crate::commands::chapter::no_work_open());
+        };
+        let generation_state = app
+            .try_state::<crate::commands::project::ImportScanGeneration>()
+            .as_deref()
+            .cloned()
+            .unwrap_or_default();
+        let layers = app.try_state::<DictLayers>();
+        let Some(layers) = guarded_dict_layers(layers.as_deref(), "rescan") else {
+            return Ok(crate::commands::project::rescan_dictionary_inconclusive());
+        };
+        crate::commands::project::rescan_open_work_glossary_superseding(
+            &generation_state,
+            &work_state,
+            &global,
+            layers,
+        )
     }
 
     /// Vỏ IPC của [`super::glossary_confirm_pending_translation`]. Story 3.6.

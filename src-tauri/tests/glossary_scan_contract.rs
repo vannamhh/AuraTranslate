@@ -149,29 +149,74 @@ fn a_short_form_used_on_its_own_survives_next_to_the_full_name() {
 }
 
 #[test]
-fn a_suffix_that_always_accompanies_a_name_is_treated_as_part_of_the_phrase() {
+fn a_particle_that_always_follows_a_name_is_not_part_of_the_term() {
     let segments = sentences(40, |i| format!("{}萧炎的{}。", han(0, i), han(1, i)));
     let out = scan_zh(&segments);
 
-    assert_eq!(count_of(&out, "萧炎的"), Some(40), "{out:?}");
-    assert_eq!(count_of(&out, "萧炎"), None, "{out:?}");
+    assert_eq!(count_of(&out, "萧炎"), Some(40), "{out:?}");
+    assert_eq!(count_of(&out, "萧炎的"), None, "{out:?}");
     assert_eq!(count_of(&out, "炎的"), None, "{out:?}");
+}
+
+#[test]
+fn a_function_word_at_the_start_drops_the_phrase() {
+    let segments = sentences(17, |i| format!("{}在美國{}。", han(0, i + 1), han(1, i)));
+    let out = scan_zh(&segments);
+
+    assert_eq!(count_of(&out, "在美國"), None, "{out:?}");
+    assert_eq!(count_of(&out, "美國"), Some(17), "{out:?}");
+}
+
+#[test]
+fn a_traditional_function_word_at_either_end_drops_the_phrase() {
+    let segments = sentences(9, |i| format!("{}對法輪功{}。", han(0, i + 1), han(1, i)));
+    let out = scan_zh(&segments);
+    assert_eq!(count_of(&out, "對法輪功"), None, "{out:?}");
+
+    let segments = sentences(9, |i| format!("{}法輪功與{}。", han(0, i + 1), han(1, i)));
+    let out = scan_zh(&segments);
+    assert_eq!(count_of(&out, "法輪功與"), None, "{out:?}");
+    assert_eq!(count_of(&out, "法輪功"), Some(9), "{out:?}");
+}
+
+#[test]
+fn a_surname_that_is_also_a_function_word_may_start_a_phrase() {
+    let segments = sentences(9, |i| format!("{}和林峰{}。", han(0, i + 1), han(1, i)));
+    let out = scan_zh(&segments);
+
+    assert_eq!(count_of(&out, "和林峰"), Some(9), "{out:?}");
+}
+
+#[test]
+fn a_function_word_in_the_middle_does_not_drop_the_phrase() {
+    let segments = sentences(5, |i| format!("{}陳軍和林峰{}。", han(0, i + 1), han(1, i)));
+    let out = scan_zh(&segments);
+
+    assert_eq!(count_of(&out, "陳軍和林峰"), Some(5), "{out:?}");
+}
+
+#[test]
+fn an_all_latin_gram_is_not_a_candidate() {
+    let segments = sentences(8, |i| format!("{}an{}。", han(0, i + 1), han(1, i)));
+    let out = scan_zh(&segments);
+
+    assert_eq!(count_of(&out, "an"), None, "{out:?}");
 }
 
 #[test]
 fn nested_ngrams_with_different_frequencies_are_all_kept() {
     let mut segments = sentences(40, |i| format!("{}萧炎{}。", han(0, i), han(1, i)));
     segments.extend(sentences(10, |i| {
-        format!("{}萧炎的{}。", han(2, i), han(3, i))
+        format!("{}萧炎天{}。", han(2, i), han(3, i))
     }));
     segments.extend(sentences(5, |i| {
-        format!("{}炎的{}。", han(4, i), han(5, i))
+        format!("{}炎天{}。", han(4, i), han(5, i))
     }));
     let out = scan_zh(&segments);
 
     assert_eq!(count_of(&out, "萧炎"), Some(50), "{out:?}");
-    assert_eq!(count_of(&out, "萧炎的"), Some(10), "{out:?}");
-    assert_eq!(count_of(&out, "炎的"), Some(15), "{out:?}");
+    assert_eq!(count_of(&out, "萧炎天"), Some(10), "{out:?}");
+    assert_eq!(count_of(&out, "炎天"), Some(15), "{out:?}");
 }
 
 #[test]
@@ -186,51 +231,51 @@ fn a_five_character_phrase_beyond_the_old_length_cap_is_kept_whole() {
 
 #[test]
 fn the_drop_first_child_of_a_same_frequency_parent_is_dropped_alone() {
-    let mut segments = sentences(40, |i| format!("{}在萧炎{}。", han(0, i), han(1, i)));
+    let mut segments = sentences(40, |i| format!("{}天萧炎{}。", han(0, i), han(1, i)));
     segments.extend(sentences(7, |i| {
-        format!("{}在萧{}。", han(2, i), han(3, i))
+        format!("{}天萧{}。", han(2, i), han(3, i))
     }));
     let out = scan_zh(&segments);
 
-    assert_eq!(count_of(&out, "在萧炎"), Some(40), "{out:?}");
+    assert_eq!(count_of(&out, "天萧炎"), Some(40), "{out:?}");
     assert_eq!(
-        count_of(&out, "在萧"),
+        count_of(&out, "天萧"),
         Some(47),
-        "`在萧` lech 40 nen phai o lai: {out:?}"
+        "`天萧` lech 40 nen phai o lai: {out:?}"
     );
     assert_eq!(count_of(&out, "萧炎"), None, "{out:?}");
 }
 
 #[test]
 fn the_drop_last_child_of_a_same_frequency_parent_is_dropped_alone() {
-    let mut segments = sentences(40, |i| format!("{}萧炎的{}。", han(0, i), han(1, i)));
+    let mut segments = sentences(40, |i| format!("{}萧炎天{}。", han(0, i), han(1, i)));
     segments.extend(sentences(7, |i| {
-        format!("{}炎的{}。", han(2, i), han(3, i))
+        format!("{}炎天{}。", han(2, i), han(3, i))
     }));
     let out = scan_zh(&segments);
 
-    assert_eq!(count_of(&out, "萧炎的"), Some(40), "{out:?}");
+    assert_eq!(count_of(&out, "萧炎天"), Some(40), "{out:?}");
     assert_eq!(
-        count_of(&out, "炎的"),
+        count_of(&out, "炎天"),
         Some(47),
-        "`炎的` lech 40 nen phai o lai: {out:?}"
+        "`炎天` lech 40 nen phai o lai: {out:?}"
     );
     assert_eq!(count_of(&out, "萧炎"), None, "{out:?}");
 }
 
 #[test]
 fn a_parent_whose_frequency_matches_neither_child_keeps_all_three() {
-    let mut segments = sentences(40, |i| format!("{}在萧炎{}。", han(0, i), han(1, i)));
+    let mut segments = sentences(40, |i| format!("{}天萧炎{}。", han(0, i), han(1, i)));
     segments.extend(sentences(7, |i| {
-        format!("{}在萧{}。", han(2, i), han(3, i))
+        format!("{}天萧{}。", han(2, i), han(3, i))
     }));
     segments.extend(sentences(9, |i| {
         format!("{}萧炎{}。", han(4, i), han(5, i))
     }));
     let out = scan_zh(&segments);
 
-    assert_eq!(count_of(&out, "在萧炎"), Some(40), "{out:?}");
-    assert_eq!(count_of(&out, "在萧"), Some(47), "{out:?}");
+    assert_eq!(count_of(&out, "天萧炎"), Some(40), "{out:?}");
+    assert_eq!(count_of(&out, "天萧"), Some(47), "{out:?}");
     assert_eq!(count_of(&out, "萧炎"), Some(49), "{out:?}");
 }
 

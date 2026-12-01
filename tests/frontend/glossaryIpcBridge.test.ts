@@ -109,6 +109,12 @@ const CASES: readonly BridgeCase[] = [
     run: (g) => g.pendingGlossaryCandidates(),
   },
   {
+    name: 'rescanGlossaryCandidates',
+    wire: 'glossary_rescan_import_candidates',
+    family: 'error',
+    run: (g) => g.rescanGlossaryCandidates(),
+  },
+  {
     name: 'confirmPendingGlossaryTranslation',
     wire: 'glossary_confirm_pending_translation',
     family: 'error',

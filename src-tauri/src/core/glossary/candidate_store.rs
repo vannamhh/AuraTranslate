@@ -229,6 +229,43 @@ pub fn insert_import_scan_candidates(
     enqueue_import_scan_candidates(store, candidates, 0)?.wait()
 }
 
+/// Deletes every undecided import-scan row whose `source_term` is not in `keep`, in one
+/// transaction. Decided rows and rows of other origins are never touched. Returns the number
+/// of rows removed.
+///
+/// # Errors
+/// [`StoreError::WriteFailed`]; the whole delete rolls back.
+pub fn delete_pending_import_scan_except(
+    store: &Store,
+    keep: &std::collections::HashSet<String>,
+) -> Result<i64, StoreError> {
+    let keep = keep.clone();
+    store.write(move |tx: &Transaction<'_>| {
+        let stale: Vec<i64> = {
+            let mut stmt = tx.prepare(
+                "SELECT id, source_term FROM glossary_candidate
+                 WHERE candidate_origin = 'import_scan' AND resolution IS NULL",
+            )?;
+            let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
+            let mut stale = Vec::new();
+            for row in rows {
+                let (id, term) = row?;
+                if !keep.contains(&term) {
+                    stale.push(id);
+                }
+            }
+            stale
+        };
+        let mut removed = 0i64;
+        for id in stale {
+            removed +=
+                i64::try_from(tx.execute("DELETE FROM glossary_candidate WHERE id = ?1", [id])?)
+                    .unwrap_or(i64::MAX);
+        }
+        Ok(removed)
+    })
+}
+
 /// Vé ghi lô Glossary: số bị loại bởi phân giải hai tầng được cộng vào số SQL bỏ qua chỉ
 /// SAU khi writer trả lời. Wrapper giữ chi tiết `WriteTicket` trong miền Glossary, nên
 /// `commands::project` không biết transaction hay kênh phản hồi tồn tại.

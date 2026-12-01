@@ -1077,6 +1077,8 @@ export type CommandDeps = {
   /** Đóng lớp phủ — KHÔNG dọn state (mở lại luôn tải lại từ đầu). Handler của
    * `glossary.queue.close`. */
   closeGlossaryQueue?: () => void
+  /** Rescans the open Work and reloads the queue. Handler of `glossary.queue.rescan`. */
+  rescanGlossaryQueue?: () => void
   /** Nhận ứng viên đang chọn. Handler của `glossary.queue.accept` — cùng khuôn `async`
    * bị bỏ qua kết quả như `openGlossaryQueue`. */
   acceptGlossaryQueueCandidate?: () => void
@@ -4733,6 +4735,18 @@ function registerAll(target: Registry, deps: CommandDeps): void {
         return portMissing('glossary.queue.close', 'closeGlossaryQueue')
       }
       deps.closeGlossaryQueue()
+    },
+  })
+  target.register({
+    id: 'glossary.queue.rescan',
+    labelKey: 'command.glossary.queue.rescan',
+    keys: undefined,
+    palette: true,
+    run: () => {
+      if (deps.rescanGlossaryQueue === undefined) {
+        return portMissing('glossary.queue.rescan', 'rescanGlossaryQueue')
+      }
+      deps.rescanGlossaryQueue()
     },
   })
   target.register({

@@ -347,7 +347,7 @@ fn guarded_open_store_returns_the_store_and_a_normal_scan_runs_to_completion_and
         .map(|i| {
             let around =
                 |plane: u32| char::from_u32(0x4E00 + plane * 0x400 + i).expect("code point");
-            format!("{}萧炎{}。", around(0), around(1))
+            format!("{}萧炎{}", around(0), around(1))
         })
         .collect();
     let opened = create_work_from_text(&dir, "Ca Thuong", "zh", "", text)

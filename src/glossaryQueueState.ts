@@ -33,8 +33,9 @@ import {
   lookupGlossaryTerm,
   pendingGlossaryCandidates,
   rejectGlossaryCandidate,
+  rescanGlossaryCandidates,
 } from './config/glossary'
-import type { GlossaryCandidate, GlossaryCategory } from './config/glossary'
+import type { GlossaryCandidate, GlossaryCategory, GlossaryRescan } from './config/glossary'
 import {
   cancelContextReference,
   lookupContextTranslation,
@@ -84,6 +85,8 @@ const rows = ref<GlossaryQueueRow[]>([])
 const cursor = ref(0)
 const saving = ref(false)
 const actionError = ref<IpcError | null>(null)
+const rescanning = ref(false)
+const rescanResult = ref<GlossaryRescan | null>(null)
 const decisionStamps = ref<number[]>([])
 /** Survives close/reopen so the cursor returns to where the user stopped. */
 let rememberedCandidateId: number | null = null
@@ -348,6 +351,8 @@ export const queueRows: DeepReadonly<Ref<readonly GlossaryQueueRow[]>> = readonl
 export const queueCursor: DeepReadonly<Ref<number>> = readonly(cursor)
 export const queueSaving: DeepReadonly<Ref<boolean>> = readonly(saving)
 export const queueActionError: DeepReadonly<Ref<IpcError | null>> = readonly(actionError)
+export const queueRescanning: DeepReadonly<Ref<boolean>> = readonly(rescanning)
+export const queueRescanResult: DeepReadonly<Ref<GlossaryRescan | null>> = readonly(rescanResult)
 
 /**
  * Hàng ĐANG CHỌN, hoặc `null` nếu con trỏ ngoài phạm vi (danh sách rỗng).
@@ -467,7 +472,14 @@ export async function openGlossaryQueue(): Promise<void> {
   actionError.value = null
   decisionStamps.value = []
 
+  rescanning.value = false
+  rescanResult.value = null
+
   void refreshQuickAiConfigReadiness()
+  await loadPendingRows(mySequence)
+}
+
+async function loadPendingRows(mySequence: number): Promise<void> {
   const pending = await pendingGlossaryCandidates()
   if (mySequence !== sequence) return // bị một lượt mở SAU vượt mặt.
 
@@ -503,6 +515,41 @@ export async function openGlossaryQueue(): Promise<void> {
 
   status.value = probe.workTierAvailable ? 'loaded' : 'no_work'
   rows.value = []
+}
+
+/**
+ * Rescans the open Work, then reloads the list in place. A rescan that wrote nothing
+ * (`dictionary_inconclusive`, `cancelled`) leaves the list as it was and says why.
+ */
+export async function rescanGlossaryQueue(): Promise<void> {
+  if (rescanning.value || saving.value) return
+  if (!overlayOpen.value) await openGlossaryQueue()
+  if (!overlayOpen.value || rescanning.value || saving.value) return
+
+  const mySequence = sequence
+  rescanning.value = true
+  rescanResult.value = null
+  actionError.value = null
+
+  const result = await rescanGlossaryCandidates()
+  if (mySequence !== sequence) return
+
+  if (result.value === null) {
+    actionError.value = result.error
+    rescanning.value = false
+    return
+  }
+
+  if (result.value.outcome === 'completed') {
+    clearAutoTimer()
+    abortContextReference()
+    failedAutomaticRows.clear()
+    references.value = {}
+    await loadPendingRows(mySequence)
+    if (mySequence !== sequence) return
+  }
+  rescanResult.value = result.value
+  rescanning.value = false
 }
 
 /**
@@ -674,6 +721,8 @@ export function resetGlossaryQueue(): void {
   cursor.value = 0
   saving.value = false
   actionError.value = null
+  rescanning.value = false
+  rescanResult.value = null
   decisionStamps.value = []
   rememberedCandidateId = null
 }

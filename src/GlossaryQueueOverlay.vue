@@ -29,6 +29,8 @@ import {
   queueLoadError,
   queueOverlayIsOpen,
   queuePaceSeconds,
+  queueRescanning,
+  queueRescanResult,
   queueRows,
   queueSaving,
   queueSessionCounts,
@@ -70,6 +72,14 @@ useSelectionSurface(panel, 'display')
  * chỉ đổi SỐ LẦN GỌI.
  */
 const queueEmptyReason = computed(() => queueEmptyReasonFor(queueStatus.value, queueUnprocessedCount.value))
+
+const rescanText = computed<string | null>(() => {
+  const result = queueRescanResult.value
+  if (result === null) return null
+  if (result.outcome === 'dictionary_inconclusive') return t('glossary.queue.rescan_dictionary_inconclusive')
+  if (result.outcome === 'cancelled') return t('glossary.queue.rescan_cancelled')
+  return t('glossary.queue.rescan_done', { inserted: String(result.inserted), removed: String(result.removed) })
+})
 
 const subtitleText = computed<string>(() => {
   const threshold = glossaryScanThresholdInUse.value
@@ -329,12 +339,26 @@ function onKeydown(event: KeyboardEvent): void {
       <div class="gq-top ui-overlay__head">
       <header class="gq-head">
         <h2 class="gq-title">{{ t('glossary.queue.title') }}</h2>
-        <button type="button" class="gq-close ui-btn ui-btn--quiet" @click="dispatch('glossary.queue.close')">
-          {{ t('command.glossary.queue.close') }}
-        </button>
+        <div class="gq-head-actions">
+          <button
+            type="button"
+            class="gq-rescan ui-btn ui-btn--quiet"
+            :disabled="queueRescanning || queueSaving"
+            @click="dispatch('glossary.queue.rescan')"
+          >
+            {{ t(queueRescanning ? 'glossary.queue.rescanning' : 'command.glossary.queue.rescan') }}
+          </button>
+          <button type="button" class="gq-close ui-btn ui-btn--quiet" @click="dispatch('glossary.queue.close')">
+            {{ t('command.glossary.queue.close') }}
+          </button>
+        </div>
       </header>
       <!-- aura-allow-text: KẾT QUẢ của `t()` (ngưỡng đọc từ cấu hình). -->
       <p class="gq-subtitle">{{ subtitleText }}</p>
+      <p v-if="rescanText !== null" class="gq-status" role="status">
+        <!-- aura-allow-text: KẾT QUẢ của `t()`. -->
+        {{ rescanText }}
+      </p>
       </div>
 
       <div class="gq-scroll ui-overlay__body">
@@ -642,6 +666,11 @@ function onKeydown(event: KeyboardEvent): void {
 
 .gq-head > :last-child {
   align-self: center;
+}
+
+.gq-head-actions {
+  display: flex;
+  gap: var(--space-panel-inline);
 }
 
 .gq-title {

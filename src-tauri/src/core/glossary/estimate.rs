@@ -25,6 +25,33 @@ pub struct EstimateExclusions {
     pub pending_terms: HashSet<String>,
 }
 
+/// Folded Glossary terms of one or both tiers, for asking whether a candidate is already covered.
+#[derive(Debug, Clone, Default)]
+pub struct GlossaryCoverage {
+    folded: Vec<String>,
+}
+
+impl GlossaryCoverage {
+    pub fn new<'a>(terms: impl IntoIterator<Item = &'a String>) -> Self {
+        Self {
+            folded: terms.into_iter().map(|term| fold_zh(term)).collect(),
+        }
+    }
+
+    /// `Zh`: the candidate equals, or is a substring of, some Glossary term after folding
+    /// Traditional/Simplified. Any other language: equality after folding.
+    pub fn covers(&self, term: &str, lang: MatchLang) -> bool {
+        let folded = fold_zh(term);
+        match lang {
+            MatchLang::Zh => self
+                .folded
+                .iter()
+                .any(|glossary| glossary.contains(&folded)),
+            MatchLang::En => self.folded.contains(&folded),
+        }
+    }
+}
+
 /// `chapters` holds each Chapter's segment texts.
 pub fn estimate_import_candidates(
     chapters: &[Vec<String>],
@@ -35,11 +62,7 @@ pub fn estimate_import_candidates(
     probe: &mut dyn FnMut(&str) -> DictionaryProbe,
     is_cancelled: &mut dyn FnMut() -> bool,
 ) -> EstimateOutcome {
-    let folded_glossary: HashSet<String> = excluded
-        .glossary_terms
-        .iter()
-        .map(|term| fold_zh(term))
-        .collect();
+    let coverage = GlossaryCoverage::new(excluded.glossary_terms.iter());
     let mut queued: HashSet<String> = HashSet::new();
     let mut probed: HashMap<String, DictionaryProbe> = HashMap::new();
 
@@ -62,8 +85,7 @@ pub fn estimate_import_candidates(
                 DictionaryProbe::Missing => {}
                 DictionaryProbe::Inconclusive => return EstimateOutcome::Inconclusive,
             }
-            if !excluded.pending_terms.contains(&term) && !folded_glossary.contains(&fold_zh(&term))
-            {
+            if !excluded.pending_terms.contains(&term) && !coverage.covers(&term, lang) {
                 queued.insert(term);
             }
         }

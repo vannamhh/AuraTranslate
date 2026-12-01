@@ -26,14 +26,44 @@
 //!
 //! ⚠️ Mọi chuỗi trong `src-tauri/src/**` viết KHÔNG DẤU; doc-comment có dấu là hợp lệ.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::sync::LazyLock;
 
-use crate::core::matching::{MatchLang, ngrams, tokenize};
+use crate::core::matching::{MatchLang, fold_char, ngrams, tokenize};
 
 use super::surnames::TRADITIONAL_SURNAME_ALIASES;
 
 /// Character lengths of the `Zh` n-grams the scan generates.
 const ZH_NGRAM_LENGTHS: [usize; 5] = [2, 3, 4, 5, 6];
+
+/// Function words that never start or end a term worth queuing; compared after `fold_char`.
+const ZH_FUNCTION_WORDS: [char; 29] = [
+    '的', '了', '在', '是', '和', '与', '对', '为', '被', '受', '把', '将', '也', '都', '就', '而',
+    '及', '或', '之', '其', '这', '那', '一', '个', '们', '从', '向', '给', '让',
+];
+
+static FOLDED_FUNCTION_WORDS: LazyLock<HashSet<char>> =
+    LazyLock::new(|| ZH_FUNCTION_WORDS.iter().map(|&c| fold_char(c)).collect());
+
+fn is_function_word(c: char) -> bool {
+    FOLDED_FUNCTION_WORDS.contains(&fold_char(c))
+}
+
+fn is_listed_surname(c: char, surnames: &[char]) -> bool {
+    surnames.contains(&c)
+        || TRADITIONAL_SURNAME_ALIASES
+            .iter()
+            .find_map(|&(traditional, simplified)| (traditional == c).then_some(simplified))
+            .is_some_and(|simplified| surnames.contains(&simplified))
+}
+
+fn is_function_word_padded(gram: &str, surnames: &[char]) -> bool {
+    let mut chars = gram.chars();
+    let (Some(first), Some(last)) = (chars.next(), chars.next_back()) else {
+        return false;
+    };
+    is_function_word(last) || (is_function_word(first) && !is_listed_surname(first, surnames))
+}
 
 /// Một ứng viên đã qua trọn bộ lọc — tần suất, dedup lồng (`Zh`), họ (`Zh`), và từ điển.
 /// Đây là hình dạng mà [`super::candidate_store`] ghi lô xuống `glossary_candidate`.
@@ -125,7 +155,7 @@ pub fn scan_candidates_controlled(
     is_cancelled: &mut dyn FnMut() -> bool,
 ) -> ScanOutcome {
     let counted = match lang {
-        MatchLang::Zh => count_zh_candidates(segments, is_cancelled),
+        MatchLang::Zh => count_zh_candidates(segments, surnames, is_cancelled),
         MatchLang::En => count_en_candidates(segments, is_cancelled),
     };
     let Some(counted) = counted else {
@@ -186,7 +216,7 @@ pub fn terms_passing_threshold(
     is_cancelled: &mut dyn FnMut() -> bool,
 ) -> Option<Vec<String>> {
     let counted = match lang {
-        MatchLang::Zh => count_zh_candidates(segments, is_cancelled),
+        MatchLang::Zh => count_zh_candidates(segments, surnames, is_cancelled),
         MatchLang::En => count_en_candidates(segments, is_cancelled),
     }?;
     Some(
@@ -216,12 +246,7 @@ fn effective_threshold(term: &str, lang: MatchLang, threshold: u32, surnames: &[
     let Some(first) = term.chars().next() else {
         return threshold;
     };
-    let listed = surnames.contains(&first)
-        || TRADITIONAL_SURNAME_ALIASES
-            .iter()
-            .find_map(|&(traditional, simplified)| (traditional == first).then_some(simplified))
-            .is_some_and(|simplified| surnames.contains(&simplified));
-    if listed {
+    if is_listed_surname(first, surnames) {
         threshold.saturating_sub(1).max(1)
     } else {
         threshold
@@ -241,6 +266,7 @@ pub fn has_numeric_char(term: &str) -> bool {
 /// are applied by the caller.
 fn count_zh_candidates(
     segments: &[&str],
+    surnames: &[char],
     is_cancelled: &mut dyn FnMut() -> bool,
 ) -> Option<Vec<(String, i64, usize)>> {
     // `freq`/`first_seen` khoá theo CHUỖI — một `HashMap` là đủ vì bước dedup lồng ngay
@@ -265,6 +291,9 @@ fn count_zh_candidates(
                 // hai — kho chỉ cho phép đúng MỘT định nghĩa `is_han`,
                 // `core::dict::is_han`, và hàm này không đụng tới nó).
                 if !gram.chars().all(char::is_alphanumeric) || has_numeric_char(&gram) {
+                    continue;
+                }
+                if gram.is_ascii() || is_function_word_padded(&gram, surnames) {
                     continue;
                 }
                 *freq.entry(gram.clone()).or_insert(0) += 1;

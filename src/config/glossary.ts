@@ -560,6 +560,49 @@ export async function pendingGlossaryCandidates(): Promise<GlossaryPendingCandid
   }
 }
 
+const CMD_RESCAN_CANDIDATES = 'glossary_rescan_import_candidates'
+
+export type GlossaryRescanOutcome = 'completed' | 'dictionary_inconclusive' | 'cancelled'
+
+export type GlossaryRescan = { inserted: number; removed: number; outcome: GlossaryRescanOutcome }
+
+function isGlossaryRescan(value: unknown): value is GlossaryRescan {
+  if (typeof value !== 'object' || value === null) return false
+  const v = value as Record<string, unknown>
+  return (
+    typeof v.inserted === 'number' &&
+    typeof v.removed === 'number' &&
+    (v.outcome === 'completed' || v.outcome === 'dictionary_inconclusive' || v.outcome === 'cancelled')
+  )
+}
+
+/**
+ * Rescans every Chapter of the open Work and replaces the undecided import-scan candidates.
+ * **Never throws.**
+ */
+export async function rescanGlossaryCandidates(): Promise<GlossaryWriteResult<GlossaryRescan>> {
+  try {
+    const wire = await invoke<unknown>(CMD_RESCAN_CANDIDATES)
+    if (!isGlossaryRescan(wire)) {
+      console.error(`[glossary] \`${CMD_RESCAN_CANDIDATES}\` tra ve mot hinh dang khong dung GlossaryRescan`)
+      return { value: null, error: UNKNOWN_IPC_ERROR }
+    }
+    return { value: wire, error: null }
+  } catch (err) {
+    if (isIpcError(err)) return { value: null, error: err }
+
+    if (hasIpcBridge()) {
+      console.error(
+        `[glossary] \`${CMD_RESCAN_CANDIDATES}\` trượt bằng một lỗi không phải IpcError: ${String(err)}`,
+      )
+      return { value: null, error: UNKNOWN_IPC_ERROR }
+    }
+
+    console.info(`[glossary] không gọi được \`${CMD_RESCAN_CANDIDATES}\` — chạy ngoài Tauri? ${String(err)}`)
+    return { value: null, error: null }
+  }
+}
+
 // ═════════════════════════════════════════════════════════════════════════════════
 // Story 3.6 — adapter THỨ SÁU và THỨ BẢY: chốt trạng thái chờ chốt (FR114) + nhận ứng viên
 // ═════════════════════════════════════════════════════════════════════════════════

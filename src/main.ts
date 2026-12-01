@@ -340,6 +340,7 @@ import {
   prevGlossaryQueueCandidate,
   queueOverlayIsOpen,
   rejectGlossaryQueueCandidate,
+  rescanGlossaryQueue,
   translateGlossaryContextReference,
 } from './glossaryQueueState'
 import {
@@ -1053,6 +1054,9 @@ async function boot(): Promise<void> {
         void openGlossaryQueue()
       },
       closeGlossaryQueue,
+      rescanGlossaryQueue: () => {
+        void rescanGlossaryQueue()
+      },
       acceptGlossaryQueueCandidate: () => {
         void acceptGlossaryQueueCandidate()
       },

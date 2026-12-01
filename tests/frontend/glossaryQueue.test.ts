@@ -18,12 +18,14 @@ const pendingMock = vi.fn()
 const lookupMock = vi.fn()
 const approveMock = vi.fn()
 const rejectMock = vi.fn()
+const rescanMock = vi.fn()
 
 vi.mock('../../src/config/glossary', () => ({
   pendingGlossaryCandidates: () => pendingMock(),
   lookupGlossaryTerm: (term: string) => lookupMock(term),
   approveGlossaryCandidate: (...args: unknown[]) => approveMock(...args),
   rejectGlossaryCandidate: (id: number) => rejectMock(id),
+  rescanGlossaryCandidates: () => rescanMock(),
   countGlossaryEntries: async () => null,
 }))
 
@@ -34,6 +36,7 @@ async function freshState() {
   lookupMock.mockReset()
   approveMock.mockReset()
   rejectMock.mockReset()
+  rescanMock.mockReset()
   return import('../../src/glossaryQueueState')
 }
 
@@ -407,6 +410,7 @@ async function freshOverlay(deps: Partial<CommandDeps> = {}) {
   lookupMock.mockReset()
   approveMock.mockReset()
   rejectMock.mockReset()
+  rescanMock.mockReset()
 
   const commands = await import('../../src/commands')
   commands.installCommands(deps as CommandDeps)
@@ -929,5 +933,69 @@ describe('thanh tiến độ và chú giải theo phiên', () => {
     expect(wrapper.find('.gq-bar-accepted').attributes('style')).toContain('25%')
     expect(wrapper.get('.gq-bar').attributes('aria-hidden')).toBe('true')
     wrapper.unmount()
+  })
+})
+
+describe('rescanGlossaryQueue', () => {
+  it('disables the button while running, reloads the list and shows the counts', async () => {
+    const { state, GlossaryQueueOverlay } = await freshOverlay()
+    pendingMock.mockResolvedValueOnce({ candidates: [candidate({ id: 1, source_term: '輪功' })], error: null })
+    await state.openGlossaryQueue()
+    const wrapper = mount(GlossaryQueueOverlay, { attachTo: document.body })
+    await wrapper.vm.$nextTick()
+
+    let finish: (value: unknown) => void = () => {}
+    rescanMock.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    pendingMock.mockResolvedValueOnce({ candidates: [candidate({ id: 2, source_term: '法輪功' })], error: null })
+    const running = state.rescanGlossaryQueue()
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('.gq-rescan').attributes('disabled')).toBeDefined()
+
+    finish({ value: { inserted: 1, removed: 1, outcome: 'completed' }, error: null })
+    await running
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.get('.gq-rescan').attributes('disabled')).toBeUndefined()
+    expect(state.queueRows.value.map((r) => r.candidate.source_term)).toEqual(['法輪功'])
+    expect(wrapper.text()).toContain('thêm 1, xoá 1')
+    wrapper.unmount()
+  })
+
+  it('keeps the list and says why when the rescan wrote nothing', async () => {
+    const { openGlossaryQueue, rescanGlossaryQueue, queueRows, queueRescanResult } = await freshState()
+    pendingMock.mockResolvedValue({ candidates: [candidate({ id: 1 })], error: null })
+    await openGlossaryQueue()
+    rescanMock.mockResolvedValue({ value: { inserted: 0, removed: 0, outcome: 'dictionary_inconclusive' }, error: null })
+
+    await rescanGlossaryQueue()
+
+    expect(pendingMock).toHaveBeenCalledTimes(1)
+    expect(queueRows.value).toHaveLength(1)
+    expect(queueRescanResult.value?.outcome).toBe('dictionary_inconclusive')
+  })
+
+  it('surfaces an IPC error through queueActionError and leaves the list alone', async () => {
+    const { openGlossaryQueue, rescanGlossaryQueue, queueRows, queueActionError, queueRescanning } = await freshState()
+    pendingMock.mockResolvedValue({ candidates: [candidate({ id: 1 })], error: null })
+    await openGlossaryQueue()
+    const error = { code: 'x', message_key: 'err.work.none_open', params: {}, retryable: false }
+    rescanMock.mockResolvedValue({ value: null, error })
+
+    await rescanGlossaryQueue()
+
+    expect(queueActionError.value).toEqual(error)
+    expect(queueRescanning.value).toBe(false)
+    expect(queueRows.value).toHaveLength(1)
+  })
+
+  it('opens the queue first when the overlay is closed, then rescans', async () => {
+    const { rescanGlossaryQueue, queueOverlayIsOpen } = await freshState()
+    pendingMock.mockResolvedValue({ candidates: [candidate({ id: 1 })], error: null })
+    rescanMock.mockResolvedValue({ value: { inserted: 0, removed: 0, outcome: 'completed' }, error: null })
+
+    await rescanGlossaryQueue()
+
+    expect(queueOverlayIsOpen.value).toBe(true)
+    expect(rescanMock).toHaveBeenCalledTimes(1)
   })
 })
