@@ -374,6 +374,20 @@ const FULLWIDTH_OR_SPACE = /[\s　-〿！-～︰-﹏]/
 const selfSpacing = (ch: string | undefined): boolean =>
   ch === undefined || FULLWIDTH_OR_SPACE.test(ch)
 
+/** One code unit in, one code unit out: `.hv-text` keeps the source's length, so DOM offsets stay source offsets. */
+const VIETNAMESE_PUNCTUATION: ReadonlyMap<string, string> = new Map([
+  ['，', ','],
+  ['。', '.'],
+  ['、', ','],
+  ['：', ':'],
+  ['；', ';'],
+  ['！', '!'],
+  ['？', '?'],
+])
+function switchText(text: string): string {
+  return Array.from(text, (ch) => VIETNAMESE_PUNCTUATION.get(ch) ?? ch).join('')
+}
+
 /**
  * 🔴 **KIỂU CHUYỂN ĐỔI — `true` ⇔ segment `i` cần một [`WORD_SEPARATOR`] đứng trước.**
  *
@@ -407,12 +421,11 @@ const switchLeads = computed<boolean[]>(() => {
       return
     }
     if (seg.kind === 'text') {
-      // 🔴 Vế thứ nhất của lượt sửa 2026-08-07 (Ice báo: `"hội8nguyệt5nhật"`). Dấu cách chỉ
-      // chèn khi ký tự CHẠM VÀO ranh giới không tự mang khoảng cách — `，` `。` thì không,
-      // `8` `5` `A` thì có. Xem [`selfSpacing`].
-      leads[index] = prevWasWord && !selfSpacing(seg.text[0])
+      const sourceHead = seg.text.at(0)
+      const attachesLeft = sourceHead !== undefined && VIETNAMESE_PUNCTUATION.has(sourceHead)
+      leads[index] = prevWasWord && !attachesLeft && !selfSpacing(sourceHead)
       prevWasWord = false
-      pendingTextTail = seg.text[seg.text.length - 1]
+      pendingTextTail = switchText(seg.text).at(-1)
       return
     }
     // Hai TỪ liền nhau luôn tách (không có mẩu `text` nào ở giữa vì văn xuôi tiếng Trung
@@ -582,8 +595,8 @@ function overlapsRange(range: Range, node: Node): boolean {
  * chạm **một phần** là rò thêm ký tự người dùng không chọn (vỡ AC12). Dùng chung cho mẩu
  * `text` của **cả hai** kiểu xem và cho base của `<ruby>` — cùng một khuôn, một chỗ sửa.
  */
-function sliceTextNode(range: Range, textNode: Node): string {
-  const full = textNode.textContent ?? ''
+function sliceTextNode(range: Range, textNode: Node, source?: string): string {
+  const full = source ?? textNode.textContent ?? ''
   const from = textNode === range.startContainer ? range.startOffset : 0
   const to = textNode === range.endContainer ? range.endOffset : full.length
   return full.slice(from, to)
@@ -748,13 +761,12 @@ function resolveSwitch(selection: Selection): string | null {
       continue
     }
     if (seg.kind === 'text') {
+      // The node shows `switchText(seg.text)`, same length as the source, so its offsets slice the source.
       const textNode = child.firstChild
       out +=
         textNode !== null && textNode.nodeType === Node.TEXT_NODE
-          ? sliceTextNode(range, textNode)
-          // ⚠️ Cùng lý do lượt đọc `textContent` phía trên.
-          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- xem chú thích ngay trên
-          : (child.textContent ?? '')
+          ? sliceTextNode(range, textNode, seg.text)
+          : seg.text
       continue
     }
     const syllables = child.children
@@ -882,7 +894,7 @@ onBeforeUnmount(() => {
           data-src-atomic="1"
           @mouseenter="onGlossaryEnter(seg)"
           @mouseleave="onGlossaryLeave()"
-        >{{ seg.text }}</span><span
+        >{{ switchText(seg.text) }}</span><span
           v-else
           class="hv-word"
           :class="{
