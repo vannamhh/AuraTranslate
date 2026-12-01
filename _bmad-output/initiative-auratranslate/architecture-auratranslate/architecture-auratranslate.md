@@ -9,7 +9,7 @@ paradigm: 'Hexagonal liều thấp (ports & adapters) trong Rust core, webview m
 scope: 'Toàn bộ AuraTranslate v1 — mười nhóm năng lực C1–C10, 131 FR, 19 NFR'
 status: final
 created: '2026-08-02'
-updated: '2026-11-15'
+updated: '2026-12-01'
 binds: [C1, C2, C3, C4, C5, C6, C7, C8, C9, C10]
 sources:
   - '_bmad-output/initiative-auratranslate/prd-auratranslate/prd-auratranslate.md'
@@ -2104,6 +2104,35 @@ graph TD
   - Ý định đã ký và số đo: `plan-dich-mot-cau-ra-ba-ban.md` (khối frozen, §Design Notes).
   - Mã đọc ở `98a0e83f`: `src-tauri/src/commands/aitranslate.rs` (`run_translate_call`, `single_run_outcome_wire`), `src-tauri/src/commands/segment/targets.rs` (`promote_inner`, `is_unsigned_draft`, `write_non_user_target`), `src-tauri/src/core/ai/batch.rs` (`BLOCK_FORMAT_INSTRUCTION`, `BlockEnd`).
 
+### AD-71 — Thứ tự ưu tiên giữa các nguồn từ điển là tường minh: mỗi tệp gỡ rời mang hạng của nó trong dữ liệu làm mặc định, thứ tự người dùng kéo thả ghi đè, và cùng một thứ tự quyết cả cuộc đua âm Hán Việt lẫn thứ tự hiển thị
+
+- **Binds:** C3, C10. Các chỗ trong mã:
+  - `tools/dict-build/src/build.rs`: `DETACHABLE_LAYERS` mang thêm hạng `priority` cho mỗi lớp; lượt dựng ghi `dict_meta('priority')` vào tệp của lớp đó. Hạng chỉ sống ở bảng này.
+  - `src-tauri/src/core/dict/layer.rs`: `order_key` đọc hạng từ `dict_meta` thay vì chỉ dựa vào mã.
+  - `src-tauri/src/core/dict/mod.rs`: `priority_order` và tầng gom âm Hán Việt nhận thứ tự người dùng (`order` từ `commands/dict.rs::source_order`), cùng nguồn mà `order_by_user` đang dùng cho nhóm bản ghi.
+  - Không đổi: đường ghi `dict_sources_order` và menu Nguồn của webview (Ice chốt 2026-12-01: không thêm dòng giải thích).
+- **Prevents:**
+  1. **Mã chữ cái quyết âm Hán Việt.** Thêm lớp `dao-duy-anh` làm âm riêng của sách (dá 駕, phiền 繁) đè âm Thiều Chửu cho mọi chữ đơn, chỉ vì `d` đứng trước `t`. Thứ tự sai im lặng vào đúng ngày một lớp được thêm hay đổi tên.
+  2. **Hai thứ tự khác nhau cho cùng một câu hỏi "nguồn nào trước".** Hôm nay menu Nguồn xếp nhóm bản ghi theo thứ tự người dùng, còn tab Hán Việt chọn âm theo chữ cái: người dùng kéo Trần Văn Chánh lên đầu mà âm vẫn của Thiều Chửu.
+  3. **Viết cứng tên lớp vào runtime để sửa thứ tự.** `dict_boundary.rs` cấm; thứ tự phải đến từ dữ liệu hoặc từ người dùng.
+- **Rule:**
+  1. **Hạng mặc định nằm trong dữ liệu.** Mỗi tệp gỡ rời mang `dict_meta('priority')`, một số nguyên, nhỏ hơn là ưu tiên hơn. `dict-build` ghi nó từ `DETACHABLE_LAYERS`; không chỗ nào khác giữ giá trị này. Mặc định (Ice chốt 2026-12-01): `thieu-chuu` 10 · `dao-duy-anh` 20 · `tran-van-chanh` 30 · `vietphrase` 40. Hạng cách nhau 10 để chèn lớp sau mà không đánh số lại.
+  2. **Thứ tự mặc định giữa các tệp** = (hạng tăng dần, rồi mã lớp, rồi đường dẫn). Tệp không có khoá `priority` (tệp dựng trước AD này) đứng sau mọi tệp có khoá, giữa chúng theo mã — tra cứu không gãy khi người dùng còn một tệp cũ.
+  3. **Lớp nền đứng cuối theo mặc định** trong cuộc đua âm Hán Việt, như luật cũ của `priority_order`: nó là chỗ FR36 rơi về khi mọi lớp gỡ rời bị xoá, không phải nguồn được chọn trước.
+  4. **Thứ tự người dùng ghi đè, theo mã nguồn.** Mã nào có trong `dict_sources_order` xếp theo vị trí của nó trong danh sách đó, trước mọi mã không có; phần còn lại giữ thứ tự mặc định của mục 2–3. Áp cho mọi nguồn, kể cả nguồn của lớp nền: menu Nguồn xếp thế nào, âm Hán Việt thắng theo đúng thế ấy.
+  5. **Một thứ tự cho mọi chỗ cần "nguồn nào trước"**: cuộc đua âm Hán Việt (hàng đầu tiên thắng, như cũ), thứ tự nhóm bản ghi trong Panel Lookup và tra nhanh, bảng ghi công. Không chỗ nào được tự sắp lại theo luật riêng.
+  6. **Không đổi:** nguồn đang tắt vẫn bị bỏ trước cuộc đua, nên ký tự rơi về nguồn kế (Story 1.19). Gỡ một lớp vẫn là xoá một tệp (AD-10); một khoảng trống trong dãy hạng là bình thường. Không bước hợp nhất nào giữa nguồn (AD-19). `dict_meta` thêm một khoá, lược đồ bảng không đổi.
+- **Hệ quả:** cả bốn tệp gỡ rời phải dựng lại để mang khoá `priority`, nên sha256 của chúng đổi trong bản `dict-v5`. Bản này vốn đã phải phát hành để thêm lớp `dao-duy-anh`. `dict-core.db` không cần khoá này.
+- **Phương án bị loại:**
+  - **Chỉ theo thứ tự người dùng (không hạng trong dữ liệu):** khi người dùng chưa sắp, mặc định vẫn là chữ cái — Prevents 1 xảy ra ngay với mọi bản cài mới.
+  - **Chỉ hạng trong dữ liệu:** muốn đổi thứ tự phải dựng lại tệp, và Prevents 2 còn nguyên vì thứ tự kéo thả không chạm tới âm.
+  - **Chỉ ghi âm Hán Việt cho từ ghép của `dao-duy-anh`:** chữa triệu chứng cho một lớp, để luật chữ cái lại cho lớp sau; Ice loại ngày 2026-12-01.
+
+  → bằng chứng:
+  - Dữ kiện mã và ràng buộc: `ad-brief-thu-tu-uu-tien-lop-tu-dien/facts.md`.
+  - Ý định đã ký: `plan-lop-go-roi-dao-duy-anh.md` (khối frozen, Decisions 2026-12-01).
+  - Mã đọc ở `11aeaa480fd4ab9057888436b5b046df629795a0`: `src-tauri/src/core/dict/layer.rs` (`order_key`), `src-tauri/src/core/dict/mod.rs` (`priority_order`, tầng gom âm Hán Việt), `src-tauri/src/commands/dict.rs` (`source_order`, `order_by_user`), `src-tauri/src/core/scope/store.rs` (`KEY_DICT_ORDER`).
+
 ## Consistency Conventions
 
 | Concern | Convention |
@@ -2417,14 +2446,14 @@ AuraTranslate/
 |---|---|---|
 | **C1** Library | `core/library/`, `core/segment/`, `core/webimport/`, `src/modes/Library`, `ReadingMode` | AD-7, AD-8, AD-9, AD-24, AD-27, AD-28, AD-32, AD-33, AD-34, AD-37, AD-39, AD-40, AD-41, AD-42, AD-43, AD-58, AD-61 |
 | **C2** Workspace | `core/segment/`, `src/panels/`, `src/layout/` | AD-1, AD-3, AD-4, AD-5, AD-24, AD-31, AD-32, AD-34, AD-35, AD-37, AD-39, AD-42, AD-55, AD-58 |
-| **C3** Dictionary & Lookup | `core/dict/`, `ports/DictionarySource`, `resources/dict/` | AD-2, AD-10, AD-19, AD-25, AD-26, AD-27, AD-44, AD-69 |
+| **C3** Dictionary & Lookup | `core/dict/`, `ports/DictionarySource`, `resources/dict/` | AD-2, AD-10, AD-19, AD-25, AD-26, AD-27, AD-44, AD-69, AD-71 |
 | **C4** Glossary | `core/glossary/`, `core/scope/`, `core/matching/`, `core/dict/`, `core/convention/` | AD-17, AD-18, AD-20, AD-36, AD-44, AD-48, AD-49, AD-54, AD-57, AD-63, AD-66, AD-67 |
 | **C5** Translation Memory | `core/tm/`, `core/matching/`, `core/scope/` | AD-6, AD-17, AD-18, AD-31, AD-51, AD-57, AD-63 |
 | **C6** AI & Smart RAG Injector | `core/ai/`, `ports/TranslationProvider` | AD-2, AD-13, AD-14, AD-15, AD-22, AD-29, AD-36, AD-57, AD-63, AD-64, AD-65, AD-66, AD-68 |
 | **C7** AI Proofreader | `core/ai/`, `core/segment/` | AD-3, AD-13, AD-14, AD-22, AD-47, AD-49, AD-50, AD-53, AD-56, AD-68 |
 | **C8** Cầu nối Reviewer | `core/export/`, `src/modes/ReviewMode` | AD-6, AD-16, AD-20, AD-24, AD-31, AD-34, AD-37, AD-38, AD-42, AD-43, AD-48, AD-51, AD-52, AD-63 |
 | **C9** Dự án & dữ liệu | `core/store/`, `ports/ProjectStore`, `core/scope/` | AD-7, AD-8, AD-9, AD-11, AD-12, AD-23, AD-28, AD-30, AD-31, AD-32, AD-33, AD-35, AD-37, AD-39, AD-41, AD-43, AD-54, AD-55, AD-56, AD-57, AD-68 |
-| **C10** Phát hành & tin cậy | `tools/dict-build/`, `dict-manifest.toml`, GitHub Actions | AD-10, AD-15, AD-25, AD-41, AD-69 |
+| **C10** Phát hành & tin cậy | `tools/dict-build/`, `dict-manifest.toml`, GitHub Actions | AD-10, AD-15, AD-25, AD-41, AD-69, AD-71 |
 
 ## Deferred
 
