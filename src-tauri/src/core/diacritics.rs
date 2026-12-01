@@ -99,58 +99,25 @@ pub fn classify_query(query: &str) -> SearchMode {
     }
 }
 
-const TONED_VOWELS: [[char; 6]; 10] = [
-    ['a', 'á', 'à', 'ả', 'ã', 'ạ'],
-    ['e', 'é', 'è', 'ẻ', 'ẽ', 'ẹ'],
-    ['o', 'ó', 'ò', 'ỏ', 'õ', 'ọ'],
-    ['u', 'ú', 'ù', 'ủ', 'ũ', 'ụ'],
-    ['y', 'ý', 'ỳ', 'ỷ', 'ỹ', 'ỵ'],
-    ['A', 'Á', 'À', 'Ả', 'Ã', 'Ạ'],
-    ['E', 'É', 'È', 'Ẻ', 'Ẽ', 'Ẹ'],
-    ['O', 'Ó', 'Ò', 'Ỏ', 'Õ', 'Ọ'],
-    ['U', 'Ú', 'Ù', 'Ủ', 'Ũ', 'Ụ'],
-    ['Y', 'Ý', 'Ỳ', 'Ỷ', 'Ỹ', 'Ỵ'],
-];
+const TONE_MARKS: [char; 5] = ['\u{0301}', '\u{0300}', '\u{0309}', '\u{0303}', '\u{0323}'];
 
-fn split_tone(c: char) -> Option<(char, usize)> {
-    TONED_VOWELS
-        .iter()
-        .find_map(|row| row.iter().position(|&v| v == c).map(|tone| (row[0], tone)))
-}
-
-fn with_tone(base: char, tone: usize) -> Option<char> {
-    TONED_VOWELS
-        .iter()
-        .find(|row| row[0] == base)
-        .and_then(|row| row.get(tone).copied())
-}
-
-/// Moves the tone of an open `oa`/`oe`/`uy` rhyme onto its first vowel (`khoá` → `khóa`,
-/// `thuỵ` → `thụy`). `qu-` keeps its tone (`quý`), and a closed rhyme is untouched (`hoạch`).
+/// Moves the tone of an open `oa`/`oe`/`uy` rhyme onto its first vowel (`khoa` + acute on `a`
+/// becomes acute on `o`). `qu-` keeps its tone, and a closed rhyme is untouched.
 pub fn old_style_tone(syllable: &str) -> String {
     use unicode_normalization::UnicodeNormalization;
 
-    let mut chars: Vec<char> = syllable.nfc().collect();
-    let n = chars.len();
-    if n < 2 {
-        return chars.into_iter().collect();
+    let mut parts: Vec<char> = syllable.nfd().collect();
+    let n = parts.len();
+    if n >= 3 && TONE_MARKS.contains(&parts[n - 1]) {
+        let first = parts[n - 3].to_ascii_lowercase();
+        let second = parts[n - 2].to_ascii_lowercase();
+        let after_q = n >= 4 && parts[n - 4].eq_ignore_ascii_case(&'q');
+        let open_rhyme = (first == 'o' && (second == 'a' || second == 'e'))
+            || (first == 'u' && second == 'y' && !after_q);
+        if open_rhyme {
+            let tone = parts.remove(n - 1);
+            parts.insert(n - 2, tone);
+        }
     }
-    let (Some((last_base, tone)), Some((prev_base, 0))) =
-        (split_tone(chars[n - 1]), split_tone(chars[n - 2]))
-    else {
-        return chars.into_iter().collect();
-    };
-    if tone == 0 {
-        return chars.into_iter().collect();
-    }
-    let last = last_base.to_ascii_lowercase();
-    let prev = prev_base.to_ascii_lowercase();
-    let after_q = n >= 3 && chars[n - 3].eq_ignore_ascii_case(&'q');
-    let open_rhyme =
-        (prev == 'o' && (last == 'a' || last == 'e')) || (prev == 'u' && last == 'y' && !after_q);
-    if let (true, Some(moved)) = (open_rhyme, with_tone(prev_base, tone)) {
-        chars[n - 2] = moved;
-        chars[n - 1] = last_base;
-    }
-    chars.into_iter().collect()
+    parts.into_iter().nfc().collect()
 }
