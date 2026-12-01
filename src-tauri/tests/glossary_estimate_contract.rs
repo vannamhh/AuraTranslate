@@ -14,10 +14,36 @@ fn chapter(sentence_for: impl Fn(usize) -> String, count: usize) -> Vec<String> 
     (0..count).map(sentence_for).collect()
 }
 
+fn han(plane: u32, i: usize) -> char {
+    char::from_u32(0x4E00 + plane * 0x400 + i as u32).expect("valid code point")
+}
+
 fn fixture() -> Vec<Vec<String>> {
     vec![
-        chapter(|i| format!("萧炎在第{i}章遇到了药老。"), 8),
-        chapter(|i| format!("萧炎和林动在第{i}城相见。"), 8),
+        chapter(
+            |i| {
+                format!(
+                    "{}萧炎{}遇到了{}药老{}。",
+                    han(0, i),
+                    han(1, i),
+                    han(2, i),
+                    han(3, i)
+                )
+            },
+            8,
+        ),
+        chapter(
+            |i| {
+                format!(
+                    "{}萧炎{}和{}林动{}。",
+                    han(0, i),
+                    han(1, i),
+                    han(2, i),
+                    han(3, i)
+                )
+            },
+            8,
+        ),
         chapter(|_| "普通的一天过去了。".to_owned(), 8),
     ]
 }
@@ -86,6 +112,27 @@ fn the_exact_estimate_equals_the_union_of_the_real_per_chapter_scans_minus_the_g
         &mut never,
     );
 
+    let mut missing_everything = |_: &str| DictionaryProbe::Missing;
+    let mut never_cancelled = || false;
+    let first_chapter: Vec<&str> = chapters[0].iter().map(String::as_str).collect();
+    let second_chapter: Vec<&str> = chapters[1].iter().map(String::as_str).collect();
+    for (segments, term) in [(first_chapter, "药老"), (second_chapter, "林动")] {
+        let ScanOutcome::Completed(found) = scan_candidates_controlled(
+            &segments,
+            MatchLang::Zh,
+            5,
+            COMMON_SURNAMES,
+            &mut missing_everything,
+            &mut never_cancelled,
+        ) else {
+            panic!("the real scan must complete on the fixture");
+        };
+        assert!(
+            found.iter().any(|c| c.source_term == term),
+            "`{term}` must pass the threshold so the exclusion/Known path is reached: {found:?}"
+        );
+    }
+
     let expected = real_scan_union(&chapters, 5, &known, &excluded);
     assert!(expected > 0, "the fixture must queue something");
     assert_eq!(estimate, EstimateOutcome::Estimated(expected));
@@ -151,7 +198,13 @@ fn a_cancelled_estimate_reports_cancelled() {
 
 #[test]
 fn a_glossary_term_in_the_other_han_form_is_excluded_but_a_verbatim_pending_one_is_too() {
-    let chapters = vec![chapter(|i| format!("林動在第{i}城相見。"), 8)];
+    let chapters = vec![chapter(
+        |i| {
+            let around = |plane: u32| char::from_u32(0x4E00 + plane * 0x400 + i as u32).unwrap();
+            format!("{}林動{}。", around(0), around(1))
+        },
+        8,
+    )];
     let estimate_with = |excluded: EstimateExclusions| {
         let mut probe = |_: &str| DictionaryProbe::Missing;
         let mut never = || false;

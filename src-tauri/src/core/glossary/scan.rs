@@ -32,12 +32,8 @@ use crate::core::matching::{MatchLang, ngrams, tokenize};
 
 use super::surnames::TRADITIONAL_SURNAME_ALIASES;
 
-/// Độ dài n-gram (KÝ TỰ, nhánh `Zh`) mà lượt quét sinh ra — 2 tới 4. Khớp đúng số đã đo và
-/// ghi ở §Design Notes của story: *"Một Chương 48.640 ký tự sinh khoảng 146.000 n-gram độ
-/// dài 2–4"*. Không sinh n-gram 1 ký tự (một ký tự đơn không phải một "thuật ngữ") và không
-/// vượt 4 (chi phí tăng tuyến tính theo số độ dài mà không thêm được mấy ứng viên thật —
-/// phần lớn tên riêng/thuật ngữ tiếng Trung rơi vào 2–4 ký tự).
-const ZH_NGRAM_LENGTHS: [usize; 3] = [2, 3, 4];
+/// Character lengths of the `Zh` n-grams the scan generates.
+const ZH_NGRAM_LENGTHS: [usize; 5] = [2, 3, 4, 5, 6];
 
 /// Một ứng viên đã qua trọn bộ lọc — tần suất, dedup lồng (`Zh`), họ (`Zh`), và từ điển.
 /// Đây là hình dạng mà [`super::candidate_store`] ghi lô xuống `glossary_candidate`.
@@ -241,10 +237,8 @@ pub fn has_numeric_char(term: &str) -> bool {
 /// tự độ dài [`ZH_NGRAM_LENGTHS`], sinh RIÊNG cho từng segment (không nối `\n` — segment đã
 /// LÀ ranh giới câu, một n-gram không bao giờ được phép bắc cầu qua nó) rồi cộng dồn.
 ///
-/// Ba bước, đúng thứ tự: (1) đếm mọi n-gram, mọi độ dài; (2) loại "chuỗi cha là rác đuôi"
-/// (§Design Notes "N-gram lồng" — chuỗi dài hơn có CÙNG tần suất với một chuỗi con của nó
-/// là phần đuôi/đầu ăn theo, không phải một thuật ngữ thật); (3) trả phần còn lại, CHƯA lọc
-/// ngưỡng/từ điển — hai bước đó là việc của [`scan_candidates_controlled`].
+/// Counts n-grams per segment, then drops nested pieces; threshold and dictionary filters
+/// are applied by the caller.
 fn count_zh_candidates(
     segments: &[&str],
     is_cancelled: &mut dyn FnMut() -> bool,
@@ -292,51 +286,21 @@ fn count_zh_candidates(
     )
 }
 
-/// Tập chuỗi "rác đuôi" — chuỗi DÀI HƠN mà tần suất **bằng ĐÚNG** tần suất của một chuỗi
-/// con liền kề (bớt ký tự đầu HOẶC ký tự cuối). Quy tắc (§Design Notes): tần suất **bằng
-/// nhau** nghĩa là mọi lần chuỗi ngắn xuất hiện đều kéo theo đúng một ký tự láng giềng cố
-/// định — chuỗi dài là một cửa sổ trượt ăn theo, không phải một thuật ngữ độc lập. Tần suất
-/// **khác nhau** nghĩa là cả hai cùng đứng độc lập ở đâu đó — giữ cả hai.
-///
-/// Chạy từ độ dài DÀI nhất xuống, so với chuỗi con độ dài `n - 1` (nằm trong
-/// [`ZH_NGRAM_LENGTHS`] với mọi `n > 2`, nên độ dài 2 không có gì để so — nó luôn đứng
-/// một mình ở lớp dedup này, đúng I/O Matrix *"chuỗi 2–3 ký tự là chuỗi thật khi tần suất
-/// bằng nhau"*).
+/// A shorter string whose frequency equals that of an adjacent longer string is only a piece
+/// of it (it never occurs on its own) and is dropped; the longest phrase stays.
 fn zh_nested_padding(freq: &HashMap<String, i64>) -> std::collections::HashSet<String> {
     let mut dropped: std::collections::HashSet<String> = std::collections::HashSet::new();
 
-    let mut lengths: Vec<usize> = ZH_NGRAM_LENGTHS.to_vec();
-    lengths.sort_unstable_by(|a, b| b.cmp(a)); // dài nhất trước
-
-    for &n in &lengths {
-        if n <= 2 {
-            continue; // khong con chuoi con nao ngan hon trong tap da sinh (min = 2)
+    for (parent, &parent_freq) in freq {
+        let chars: Vec<char> = parent.chars().collect();
+        if chars.len() <= 2 {
+            continue;
         }
-        // Chép danh sách trước khi so — `freq` không đổi trong vòng lặp này, chỉ `dropped`
-        // đổi, nên một `Vec` chụp một lần là đủ và tất định (sắp để lặp cùng thứ tự mọi lần).
-        // 🔵 2026-08-26 (cụm F) — duyệt `freq.iter()` thay vì `freq.keys()` rồi `freq.get()`:
-        // bản trước tách `term` khỏi `freq` qua `keys()` rồi tra lại bằng
-        // `.get(term).expect(...)`, một bước vòng mà tự nó không bao giờ thất bại
-        // (borrow-checker đã cưỡng chế `freq: &HashMap` là bất biến trọn hàm) nhưng bước đó
-        // mở một đường `.expect()` mà một lượt refactor sau đưa `freq` thành `&mut` sẽ biến
-        // thành cái chết của tiến trình (`panic = "abort"`). Đọc thẳng từ `iter()` giữ cả
-        // giá trị lẫn khoá cùng một lượt, không còn bước tra lại nào để giả định.
-        let mut terms: Vec<(&String, i64)> = freq
-            .iter()
-            .filter(|(t, _)| t.chars().count() == n)
-            .map(|(t, &f)| (t, f))
-            .collect();
-        terms.sort_by(|a, b| a.0.cmp(b.0));
-
-        for (term, term_freq) in terms {
-            let chars: Vec<char> = term.chars().collect();
-            let drop_last: String = chars[..chars.len() - 1].iter().collect();
-            let drop_first: String = chars[1..].iter().collect();
-
-            let matches_child = |child: &str| freq.get(child).is_some_and(|&f| f == term_freq);
-
-            if matches_child(&drop_last) || matches_child(&drop_first) {
-                dropped.insert(term.clone());
+        let drop_last: String = chars[..chars.len() - 1].iter().collect();
+        let drop_first: String = chars[1..].iter().collect();
+        for child in [drop_last, drop_first] {
+            if freq.get(&child).is_some_and(|&f| f == parent_freq) {
+                dropped.insert(child);
             }
         }
     }

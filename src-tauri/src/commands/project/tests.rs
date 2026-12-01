@@ -343,7 +343,13 @@ fn guarded_open_store_returns_none_and_blocks_every_write_when_the_work_id_has_c
 #[test]
 fn guarded_open_store_returns_the_store_and_a_normal_scan_runs_to_completion_and_writes() {
     let dir = guard_test_dir("normal-run");
-    let text: String = (0..6).map(|i| format!("萧炎在第{i}章登场")).collect();
+    let text: String = (0..6u32)
+        .map(|i| {
+            let around =
+                |plane: u32| char::from_u32(0x4E00 + plane * 0x400 + i).expect("code point");
+            format!("{}萧炎{}。", around(0), around(1))
+        })
+        .collect();
     let opened = create_work_from_text(&dir, "Ca Thuong", "zh", "", text)
         .unwrap_or_else(|e| panic!("tao Tac pham that bai: {e:?}"));
     let work_id = opened.meta.work_id.clone();

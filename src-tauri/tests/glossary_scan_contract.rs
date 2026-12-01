@@ -69,7 +69,9 @@ fn scan_candidates(
 fn a_chinese_name_repeated_forty_times_produces_one_row_with_the_right_count_and_context() {
     // 40 câu riêng biệt, mỗi câu chứa `萧炎` đúng một lần -- segment đã tách câu (Story 2.1),
     // không nối `\n`.
-    let segments: Vec<String> = (0..40).map(|i| format!("萧炎在第{i}章出现。")).collect();
+    let segments: Vec<String> = (0..40)
+        .map(|i| format!("{}萧炎{}。", han(0, i), han(1, i)))
+        .collect();
     let refs: Vec<&str> = segments.iter().map(String::as_str).collect();
 
     let mut is_known = nothing_known;
@@ -80,205 +82,156 @@ fn a_chinese_name_repeated_forty_times_produces_one_row_with_the_right_count_and
         .find(|c| c.source_term == "萧炎")
         .unwrap_or_else(|| panic!("khong thay `萧炎` trong: {out:?}"));
     assert_eq!(hit.occurrence_count, 40);
-    assert_eq!(hit.context_example, "萧炎在第0章出现。");
-}
-
-// ═════════════════════════════════════════════════════════════════════════════════
-// Hàng 2 — Zh, n-gram lồng
-// ═════════════════════════════════════════════════════════════════════════════════
-
-/// `萧炎` 40 lần, MỖI lần đi kèm CÙNG một hậu tố cố định (`萧炎的`) -- tần suất hai chuỗi
-/// BẰNG NHAU ⇒ chuỗi dài là rác đuôi, GIỮ chuỗi ngắn, chuỗi dài KHÔNG xuất hiện trong kết
-/// quả.
-#[test]
-fn a_nested_ngram_with_equal_frequency_to_its_substring_is_dropped_as_padding() {
-    let segments: Vec<String> = (0..40)
-        .map(|i| format!("萧炎的实力在第{i}章提升。"))
-        .collect();
-    let refs: Vec<&str> = segments.iter().map(String::as_str).collect();
-
-    let mut is_known = nothing_known;
-    let out = scan_candidates(&refs, MatchLang::Zh, 5, COMMON_SURNAMES, &mut is_known);
-
-    assert!(
-        out.iter().any(|c| c.source_term == "萧炎"),
-        "chuoi ngan `萧炎` phai co mat: {out:?}"
-    );
-    assert!(
-        !out.iter().any(|c| c.source_term == "萧炎的"),
-        "chuoi dai `萧炎的` phai bi loai -- tan suat bang chuoi con, la rac duoi: {out:?}"
-    );
-}
-
-/// Cùng chuỗi con, nhưng chuỗi dài xuất hiện Ở MỘT SỐ LƯỢT KHÁC — tần suất KHÁC nhau ⇒ CẢ
-/// HAI là chuỗi thật, cả hai giữ lại.
-///
-/// ⚠️ **Cả HAI chuỗi con của `萧炎的` (`萧炎` VÀ `炎的`) phải LỆCH tần suất với nó**, không
-/// chỉ một — `matches_child(drop_last) || matches_child(drop_first)` là một phép HOẶC:
-/// khớp một bên là đủ để bị loại. Vì vậy phải thêm occurrence RIÊNG cho `炎的` (không đi
-/// kèm `萧`) để nó không tình cờ bằng đúng tần suất của `萧炎的`.
-#[test]
-fn a_nested_ngram_with_a_different_frequency_from_its_substring_is_kept_alongside_it() {
-    let mut segments: Vec<String> = (0..40).map(|i| format!("萧炎在第{i}章出现。")).collect();
-    // Thêm MƯỜI câu mang `萧炎的` -- `萧炎` tổng cộng 50 lần (40 đứng một mình + 10 kèm hậu
-    // tố `的`), `萧炎的` 10 lần, và `炎的` (drop_first của `萧炎的`) CŨNG 10 lần nếu dừng ở
-    // đây -- đúng cái bẫy phải né, xử lý ở khối dưới.
-    for i in 0..10 {
-        segments.push(format!("萧炎的实力在第{i}章提升。"));
-    }
-    // NĂM câu nữa mang `炎的` KHÔNG đi kèm `萧` -- đẩy tần suất `炎的` lên 15, lệch khỏi 10
-    // của `萧炎的`, để phép so KHÔNG tình cờ khớp qua nhánh `drop_first`.
-    for i in 0..5 {
-        segments.push(format!("此人脾气炎的很怪第{i}回。"));
-    }
-    let refs: Vec<&str> = segments.iter().map(String::as_str).collect();
-
-    let mut is_known = nothing_known;
-    let out = scan_candidates(&refs, MatchLang::Zh, 5, COMMON_SURNAMES, &mut is_known);
-
-    let short = out
-        .iter()
-        .find(|c| c.source_term == "萧炎")
-        .unwrap_or_else(|| panic!("khong thay `萧炎`: {out:?}"));
-    assert_eq!(short.occurrence_count, 50);
-
-    let long = out
-        .iter()
-        .find(|c| c.source_term == "萧炎的")
-        .unwrap_or_else(|| {
-            panic!(
-                "khong thay `萧炎的` -- tan suat khac ca hai chuoi con, phai giu ca hai: {out:?}"
-            )
-        });
-    assert_eq!(long.occurrence_count, 10);
-}
-
-/// Rác **neo-ĐẦU**: chuỗi dài khớp chuỗi con qua nhánh `drop_first` và **CHỈ** nhánh đó.
-///
-/// ─────────────────────────────────────────────────────────────────────────────
-/// 🔴 VÌ SAO CA NÀY TỒN TẠI — hai ca ngay trên KHÔNG canh được nửa `drop_first`
-/// ─────────────────────────────────────────────────────────────────────────────
-/// `zh_nested_padding` loại một chuỗi khi `matches_child(&drop_last) ||
-/// matches_child(&drop_first)`. Không ca nào trước đây **cô lập** được vế PHẢI:
-/// - Ca thứ nhất (`..._equal_frequency_...`) khớp **CẢ HAI** vế — trong `萧炎的实力在第{i}章
-///   提升。` thì `萧炎` và `炎的` đều đúng 40 như `萧炎的`. Một phép HOẶC mà cả hai vế cùng
-///   đúng thì cắt vế nào nó cũng xanh, nên nó không nói được gì về vế phải.
-/// - Ca thứ hai (`..._different_frequency_...`) **cố ý thêm câu riêng cho `炎的`** để phép so
-///   KHÔNG tình cờ chạm vế phải (đọc chú thích ⚠️ của nó).
-///
-/// ⇒ Vế `drop_first` chưa từng có ai canh. *(🔵 2026-08-26 — bản đầu của chú thích này viết
-/// hai ca kia *"đều đi qua vế TRÁI"*; vế trái thì đúng, nhưng ca thứ nhất khớp cả hai, và
-/// nói *"đi qua vế trái"* làm người đọc tưởng vế phải đã bị loại trừ ở đó. Sửa tại chỗ.)*
-///
-/// ⚠️ **Đo 2026-08-26 trên `3be0f5f`** (vòng rà Epic 3, cụm E): cắt bỏ hẳn
-/// `|| matches_child(&drop_first)` khỏi `scan.rs` rồi chạy — `glossary_scan_contract` 25/25 ·
-/// `glossary_commands_contract` 29/29 · `glossary_boundary` 11/11 · `glossary_contract` 72/72,
-/// **XANH TRỌN**. Hệ quả thật: ứng viên rác neo-đầu (`在萧炎`, `的实力`, `了一个`) đi thẳng vào
-/// bảng chờ mà UI Story 3.2/3.8 cho phép duyệt vào Glossary bằng MỘT phím.
-///
-/// **Cách fixture cô lập đúng một nhánh:** `在萧炎` xuất hiện 40 lần, và
-/// - `drop_first` = `萧炎` cũng đúng **40** *(chuỗi này không đứng ở đâu khác)* ⇒ vế phải KHỚP;
-/// - `drop_last` = `在萧` là **47** *(bảy câu `在萧家` không kèm `炎`)* ⇒ vế trái KHÔNG khớp.
-///
-/// 🔴 **Hai con số ấy được KHẲNG ĐỊNH trong ca, không chỉ viết ở chú thích** (vòng rà bước 4,
-/// lăng kính blind-hunter, 2026-08-26). Nếu một lượt sửa fixture về sau vô tình làm `在萧` cũng
-/// bằng 40 thì vế TRÁI khớp, `在萧炎` vẫn bị loại, và ca này **xanh vì một lý do khác hẳn** —
-/// một phép kiểm xanh trên một mệnh đề nó không còn kiểm nữa.
-///
-/// ⚠️ `萧` nằm trong `COMMON_SURNAMES`, nên `effective_threshold` hạ ngưỡng của `萧炎` xuống 4.
-/// Ở fixture này điều đó **trơ**: mọi tần suất (40 · 47 · 49) đều vượt xa cả 4 lẫn 5. Ghi ra
-/// vì luật hạ ngưỡng theo họ là một đường mã KHÁC hẳn đường dedup đang canh, và một người đọc
-/// sau nên biết hai đường ấy tình cờ chạm nhau ở đây chứ không phụ thuộc nhau.
-///
-/// Gỡ vế phải ra ⇒ `在萧炎` sống sót ⇒ ca này ĐỎ ở đúng `assert!` cuối.
-#[test]
-fn a_head_anchored_ngram_matching_only_its_drop_first_child_is_dropped_as_padding() {
-    // 40 câu mang `在萧炎` -- `萧炎` KHÔNG bao giờ đứng ngoài cụm này, nên hai tần suất bằng nhau.
-    let mut segments: Vec<String> = (0..40)
-        .map(|i| format!("他在萧炎身旁站了第{i}天。"))
-        .collect();
-    // BẢY câu mang `在萧` KHÔNG kèm `炎` -- đẩy `在萧` lên 47, lệch khỏi 40 của `在萧炎`, để
-    // phép so KHÔNG tình cờ khớp qua nhánh `drop_last`. Không có bảy câu này thì ca vẫn xanh
-    // sau khi gỡ vế phải, tức nó không canh gì cả.
-    for i in 0..7 {
-        segments.push(format!("他在萧家住了第{i}天。"));
-    }
-    let refs: Vec<&str> = segments.iter().map(String::as_str).collect();
-
-    let mut is_known = nothing_known;
-    let out = scan_candidates(&refs, MatchLang::Zh, 5, COMMON_SURNAMES, &mut is_known);
-
-    let short = out
-        .iter()
-        .find(|c| c.source_term == "萧炎")
-        .unwrap_or_else(|| panic!("khong thay `萧炎` -- chuoi con phai o lai: {out:?}"));
-    assert_eq!(short.occurrence_count, 40);
-
-    // 🔴 Ghim SỐ HỌC của fixture trước khi khẳng định kết luận. `在萧` phải LỆCH 40, nếu không
-    // thi ve TRAI cung khop va ca nay xanh vi mot ly do khac han (xem doc-comment).
-    let drop_last_sibling = out
-        .iter()
-        .find(|c| c.source_term == "在萧")
-        .unwrap_or_else(|| {
-            panic!("khong thay `在萧` -- fixture khong dung nhu chu thich: {out:?}")
-        });
     assert_eq!(
-        drop_last_sibling.occurrence_count, 47,
-        "`在萧` phai LECH khoi 40 de ve `drop_last` KHONG khop -- day la dieu kien duy nhat \
-         lam ca nay co-lap duoc nhanh `drop_first`"
-    );
-
-    assert!(
-        !out.iter().any(|c| c.source_term == "在萧炎"),
-        "chuoi dai `在萧炎` phai bi loai qua nhanh `drop_first` -- tan suat bang chuoi con \
-         `萧炎` (40), con `在萧` (47) thi lech. Con no trong ket qua nghia la ve \
-         `|| matches_child(&drop_first)` khong chay: {out:?}"
+        hit.context_example,
+        format!("{}萧炎{}。", han(0, 0), han(1, 0))
     );
 }
 
-/// Đối chứng CHIỀU NGƯỢC của ca ngay trên: cùng hình dạng neo-đầu, nhưng **cả hai** chuỗi
-/// con lệch tần suất ⇒ `在萧炎` là một chuỗi thật và phải được GIỮ.
-///
-/// 🔴 Không thừa, và không trùng ca `..._different_frequency_...` ở trên: ca đó dựng chiều
-/// **đuôi**. Không có ca này thì `assert!` phủ định của ca trên xanh cả trong một thế giới
-/// nơi `在萧炎` không bao giờ ra được khỏi lượt quét vì một lý do khác hẳn (bộ lọc
-/// `is_alphanumeric`, ngưỡng, hay `ZH_NGRAM_LENGTHS`) — tức một phép kiểm khẳng định một
-/// điều nó chưa từng quan sát.
-#[test]
-fn a_head_anchored_ngram_matching_neither_child_is_kept() {
-    let mut segments: Vec<String> = (0..40)
-        .map(|i| format!("他在萧炎身旁站了第{i}天。"))
-        .collect();
-    // `在萧` lên 47 -- lệch khỏi 40 của `在萧炎` (vế `drop_last` không khớp).
-    for i in 0..7 {
-        segments.push(format!("他在萧家住了第{i}天。"));
-    }
-    // `萧炎` lên 49 -- lệch khỏi 40 (vế `drop_first` cũng không khớp). Đây là DÒNG DUY NHẤT
-    // khác ca trên, và nó phải đủ để lật kết luận.
-    for i in 0..9 {
-        segments.push(format!("萧炎独自离开第{i}处山谷。"));
-    }
+// ═════════════════════════════════════════════════════════════════════════════════
+// Hàng 2 — Zh, n-gram lồng: giữ cụm dài nhất, loại mảnh con cùng tần suất
+// ═════════════════════════════════════════════════════════════════════════════════
+
+/// Distinct Han char per (plane, i), so neighbours never repeat and cannot fuse into a phrase.
+fn han(plane: u32, i: u32) -> char {
+    char::from_u32(0x4E00 + plane * 0x400 + i).expect("code point hop le")
+}
+
+fn sentences(count: u32, mut make: impl FnMut(u32) -> String) -> Vec<String> {
+    (0..count).map(&mut make).collect()
+}
+
+fn scan_zh(segments: &[String]) -> Vec<ScanCandidate> {
     let refs: Vec<&str> = segments.iter().map(String::as_str).collect();
-
     let mut is_known = nothing_known;
-    let out = scan_candidates(&refs, MatchLang::Zh, 5, COMMON_SURNAMES, &mut is_known);
+    scan_candidates(&refs, MatchLang::Zh, 5, COMMON_SURNAMES, &mut is_known)
+}
 
-    let short = out
-        .iter()
-        .find(|c| c.source_term == "萧炎")
-        .unwrap_or_else(|| panic!("khong thay `萧炎`: {out:?}"));
-    assert_eq!(short.occurrence_count, 49);
+fn count_of(out: &[ScanCandidate], term: &str) -> Option<i64> {
+    out.iter()
+        .find(|c| c.source_term == term)
+        .map(|c| c.occurrence_count)
+}
 
-    let long = out
-        .iter()
-        .find(|c| c.source_term == "在萧炎")
-        .unwrap_or_else(|| {
-            panic!(
-                "khong thay `在萧炎` -- tan suat (40) khac CA HAI chuoi con (`在萧` 47, \
-                 `萧炎` 49), phai giu ca hai: {out:?}"
-            )
-        });
-    assert_eq!(long.occurrence_count, 40);
+#[test]
+fn a_three_character_name_is_kept_whole_and_its_two_character_pieces_are_dropped() {
+    let segments = sentences(40, |i| format!("{}林动天{}。", han(0, i), han(1, i)));
+    let out = scan_zh(&segments);
+
+    assert_eq!(count_of(&out, "林动天"), Some(40), "{out:?}");
+    assert_eq!(
+        count_of(&out, "林动"),
+        None,
+        "manh `林动` phai bi loai: {out:?}"
+    );
+    assert_eq!(
+        count_of(&out, "动天"),
+        None,
+        "manh `动天` phai bi loai: {out:?}"
+    );
+}
+
+#[test]
+fn a_short_form_used_on_its_own_survives_next_to_the_full_name() {
+    let mut segments = sentences(40, |i| format!("{}林动天{}。", han(0, i), han(1, i)));
+    segments.extend(sentences(9, |i| {
+        format!("{}林动{}。", han(2, i), han(3, i))
+    }));
+    let out = scan_zh(&segments);
+
+    assert_eq!(count_of(&out, "林动天"), Some(40), "{out:?}");
+    assert_eq!(count_of(&out, "林动"), Some(49), "{out:?}");
+    assert_eq!(
+        count_of(&out, "动天"),
+        None,
+        "manh `动天` phai bi loai: {out:?}"
+    );
+}
+
+#[test]
+fn a_suffix_that_always_accompanies_a_name_is_treated_as_part_of_the_phrase() {
+    let segments = sentences(40, |i| format!("{}萧炎的{}。", han(0, i), han(1, i)));
+    let out = scan_zh(&segments);
+
+    assert_eq!(count_of(&out, "萧炎的"), Some(40), "{out:?}");
+    assert_eq!(count_of(&out, "萧炎"), None, "{out:?}");
+    assert_eq!(count_of(&out, "炎的"), None, "{out:?}");
+}
+
+#[test]
+fn nested_ngrams_with_different_frequencies_are_all_kept() {
+    let mut segments = sentences(40, |i| format!("{}萧炎{}。", han(0, i), han(1, i)));
+    segments.extend(sentences(10, |i| {
+        format!("{}萧炎的{}。", han(2, i), han(3, i))
+    }));
+    segments.extend(sentences(5, |i| {
+        format!("{}炎的{}。", han(4, i), han(5, i))
+    }));
+    let out = scan_zh(&segments);
+
+    assert_eq!(count_of(&out, "萧炎"), Some(50), "{out:?}");
+    assert_eq!(count_of(&out, "萧炎的"), Some(10), "{out:?}");
+    assert_eq!(count_of(&out, "炎的"), Some(15), "{out:?}");
+}
+
+#[test]
+fn a_five_character_phrase_beyond_the_old_length_cap_is_kept_whole() {
+    let segments = sentences(15, |i| format!("{}美國司法部{}。", han(0, i), han(1, i)));
+    let out = scan_zh(&segments);
+
+    assert_eq!(count_of(&out, "美國司法部"), Some(15), "{out:?}");
+    assert_eq!(count_of(&out, "國司法部"), None, "{out:?}");
+    assert_eq!(count_of(&out, "司法部"), None, "{out:?}");
+}
+
+#[test]
+fn the_drop_first_child_of_a_same_frequency_parent_is_dropped_alone() {
+    let mut segments = sentences(40, |i| format!("{}在萧炎{}。", han(0, i), han(1, i)));
+    segments.extend(sentences(7, |i| {
+        format!("{}在萧{}。", han(2, i), han(3, i))
+    }));
+    let out = scan_zh(&segments);
+
+    assert_eq!(count_of(&out, "在萧炎"), Some(40), "{out:?}");
+    assert_eq!(
+        count_of(&out, "在萧"),
+        Some(47),
+        "`在萧` lech 40 nen phai o lai: {out:?}"
+    );
+    assert_eq!(count_of(&out, "萧炎"), None, "{out:?}");
+}
+
+#[test]
+fn the_drop_last_child_of_a_same_frequency_parent_is_dropped_alone() {
+    let mut segments = sentences(40, |i| format!("{}萧炎的{}。", han(0, i), han(1, i)));
+    segments.extend(sentences(7, |i| {
+        format!("{}炎的{}。", han(2, i), han(3, i))
+    }));
+    let out = scan_zh(&segments);
+
+    assert_eq!(count_of(&out, "萧炎的"), Some(40), "{out:?}");
+    assert_eq!(
+        count_of(&out, "炎的"),
+        Some(47),
+        "`炎的` lech 40 nen phai o lai: {out:?}"
+    );
+    assert_eq!(count_of(&out, "萧炎"), None, "{out:?}");
+}
+
+#[test]
+fn a_parent_whose_frequency_matches_neither_child_keeps_all_three() {
+    let mut segments = sentences(40, |i| format!("{}在萧炎{}。", han(0, i), han(1, i)));
+    segments.extend(sentences(7, |i| {
+        format!("{}在萧{}。", han(2, i), han(3, i))
+    }));
+    segments.extend(sentences(9, |i| {
+        format!("{}萧炎{}。", han(4, i), han(5, i))
+    }));
+    let out = scan_zh(&segments);
+
+    assert_eq!(count_of(&out, "在萧炎"), Some(40), "{out:?}");
+    assert_eq!(count_of(&out, "在萧"), Some(47), "{out:?}");
+    assert_eq!(count_of(&out, "萧炎"), Some(49), "{out:?}");
 }
 
 // ═════════════════════════════════════════════════════════════════════════════════
@@ -307,7 +260,9 @@ fn a_chinese_term_already_in_the_dictionary_produces_zero_rows() {
 /// 5) ⇒ VẪN ra một hàng nhờ bảng họ hạ ngưỡng.
 #[test]
 fn a_two_char_surname_shaped_string_below_threshold_by_one_is_kept_via_the_surname_table() {
-    let segments: Vec<String> = (0..4).map(|i| format!("萧风在第{i}章登场。")).collect();
+    let segments: Vec<String> = (0..4)
+        .map(|i| format!("{}萧风{}。", han(0, i), han(1, i)))
+        .collect();
     let refs: Vec<&str> = segments.iter().map(String::as_str).collect();
 
     let mut is_known = nothing_known;
@@ -326,7 +281,9 @@ fn a_two_char_surname_shaped_string_below_threshold_by_one_is_kept_via_the_surna
 /// họ NỚI đúng một bậc, không xoá hẳn ngưỡng.
 #[test]
 fn a_surname_shaped_string_still_below_the_lowered_threshold_produces_zero_rows() {
-    let segments: Vec<String> = (0..3).map(|i| format!("萧风在第{i}章登场。")).collect();
+    let segments: Vec<String> = (0..3)
+        .map(|i| format!("{}萧风{}。", han(0, i), han(1, i)))
+        .collect();
     let refs: Vec<&str> = segments.iter().map(String::as_str).collect();
 
     let mut is_known = nothing_known;
@@ -342,7 +299,9 @@ fn a_surname_shaped_string_still_below_the_lowered_threshold_produces_zero_rows(
 /// alias phồn thể phải đi qua cùng phép nới đúng một bậc.
 #[test]
 fn a_traditional_surname_alias_below_threshold_by_one_is_kept() {
-    let segments: Vec<String> = (0..4).map(|i| format!("蕭炎在第{i}章登场。")).collect();
+    let segments: Vec<String> = (0..4)
+        .map(|i| format!("{}蕭炎{}。", han(0, i), han(1, i)))
+        .collect();
     let refs: Vec<&str> = segments.iter().map(String::as_str).collect();
 
     let mut is_known = nothing_known;
@@ -359,7 +318,9 @@ fn a_traditional_surname_alias_below_threshold_by_one_is_kept() {
 /// ĐẦY ĐỦ — 4 lần (== ngưỡng đã hạ nhưng < ngưỡng đầy đủ 5) phải bị loại.
 #[test]
 fn a_surname_shaped_prefix_on_a_four_char_string_does_not_get_the_lowered_threshold() {
-    let segments: Vec<String> = (0..4).map(|i| format!("萧风雷动在第{i}章登场。")).collect();
+    let segments: Vec<String> = (0..4)
+        .map(|i| format!("{}萧风雷动{}。", han(0, i), han(1, i)))
+        .collect();
     let refs: Vec<&str> = segments.iter().map(String::as_str).collect();
 
     let mut is_known = nothing_known;
@@ -383,7 +344,9 @@ fn a_surname_shaped_prefix_on_a_four_char_string_does_not_get_the_lowered_thresh
 /// `TRADITIONAL_SURNAME_ALIASES` ⇒ ca này phải ĐỎ.
 #[test]
 fn a_new_traditional_surname_alias_below_threshold_by_one_is_kept() {
-    let segments: Vec<String> = (0..4).map(|i| format!("陳風在第{i}章登场。")).collect();
+    let segments: Vec<String> = (0..4)
+        .map(|i| format!("{}陳風{}。", han(0, i), han(1, i)))
+        .collect();
     let refs: Vec<&str> = segments.iter().map(String::as_str).collect();
 
     let mut is_known = nothing_known;
@@ -404,7 +367,9 @@ fn a_new_traditional_surname_alias_below_threshold_by_one_is_kept() {
 /// NỚI cho họ, không nới bừa cho mọi chữ phồn thể.
 #[test]
 fn a_non_surname_traditional_character_does_not_get_the_lowered_threshold() {
-    let segments: Vec<String> = (0..4).map(|i| format!("鬍子在第{i}章登场。")).collect();
+    let segments: Vec<String> = (0..4)
+        .map(|i| format!("{}鬍子{}。", han(0, i), han(1, i)))
+        .collect();
     let refs: Vec<&str> = segments.iter().map(String::as_str).collect();
 
     let mut is_known = nothing_known;
@@ -698,7 +663,11 @@ fn a_context_example_longer_than_the_limit_is_truncated_at_a_character_boundary_
     for i in 0..80 {
         // "萧炎" lặp lại nhiều lần TRONG CHÍNH đoạn dài này -- đủ tần suất qua ngưỡng 5, và
         // đủ dài (mỗi vòng lặp thêm ký tự) để tổng độ dài vượt xa CONTEXT_EXAMPLE_CHAR_LIMIT.
-        long_segment.push_str(&format!("萧炎在遥远的第{i}处大陆之上继续修炼着"));
+        long_segment.push_str(&format!(
+            "{}萧炎{}在遥远的第{i}处大陆之上继续修炼着",
+            han(0, i),
+            han(1, i)
+        ));
     }
     assert!(
         long_segment.chars().count() > CONTEXT_EXAMPLE_CHAR_LIMIT,
@@ -742,7 +711,9 @@ fn a_context_example_longer_than_the_limit_is_truncated_at_a_character_boundary_
 
 #[test]
 fn a_context_example_shorter_than_the_limit_is_kept_whole() {
-    let segments: Vec<String> = (0..6).map(|i| format!("萧炎在第{i}章出现")).collect();
+    let segments: Vec<String> = (0..6)
+        .map(|i| format!("{}萧炎{}", han(0, i), han(1, i)))
+        .collect();
     let refs: Vec<&str> = segments.iter().map(String::as_str).collect();
 
     let mut is_known = nothing_known;
@@ -753,7 +724,8 @@ fn a_context_example_shorter_than_the_limit_is_kept_whole() {
         .find(|c| c.source_term == "萧炎")
         .unwrap_or_else(|| panic!("khong thay `萧炎` trong: {out:?}"));
     assert_eq!(
-        hit.context_example, "萧炎在第0章出现",
+        hit.context_example,
+        format!("{}萧炎{}", han(0, 0), han(1, 0)),
         "segment ngan hon tran phai giu NGUYEN VEN, khong bi cat mot ky tu nao"
     );
 }
@@ -874,7 +846,13 @@ fn a_real_library_root_value_without_surrounding_whitespace_passes_through_uncha
 #[test]
 fn a_repeated_number_and_han_strings_holding_digits_produce_no_candidate() {
     let segments: Vec<String> = (0..20)
-        .map(|i| format!("萧炎在20年第1章和２０出现{i}。"))
+        .map(|i| {
+            format!(
+                "{}萧炎{}在20年第1章和２０出现{i}。",
+                han(0, i as u32),
+                han(1, i as u32)
+            )
+        })
         .collect();
     let refs: Vec<&str> = segments.iter().map(String::as_str).collect();
 
