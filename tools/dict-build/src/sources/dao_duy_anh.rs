@@ -9,7 +9,7 @@ use crate::model::{ParseIssue, RawEntry, RawSense};
 
 pub const SOURCE_CODE: &str = "dao-duy-anh";
 
-pub const SOURCE_VERSION: &str = "OCR dự án từ archive.org han-viet-tu-dien-gian-yeu-dao-duy-anh (bản 2009), soát 2026-12-01, sha256 final.jsonl 478c92b83550";
+pub const SOURCE_VERSION: &str = "OCR dự án từ archive.org han-viet-tu-dien-gian-yeu-dao-duy-anh (bản 2009), soát 2026-12-01, sha256 final.jsonl 65df5f6c86d8";
 
 pub fn parse<R: BufRead>(reader: R) -> impl Iterator<Item = Result<RawEntry, ParseIssue>> {
     reader.lines().enumerate().filter_map(move |(idx, line)| {

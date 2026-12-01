@@ -128,6 +128,7 @@ Mỗi dòng JSONL ⇒ đúng một `RawEntry{lang:"zh", headword:han, han_viet:S
 - Vòng 0: dựng thật 37.896 mục từ 37.903 dòng; 7 `ParseIssue` (1 thiếu chữ Hán, 6 rỗng cả gloss lẫn `raw`). Hai lượt dựng cùng sha256.
 - Phải chép cả bốn tệp gỡ rời mới vào `target/debug/dict/`: tệp cũ thiếu hạng sẽ xếp sau Đào Duy Anh.
 - `革職` trong sách giải nghĩa "Tước chức quan di (révoquer…)", không phải "Cách chức…" như Success signal tạm ghi.
+- OCR đọc đầu mục `KHÓA` thành `KHÓÁ` (dấu thanh lặp trên cả `o` lẫn `a`) và `parse2.py` cho qua vì `key()` chỉ lấy dấu đầu: 80 âm tiết, 6 dạng (`hóá` `hòà` `khóá` `họạ` `đóá` `tòà`). Sửa trong `final.jsonl` bằng `scripts/fix_double_tone.py` (giữ dấu trên `o`, bản trước ở `audit/round7/`); sha256 tệp thô `65df5f6c86d8`, `.db` `9a1442b3…`, vẫn 37.896 mục.
 
 ## Plan Change Log
 

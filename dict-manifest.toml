@@ -114,5 +114,5 @@ source_version = "catusf/tudien@a7dd918ecc67de8c2d15034f885d919b9295eba4 (2025-1
 [[detachable]]
 name           = "dao-duy-anh"
 url            = "https://github.com/vannamhh/AuraTranslate/releases/download/dict-v5/dict-dao-duy-anh.db"
-sha256         = "9b8f115d6eb39739c7f6de3ecb33f273809103d9fcf6cfbd9025a2729e031ea0"
-source_version = "OCR dự án từ archive.org han-viet-tu-dien-gian-yeu-dao-duy-anh (bản 2009), soát 2026-12-01, sha256 final.jsonl 478c92b83550"
+sha256         = "9a1442b3bb917458a1267df8ccddbc8cfc20f753c5caef2ef88596a554514257"
+source_version = "OCR dự án từ archive.org han-viet-tu-dien-gian-yeu-dao-duy-anh (bản 2009), soát 2026-12-01, sha256 final.jsonl 65df5f6c86d8"
