@@ -2990,6 +2990,37 @@ fn multiple_readings_split_on_the_comma_convention_too() {
     cleanup(&dir);
 }
 
+#[test]
+fn han_viet_readings_use_old_style_tone_placement() {
+    let dir = temp_dir("hanviet-old-style-tone");
+    build_all_layers(&dir);
+    set_han_viet(
+        &dir,
+        "mmm.db",
+        1,
+        "khoá, thuỵ, Hoà, khoẻ, oà, quý, hoạch, khóa, hoa, thuế",
+    );
+
+    let layers = DictLayers::open(&dir);
+    let result = lookup_han_viet(&layers, &["山"]);
+    let reading = result.characters[0]
+        .reading
+        .as_ref()
+        .expect("山 phải có âm");
+    assert_eq!(reading.primary, "khóa");
+    assert_eq!(
+        reading.all,
+        [
+            "khóa", "thụy", "Hòa", "khỏe", "òa", "quý", "hoạch", "khóa", "hoa", "thuế"
+        ]
+        .map(str::to_owned)
+        .to_vec()
+    );
+
+    layers.close();
+    cleanup(&dir);
+}
+
 /// 🔴 **AC4 — ba trạng thái, không một.** (1) ký tự có âm; (2) ký tự không có âm ở
 /// bất kỳ lớp nào (nhưng CÓ lớp đang gắn); (3) không lớp nào đang gắn.
 #[test]

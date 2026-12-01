@@ -1265,7 +1265,10 @@ pub fn lookup_han_viet(
     for char_key in &unique {
         for (_layer_name, per_char) in &by_layer {
             if let Some(hit) = per_char.get(char_key) {
-                let all = split_readings(&hit.reading);
+                let all: Vec<String> = split_readings(&hit.reading)
+                    .iter()
+                    .map(|r| crate::core::diacritics::old_style_tone(r))
+                    .collect();
                 let Some(primary) = all.first().cloned() else {
                     // Chuỗi thô toàn `|`/khoảng trắng — dữ liệu hỏng ở tầng nguồn; bỏ qua
                     // hàng này, không panic, và tiếp tục xét lớp ưu tiên kế tiếp.

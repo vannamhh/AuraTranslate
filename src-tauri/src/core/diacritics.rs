@@ -1,4 +1,4 @@
-//! Diacritic folding and query-shape classification shared by `library` and `dict` (AD-61, AD-69).
+//! Diacritic folding, query-shape classification and tone placement shared by `library` and `dict` (AD-61, AD-69).
 
 use unicode_normalization::char::decompose_canonical;
 
@@ -97,4 +97,60 @@ pub fn classify_query(query: &str) -> SearchMode {
     } else {
         SearchMode::Exact
     }
+}
+
+const TONED_VOWELS: [[char; 6]; 10] = [
+    ['a', 'á', 'à', 'ả', 'ã', 'ạ'],
+    ['e', 'é', 'è', 'ẻ', 'ẽ', 'ẹ'],
+    ['o', 'ó', 'ò', 'ỏ', 'õ', 'ọ'],
+    ['u', 'ú', 'ù', 'ủ', 'ũ', 'ụ'],
+    ['y', 'ý', 'ỳ', 'ỷ', 'ỹ', 'ỵ'],
+    ['A', 'Á', 'À', 'Ả', 'Ã', 'Ạ'],
+    ['E', 'É', 'È', 'Ẻ', 'Ẽ', 'Ẹ'],
+    ['O', 'Ó', 'Ò', 'Ỏ', 'Õ', 'Ọ'],
+    ['U', 'Ú', 'Ù', 'Ủ', 'Ũ', 'Ụ'],
+    ['Y', 'Ý', 'Ỳ', 'Ỷ', 'Ỹ', 'Ỵ'],
+];
+
+fn split_tone(c: char) -> Option<(char, usize)> {
+    TONED_VOWELS
+        .iter()
+        .find_map(|row| row.iter().position(|&v| v == c).map(|tone| (row[0], tone)))
+}
+
+fn with_tone(base: char, tone: usize) -> Option<char> {
+    TONED_VOWELS
+        .iter()
+        .find(|row| row[0] == base)
+        .and_then(|row| row.get(tone).copied())
+}
+
+/// Moves the tone of an open `oa`/`oe`/`uy` rhyme onto its first vowel (`khoá` → `khóa`,
+/// `thuỵ` → `thụy`). `qu-` keeps its tone (`quý`), and a closed rhyme is untouched (`hoạch`).
+pub fn old_style_tone(syllable: &str) -> String {
+    use unicode_normalization::UnicodeNormalization;
+
+    let mut chars: Vec<char> = syllable.nfc().collect();
+    let n = chars.len();
+    if n < 2 {
+        return chars.into_iter().collect();
+    }
+    let (Some((last_base, tone)), Some((prev_base, 0))) =
+        (split_tone(chars[n - 1]), split_tone(chars[n - 2]))
+    else {
+        return chars.into_iter().collect();
+    };
+    if tone == 0 {
+        return chars.into_iter().collect();
+    }
+    let last = last_base.to_ascii_lowercase();
+    let prev = prev_base.to_ascii_lowercase();
+    let after_q = n >= 3 && chars[n - 3].eq_ignore_ascii_case(&'q');
+    let open_rhyme =
+        (prev == 'o' && (last == 'a' || last == 'e')) || (prev == 'u' && last == 'y' && !after_q);
+    if let (true, Some(moved)) = (open_rhyme, with_tone(prev_base, tone)) {
+        chars[n - 2] = moved;
+        chars[n - 1] = last_base;
+    }
+    chars.into_iter().collect()
 }

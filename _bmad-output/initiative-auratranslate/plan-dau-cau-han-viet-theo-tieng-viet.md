@@ -38,6 +38,7 @@ Oneshot: thay đổi nằm trong một tệp `.vue` (~30 dòng) cộng một t�
 - `switchLeads` xét ký tự NGUỒN đầu mảnh: một trong bảy dấu toàn rộng thì không nhận dấu cách đứng trước; dấu nửa rộng sẵn có trong nguồn giữ luật cũ. Đuôi mảnh xét trên chuỗi đã đổi nên từ kế nhận dấu cách.
 - Bảy cặp dấu chỉ khai một lần (`VIETNAMESE_PUNCTUATION`); `switchText` và luật dính trái đều đọc từ nó.
 - Dấu ngăn tên đi cùng bảng đó; cờ `pendingJoinsRight` giữ từ kế không nhận dấu cách sau gạch nối.
+- Kiểu đặt dấu cũ chuẩn hoá ở Rust, trong `lookup_han_viet` (`core::diacritics::old_style_tone`), không ở webview (AD-1). Hai chỗ gọi là dòng Hán Việt và gợi ý Hán Việt cho Glossary nên cả hai cùng đổi; thẻ mục từ của Panel tra cứu vẫn trích nguyên văn sách. Lý do: các lớp đặt dấu khác nhau (Trần Văn Chánh 339 mới / 63 cũ, Thiều Chửu 1 / 179) nên một dòng trộn hai kiểu tuỳ lớp thắng.
 
 ## Verification
 
