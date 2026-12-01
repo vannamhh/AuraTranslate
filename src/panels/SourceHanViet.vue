@@ -383,7 +383,12 @@ const VIETNAMESE_PUNCTUATION: ReadonlyMap<string, string> = new Map([
   ['；', ';'],
   ['！', '!'],
   ['？', '?'],
+  ['‧', '-'],
+  ['·', '-'],
+  ['・', '-'],
 ])
+/** Name separators in transliterated names (`羅伯特‧德斯特羅`): the hyphen joins both neighbours. */
+const NAME_SEPARATORS: ReadonlySet<string> = new Set(['‧', '·', '・'])
 function switchText(text: string): string {
   return Array.from(text, (ch) => VIETNAMESE_PUNCTUATION.get(ch) ?? ch).join('')
 }
@@ -412,12 +417,14 @@ const switchLeads = computed<boolean[]>(() => {
   let prevWasWord = false
   /** Ký tự CUỐI của mẩu `text` vừa đi qua — `null` nếu segment trước không phải `text`. */
   let pendingTextTail: string | undefined | null = null
+  let pendingJoinsRight = false
 
   segments.value.forEach((seg, index) => {
     if (seg.kind === 'break') {
       leads[index] = false
       prevWasWord = false
       pendingTextTail = null
+      pendingJoinsRight = false
       return
     }
     if (seg.kind === 'text') {
@@ -425,15 +432,19 @@ const switchLeads = computed<boolean[]>(() => {
       const attachesLeft = sourceHead !== undefined && VIETNAMESE_PUNCTUATION.has(sourceHead)
       leads[index] = prevWasWord && !attachesLeft && !selfSpacing(sourceHead)
       prevWasWord = false
+      const sourceTail = seg.text.at(-1)
       pendingTextTail = switchText(seg.text).at(-1)
+      pendingJoinsRight = sourceTail !== undefined && NAME_SEPARATORS.has(sourceTail)
       return
     }
     // Hai TỪ liền nhau luôn tách (không có mẩu `text` nào ở giữa vì văn xuôi tiếng Trung
     // không có khoảng trắng) — cộng vế đối xứng: mẩu `text` vừa đi qua kết thúc bằng một ký
     // tự không tự mang khoảng cách (`8`) và ngay sau là một từ (`nguyệt`) ⇒ cũng phải tách.
-    leads[index] = prevWasWord || (pendingTextTail !== null && !selfSpacing(pendingTextTail))
+    leads[index] =
+      prevWasWord || (pendingTextTail !== null && !pendingJoinsRight && !selfSpacing(pendingTextTail))
     prevWasWord = true
     pendingTextTail = null
+    pendingJoinsRight = false
   })
 
   return leads

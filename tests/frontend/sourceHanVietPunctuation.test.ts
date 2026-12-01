@@ -43,6 +43,13 @@ describe('SourceHanViet — dấu câu tiếng Việt ở kiểu chuyển đổi
     expect(dong).toMatch(/·\.$/)
   })
 
+  it.each(['‧', '·', '・'])('dấu ngăn tên %s thành gạch nối dính cả hai bên', (separator) => {
+    const w = dung(`羅伯特${separator}德斯特羅（Robert Destro）`, 'switch')
+    expect(w.findAll('.hv-text').at(0)?.text()).toBe('-')
+    expect(dongHienThi(w)).toMatch(/·-·/)
+    expect(dongHienThi(w)).not.toMatch(/ -|- /)
+  })
+
   it('dấu nửa rộng sẵn có trong nguồn giữ luật cũ: vẫn có dấu cách đứng trước', () => {
     const w = dung('京都,春', 'switch')
     expect(dongHienThi(w)).toMatch(/· ,/)

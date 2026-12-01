@@ -23,7 +23,7 @@ context: []
 
 **Approach:** Chỉ ở kiểu chuyển đổi, vẽ bảy dấu đó bằng dấu tiếng Việt một-đổi-một (`，`→`,` `。`→`.` `、`→`,` `：`→`:` `；`→`;` `！`→`!` `？`→`?`); dấu dính vào chữ đứng trước, có một `WORD_SEPARATOR` đứng sau. Dòng chữ Hán của kiểu song song, ngoặc `「」《》` và `……` giữ nguyên.
 
-**Decisions (Ice, 2026-12-01):** phạm vi là bảy dấu trên; làm trên nhánh `feat/dau-cau-han-viet` tách từ `master`.
+**Decisions (Ice, 2026-12-01):** phạm vi là bảy dấu trên; làm trên nhánh `feat/dau-cau-han-viet` tách từ `master`. Sau lượt xem app thật: dấu ngăn tên `‧` `·` `・` vẽ thành gạch nối dính cả hai bên (`la bá đặc-đức ty đặc la`); âm Hán Việt dùng kiểu đặt dấu cũ (`khóa`, không `khoá`).
 
 **Success signal:** nguyên văn `京都，春風。` ở kiểu chuyển đổi hiện `<âm> <âm>, <âm> <âm>.` — không dấu cách trước dấu phẩy/chấm, đúng một dấu cách sau dấu phẩy; tra cứu và vị trí cắt trên mảnh dấu câu vẫn tính theo ký tự nguồn.
 
@@ -37,6 +37,7 @@ Oneshot: thay đổi nằm trong một tệp `.vue` (~30 dòng) cộng một t�
 - `resolveSwitch` (mảnh `text`) phải trả ký tự NGUỒN (`seg.text` cắt theo cùng offset), không chuỗi đang vẽ, để tra cứu bôi đen qua dấu câu vẫn gửi `，`.
 - `switchLeads` xét ký tự NGUỒN đầu mảnh: một trong bảy dấu toàn rộng thì không nhận dấu cách đứng trước; dấu nửa rộng sẵn có trong nguồn giữ luật cũ. Đuôi mảnh xét trên chuỗi đã đổi nên từ kế nhận dấu cách.
 - Bảy cặp dấu chỉ khai một lần (`VIETNAMESE_PUNCTUATION`); `switchText` và luật dính trái đều đọc từ nó.
+- Dấu ngăn tên đi cùng bảng đó; cờ `pendingJoinsRight` giữ từ kế không nhận dấu cách sau gạch nối.
 
 ## Verification
 
