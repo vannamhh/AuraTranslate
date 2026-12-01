@@ -21,6 +21,7 @@ pub const VIETPHRASE_DECLARATION: &str = include_str!("../assets/licenses/vietph
 /// Story 1.10c — tuyên bố xuất xứ soạn tay cho Trần Văn Chánh, nêu RÕ rủi ro pháp lý
 /// (AC8): CC0 của người số hoá không xoá bản quyền tác phẩm gốc của tác giả còn sống.
 pub const TRAN_VAN_CHANH_DECLARATION: &str = include_str!("../assets/licenses/tran-van-chanh.txt");
+pub const DAO_DUY_ANH_DECLARATION: &str = include_str!("../assets/licenses/dao-duy-anh.txt");
 
 /// Wiktionary (cả hai ấn bản) song hành hai giấy phép — nội dung mới hơn CC BY-SA 4.0,
 /// nội dung cũ hơn có thể chỉ có GFDL. Ghi cả hai nguyên văn, nối bằng dòng phân cách rõ
@@ -68,4 +69,8 @@ pub fn tran_van_chanh_license_text() -> String {
          =======================================================================\n\n\
          {CC0_1_0}"
     )
+}
+
+pub fn dao_duy_anh_license_text() -> String {
+    DAO_DUY_ANH_DECLARATION.to_string()
 }

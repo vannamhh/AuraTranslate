@@ -316,6 +316,7 @@ pub fn glossary_marks_for_chapter(
     source_lang: &str,
     layers: &DictLayers,
     disabled: &BTreeSet<String>,
+    order: &[String],
 ) -> Result<Vec<GlossaryMarkWire>, IpcError> {
     let global = global.ok_or_else(store_is_missing)?;
     let scope = work_context(open)?;
@@ -330,6 +331,7 @@ pub fn glossary_marks_for_chapter(
         lang,
         layers,
         disabled,
+        order,
     )?;
     Ok(marks.into_iter().map(GlossaryMarkWire::from).collect())
 }
@@ -396,11 +398,12 @@ pub fn glossary_pending_candidates(
     open: Option<&OpenWork>,
     layers: &DictLayers,
     disabled: &BTreeSet<String>,
+    order: &[String],
 ) -> Result<Vec<GlossaryCandidateWire>, IpcError> {
     let Some(snapshot) = read_pending_snapshot(open)? else {
         return Ok(Vec::new());
     };
-    Ok(build_pending_candidates(snapshot, layers, disabled))
+    Ok(build_pending_candidates(snapshot, layers, disabled, order))
 }
 
 /// What the pending list reads from the open Work. Owned, so the caller can release
@@ -438,6 +441,7 @@ pub fn build_pending_candidates(
     snapshot: PendingSnapshot,
     layers: &DictLayers,
     disabled: &BTreeSet<String>,
+    order: &[String],
 ) -> Vec<GlossaryCandidateWire> {
     let PendingSnapshot {
         rows,
@@ -445,7 +449,7 @@ pub fn build_pending_candidates(
         lang,
     } = snapshot;
     let terms: Vec<&str> = rows.iter().map(|c| c.source_term.as_str()).collect();
-    let suggestions = suggest_han_viet_batch(layers, disabled, &terms);
+    let suggestions = suggest_han_viet_batch(layers, disabled, order, &terms);
     debug_assert_eq!(
         rows.len(),
         suggestions.len(),
@@ -1332,6 +1336,7 @@ pub mod wire {
         let layers =
             guarded_dict_layers(layers.as_deref(), "marks_for_chapter").unwrap_or(&empty_layers);
         let disabled = crate::commands::dict::disabled_sources(global.as_deref());
+        let order = crate::commands::dict::source_order(global.as_deref());
 
         let Some(work_state) = app.try_state::<OpenWorkState>() else {
             return super::glossary_marks_for_chapter(
@@ -1341,6 +1346,7 @@ pub mod wire {
                 &source_lang,
                 layers,
                 &disabled,
+                &order,
             );
         };
         let guard = work_state
@@ -1353,6 +1359,7 @@ pub mod wire {
             &source_lang,
             layers,
             &disabled,
+            &order,
         )
     }
 
@@ -1383,9 +1390,10 @@ pub mod wire {
         let layers =
             guarded_dict_layers(layers.as_deref(), "pending_candidates").unwrap_or(&empty_layers);
         let disabled = crate::commands::dict::disabled_sources(global.as_deref());
+        let order = crate::commands::dict::source_order(global.as_deref());
 
         let Some(work_state) = app.try_state::<OpenWorkState>() else {
-            return super::glossary_pending_candidates(None, layers, &disabled);
+            return super::glossary_pending_candidates(None, layers, &disabled, &order);
         };
         let snapshot = {
             let guard = work_state
@@ -1394,7 +1402,7 @@ pub mod wire {
             super::read_pending_snapshot(guard.as_ref())?
         };
         Ok(snapshot.map_or_else(Vec::new, |s| {
-            super::build_pending_candidates(s, layers, &disabled)
+            super::build_pending_candidates(s, layers, &disabled, &order)
         }))
     }
 

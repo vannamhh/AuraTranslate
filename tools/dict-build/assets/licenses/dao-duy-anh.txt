@@ -1,0 +1,34 @@
+Tuyên bố xuất xứ và giấy phép — Đào Duy Anh (Hán Việt từ điển giản yếu)
+==========================================================================
+
+Tác phẩm gốc
+------------
+Nội dung trong lớp dữ liệu này bắt nguồn từ "Hán Việt từ điển giản yếu" do Đào Duy Anh
+biên soạn. Tác giả mất năm 1988; theo luật bản quyền hiện hành tác phẩm CÒN TRONG THỜI
+HẠN BẢO HỘ tới hết năm 2038 — nó KHÔNG thuộc phạm vi công cộng.
+
+Bản số hoá dùng trong AuraTranslate
+------------------------------------
+Bản số hoá KHÔNG đến từ một kho mã nguồn mở có giấy phép. Đó là kết quả OCR do chính
+dự án AuraTranslate thực hiện từ bản quét (bản 2009) trên archive.org:
+https://archive.org/details/han-viet-tu-dien-gian-yeu-dao-duy-anh
+rồi soát lại bằng đối chiếu âm, chữ và đọc lại ảnh trang. Không có giấy phép mở nào
+đi kèm bản quét hay bản OCR này.
+
+🔴 CẢNH BÁO PHÁP LÝ
+--------------------
+Dự án CHƯA xin phép người giữ quyền của tác phẩm. `license_kind` của nguồn này ghi
+`copyrighted`, KHÔNG ghi `public-domain` và KHÔNG ghi một mã giấy phép mở nào
+(`license_id = NULL`). Việc dự án tự OCR không tạo ra giấy phép nào cho nội dung.
+
+Vì sao vẫn đóng gói — và đóng gói NHƯ THẾ NÀO
+------------------------------------------------
+AuraTranslate đóng gói nguồn này làm LỚP GỠ RỜI (FR36, AD-10): một tệp `.db` độc lập,
+gỡ được khỏi bản phát hành chỉ bằng cách xoá một tệp, không đụng một dòng mã nào khác
+và không làm hỏng chức năng tra cứu (lớp nền + các lớp gỡ rời còn lại vẫn hoạt động
+đầy đủ). Đây là tư thế dự án đã dùng cho Trần Văn Chánh và VietPhrase: chấp nhận rủi ro
+có ý thức, có đường lui.
+
+Nếu bạn là người giữ quyền của tác phẩm và muốn dữ liệu này được gỡ khỏi AuraTranslate,
+xin liên hệ chủ dự án qua kho mã nguồn của AuraTranslate trên GitHub — yêu cầu sẽ được
+xử lý bằng cách xoá tệp `dict-dao-duy-anh.db` khỏi bản phát hành kế tiếp.

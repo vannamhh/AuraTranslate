@@ -59,8 +59,8 @@ fn sqlite_master_is_byte_identical_across_all_outputs() {
 
     assert_eq!(
         report.detachable.len(),
-        3,
-        "expected exactly three detachable layers built"
+        4,
+        "expected exactly four detachable layers built"
     );
     for (name, _) in &report.detachable {
         let conn = Connection::open(out_dir.join(name)).unwrap();
@@ -86,6 +86,7 @@ fn each_detachable_file_holds_exactly_one_dict_source_row_with_its_own_code() {
         (build::output_file_name("thieu-chuu"), "thieu-chuu"),
         (build::output_file_name("vietphrase"), "vietphrase"),
         (build::output_file_name("tran-van-chanh"), "tran-van-chanh"),
+        (build::output_file_name("dao-duy-anh"), "dao-duy-anh"),
     ] {
         assert!(report.detachable.iter().any(|(n, _)| n == &name));
         let conn = Connection::open(out_dir.join(&name)).unwrap();
@@ -112,7 +113,7 @@ fn dict_core_holds_zero_rows_for_any_detachable_code() {
     let conn = Connection::open(out_dir.join(&report.base.0)).unwrap();
     let count: i64 = conn
         .query_row(
-            "SELECT COUNT(*) FROM dict_source WHERE code IN ('thieu-chuu', 'vietphrase', 'tran-van-chanh')",
+            "SELECT COUNT(*) FROM dict_source WHERE code IN ('thieu-chuu', 'vietphrase', 'tran-van-chanh', 'dao-duy-anh')",
             [],
             |r| r.get(0),
         )
@@ -155,7 +156,7 @@ fn detachable_files_do_not_contain_each_others_rows() {
     // Story 1.10c — lớp gỡ rời thứ ba, cùng phép kiểm cách ly cả hai chiều.
     let tvc_path = out_dir.join(build::output_file_name("tran-van-chanh"));
     let tvc_conn = Connection::open(&tvc_path).unwrap();
-    for code in ["thieu-chuu", "vietphrase"] {
+    for code in ["thieu-chuu", "vietphrase", "dao-duy-anh"] {
         let has: i64 = tvc_conn
             .query_row(
                 &format!("SELECT COUNT(*) FROM dict_source WHERE code = '{code}'"),
@@ -184,6 +185,57 @@ fn detachable_files_do_not_contain_each_others_rows() {
         )
         .unwrap();
     assert_eq!(has_tvc_in_vp, 0);
+
+    let dda_conn = Connection::open(out_dir.join(build::output_file_name("dao-duy-anh"))).unwrap();
+    for code in ["thieu-chuu", "vietphrase", "tran-van-chanh"] {
+        let has: i64 = dda_conn
+            .query_row(
+                "SELECT COUNT(*) FROM dict_source WHERE code = ?1",
+                [code],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(has, 0, "dict-dao-duy-anh.db must not contain {code}'s rows");
+    }
+    for conn in [&tc_conn, &vp_conn, &tvc_conn] {
+        let has: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM dict_source WHERE code = 'dao-duy-anh'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(has, 0);
+    }
+}
+
+/// AD-71: mỗi tệp gỡ rời mang hạng mặc định của nó; `dict-core.db` không mang khoá này.
+#[test]
+fn every_detachable_file_carries_its_priority_and_the_core_file_does_not() {
+    let (_dir, out_dir, report) = build_all_fixture_dbs();
+    let priority = |name: &str| -> Option<String> {
+        Connection::open(out_dir.join(name))
+            .unwrap()
+            .query_row(
+                "SELECT value FROM dict_meta WHERE key = 'priority'",
+                [],
+                |r| r.get(0),
+            )
+            .ok()
+    };
+    assert_eq!(priority(&report.base.0), None);
+    for (code, rank) in [
+        ("thieu-chuu", "10"),
+        ("dao-duy-anh", "20"),
+        ("tran-van-chanh", "30"),
+        ("vietphrase", "40"),
+    ] {
+        assert_eq!(
+            priority(&build::output_file_name(code)).as_deref(),
+            Some(rank),
+            "{code}"
+        );
+    }
 }
 
 /// AC2: mỗi tệp lớp gỡ rời tự mang metadata giấy phép/ghi công của chính nó — cả bốn
@@ -382,7 +434,7 @@ fn a_failed_run_all_leaves_the_previous_output_untouched() {
         let len = std::fs::metadata(out_dir.join(&name)).unwrap().len();
         before.push((name, len));
     }
-    assert_eq!(before.len(), 4);
+    assert_eq!(before.len(), 5);
 
     std::fs::remove_dir_all(raw_dir.join("vietphrase")).unwrap();
     assert!(build::run_all(&raw_dir, &out_dir).is_err());
@@ -481,5 +533,5 @@ fn every_source_with_senses_declares_gloss_lang_and_every_reading_has_a_key() {
             "{path:?}: readings without a key {keyless:?}"
         );
     }
-    assert_eq!(files, 4);
+    assert_eq!(files, 5);
 }

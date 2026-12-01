@@ -14,13 +14,14 @@ fn open(name: &str) -> Option<Connection> {
 }
 
 #[test]
-#[ignore = "needs the four built .db files in tools/dict-build/out, absent on CI"]
+#[ignore = "needs the five built .db files in tools/dict-build/out, absent on CI"]
 fn real_v4_files_have_the_declared_keyless_rows_and_every_gloss_lang() {
     for name in [
         "dict-core.db",
         "dict-thieu-chuu.db",
         "dict-vietphrase.db",
         "dict-tran-van-chanh.db",
+        "dict-dao-duy-anh.db",
     ] {
         let Some(conn) = open(name) else {
             eprintln!("skipped, {name} is not built");

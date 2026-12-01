@@ -2313,6 +2313,7 @@ fn glossary_marks_term_in(term: &str, text: &str, other: &str, source_lang: &str
         match_lang_for_source_lang(source_lang),
         &DictLayers::empty(),
         &Default::default(),
+        &[],
     )
     .expect("danh dau");
     let [mark] = marks.as_slice() else {

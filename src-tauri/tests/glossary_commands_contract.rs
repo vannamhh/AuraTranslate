@@ -251,7 +251,7 @@ fn glossary_pending_candidates_lists_the_pending_queue_of_the_real_open_work() {
     )
     .expect("chen ung vien quet co count/context khac mac dinh");
 
-    let rows = glossary_pending_candidates(Some(&opened), &layers, &disabled)
+    let rows = glossary_pending_candidates(Some(&opened), &layers, &disabled, &[])
         .expect("liet ke bang cho qua commands::glossary");
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].source_term, "萧炎");
@@ -288,8 +288,8 @@ fn pending_numeric_fixture(lang: &str, tag: &str) -> (usize, i64, Vec<String>) {
         ],
     )
     .expect("chen ung vien");
-    let rows =
-        glossary_pending_candidates(Some(&opened), &layers, &disabled).expect("liet ke bang cho");
+    let rows = glossary_pending_candidates(Some(&opened), &layers, &disabled, &[])
+        .expect("liet ke bang cho");
     let stored: i64 = opened
         .store
         .read(|c| c.query_row("SELECT count(*) FROM glossary_candidate", [], |r| r.get(0)))
@@ -382,7 +382,7 @@ fn glossary_pending_candidates_keys_chapter_span_count_by_its_own_source_term() 
     )
     .expect("chen hai ung vien");
 
-    let rows = glossary_pending_candidates(Some(&opened), &layers, &disabled)
+    let rows = glossary_pending_candidates(Some(&opened), &layers, &disabled, &[])
         .expect("liet ke bang cho qua commands::glossary");
     assert_eq!(rows.len(), 2);
 
@@ -414,7 +414,7 @@ fn glossary_pending_candidates_keys_chapter_span_count_by_its_own_source_term() 
 fn glossary_pending_candidates_is_empty_without_a_lie_when_no_work_is_open() {
     let layers = auratranslate_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
-    let rows = glossary_pending_candidates(None, &layers, &disabled)
+    let rows = glossary_pending_candidates(None, &layers, &disabled, &[])
         .expect("khong Tac pham nao van phai Ok");
     assert!(rows.is_empty());
 }
@@ -584,7 +584,7 @@ fn glossary_approve_candidate_without_a_suggestion_creates_a_pending_entry() {
         }],
     )
     .expect("chen ung vien quet");
-    let candidate_id = glossary_pending_candidates(Some(&opened), &layers, &disabled)
+    let candidate_id = glossary_pending_candidates(Some(&opened), &layers, &disabled, &[])
         .expect("liet ke bang cho")
         .into_iter()
         .find(|c| c.source_term == "夜幕城")
@@ -597,7 +597,7 @@ fn glossary_approve_candidate_without_a_suggestion_creates_a_pending_entry() {
 
     // Hang ung vien da quyet -- khong con trong bang CHO DUYET.
     let still_pending =
-        glossary_pending_candidates(Some(&opened), &layers, &disabled).expect("liet ke lai");
+        glossary_pending_candidates(Some(&opened), &layers, &disabled, &[]).expect("liet ke lai");
     assert!(
         still_pending.iter().all(|c| c.id != candidate_id),
         "ung vien da duyet khong con trong bang cho DUYET"
@@ -636,7 +636,7 @@ fn approve_a_candidate_stored_with_occurrence_count(tag: &str, stored_count: i64
         }],
     )
     .expect("chen ung vien quet");
-    let candidate_id = glossary_pending_candidates(Some(&opened), &layers, &disabled)
+    let candidate_id = glossary_pending_candidates(Some(&opened), &layers, &disabled, &[])
         .expect("liet ke bang cho")
         .into_iter()
         .next()
@@ -715,7 +715,7 @@ fn glossary_approve_candidate_with_a_suggestion_creates_a_confirmed_entry() {
         }],
     )
     .expect("chen ung vien quet");
-    let candidate_id = glossary_pending_candidates(Some(&opened), &layers, &disabled)
+    let candidate_id = glossary_pending_candidates(Some(&opened), &layers, &disabled, &[])
         .expect("liet ke bang cho")
         .into_iter()
         .find(|c| c.source_term == "北涼")
@@ -733,7 +733,7 @@ fn glossary_approve_candidate_with_a_suggestion_creates_a_confirmed_entry() {
 
     // Hang ung vien: resolution = 'approved', khong con trong bang CHO DUYET.
     let still_pending =
-        glossary_pending_candidates(Some(&opened), &layers, &disabled).expect("liet ke lai");
+        glossary_pending_candidates(Some(&opened), &layers, &disabled, &[]).expect("liet ke lai");
     assert!(
         still_pending.iter().all(|c| c.id != candidate_id),
         "ung vien da duyet (co de xuat) khong con trong bang cho DUYET"
@@ -823,7 +823,7 @@ fn glossary_approve_candidate_on_an_already_decided_candidate_changes_nothing() 
         }],
     )
     .expect("chen ung vien quet");
-    let candidate_id = glossary_pending_candidates(Some(&opened), &layers, &disabled)
+    let candidate_id = glossary_pending_candidates(Some(&opened), &layers, &disabled, &[])
         .expect("liet ke bang cho")
         .into_iter()
         .find(|c| c.source_term == "青丘")
@@ -912,7 +912,7 @@ fn glossary_reject_candidate_removes_the_row_from_the_pending_queue_and_writes_n
         }],
     )
     .expect("chen ung vien quet");
-    let candidate_id = glossary_pending_candidates(Some(&opened), &layers, &disabled)
+    let candidate_id = glossary_pending_candidates(Some(&opened), &layers, &disabled, &[])
         .expect("liet ke bang cho")
         .into_iter()
         .find(|c| c.source_term == "落雁城")
@@ -923,7 +923,7 @@ fn glossary_reject_candidate_removes_the_row_from_the_pending_queue_and_writes_n
         .expect("bo ung vien qua commands::glossary");
 
     let still_pending =
-        glossary_pending_candidates(Some(&opened), &layers, &disabled).expect("liet ke lai");
+        glossary_pending_candidates(Some(&opened), &layers, &disabled, &[]).expect("liet ke lai");
     assert!(
         still_pending.iter().all(|c| c.id != candidate_id),
         "ung vien da bo khong con trong bang cho DUYET"
@@ -976,7 +976,7 @@ fn glossary_reject_candidate_on_an_already_approved_candidate_changes_nothing() 
         }],
     )
     .expect("chen ung vien quet");
-    let candidate_id = glossary_pending_candidates(Some(&opened), &layers, &disabled)
+    let candidate_id = glossary_pending_candidates(Some(&opened), &layers, &disabled, &[])
         .expect("liet ke bang cho")
         .into_iter()
         .find(|c| c.source_term == "焚炎谷")
@@ -1063,7 +1063,7 @@ fn glossary_pending_candidates_orders_by_occurrence_count_desc_then_id_asc_for_t
     )
     .expect("chen ung vien tan suat cao nhat, id lon nhat");
 
-    let rows = glossary_pending_candidates(Some(&opened), &layers, &disabled)
+    let rows = glossary_pending_candidates(Some(&opened), &layers, &disabled, &[])
         .expect("liet ke bang cho qua commands::glossary");
     let terms: Vec<&str> = rows.iter().map(|c| c.source_term.as_str()).collect();
     assert_eq!(
@@ -1103,10 +1103,10 @@ fn glossary_pending_candidates_returns_the_same_order_across_two_consecutive_cal
     )
     .expect("chen hai ung vien dong hang");
 
-    let first =
-        glossary_pending_candidates(Some(&opened), &layers, &disabled).expect("lan mo thu nhat");
-    let second =
-        glossary_pending_candidates(Some(&opened), &layers, &disabled).expect("lan mo thu hai");
+    let first = glossary_pending_candidates(Some(&opened), &layers, &disabled, &[])
+        .expect("lan mo thu nhat");
+    let second = glossary_pending_candidates(Some(&opened), &layers, &disabled, &[])
+        .expect("lan mo thu hai");
 
     let first_ids: Vec<i64> = first.iter().map(|c| c.id).collect();
     let second_ids: Vec<i64> = second.iter().map(|c| c.id).collect();

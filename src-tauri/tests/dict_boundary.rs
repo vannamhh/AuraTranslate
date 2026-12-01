@@ -392,7 +392,7 @@ const SRC_ONLY_RS_FLOOR: usize = 144;
 /// ⚠️ **Một nguồn mới được dựng ⇒ thêm `code` của nó vào đây.** Đó là một việc phải làm tay,
 /// và nó phải ở lại như vậy: đọc danh sách từ chính bốn tệp `.db` là để cổng **im lặng tự
 /// tắt** trên một máy chưa dựng dữ liệu — đúng thứ `SRC_ONLY_RS_FLOOR` tồn tại để chặn.
-const REAL_SOURCE_CODES: [&str; 10] = [
+const REAL_SOURCE_CODES: [&str; 11] = [
     "cc-cedict",
     "cvdict",
     "en-wiktionary",
@@ -402,6 +402,7 @@ const REAL_SOURCE_CODES: [&str; 10] = [
     "viwiktionary-en",
     "thieu-chuu",
     "tran-van-chanh",
+    "dao-duy-anh",
     "vietphrase",
 ];
 

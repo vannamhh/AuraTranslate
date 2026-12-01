@@ -177,3 +177,12 @@ pub fn insert_meta(conn: &Connection, layer: &str, built_at: &str) -> rusqlite::
     ))?;
     Ok(())
 }
+
+/// Detachable layers only; `dict-core.db` must not carry this key.
+pub fn insert_priority(conn: &Connection, priority: u32) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO dict_meta (key, value) VALUES ('priority', ?1)",
+        params![priority.to_string()],
+    )?;
+    Ok(())
+}

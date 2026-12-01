@@ -96,10 +96,11 @@ pub fn read_han_viet(
     layers: Option<&DictLayers>,
     chars: &[String],
     disabled: &BTreeSet<String>,
+    order: &[String],
 ) -> HanVietLookup {
     let refs: Vec<&str> = chars.iter().map(String::as_str).collect();
     let empty = DictLayers::empty();
-    lookup_han_viet(layers.unwrap_or(&empty), &refs, disabled)
+    lookup_han_viet(layers.unwrap_or(&empty), &refs, disabled, order)
 }
 
 /// **Ghi công của mọi nguồn trong mọi tệp đang gắn** — Story 1.19, AC1 · AC7 · AC10.
@@ -475,7 +476,8 @@ pub mod wire {
         let managed = app.try_state::<DictLayers>();
         let store = app.try_state::<Store>();
         let disabled = super::disabled_sources(store.as_deref());
-        super::read_han_viet(managed.as_deref(), &chars, &disabled)
+        let order = super::source_order(store.as_deref());
+        super::read_han_viet(managed.as_deref(), &chars, &disabled, &order)
     }
 
     /// Vỏ IPC của [`super::lookup`].

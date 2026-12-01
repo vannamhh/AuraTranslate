@@ -419,6 +419,7 @@ export function placeDictSource(code: string, toIndex: number): void {
 
       const query = currentQuery.value
       if (query !== null) void runLookup(query)
+      void refreshHanViet()
     })
     .catch((err: unknown) => {
       console.warn(`[dict] hàng đợi lưu thứ tự nguồn ném ngoài dự kiến: ${String(err)}`)

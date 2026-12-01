@@ -161,6 +161,7 @@ fn ledger_injected_terms_are_at_the_same_span_as_the_grids_confirmed_marks() {
         MatchLang::En,
         &layers,
         &disabled,
+        &[],
     )
     .expect("marks khong loi");
 
@@ -536,6 +537,7 @@ fn a_pending_term_overlapping_a_confirmed_term_suppresses_both_and_the_ledger_na
         MatchLang::En,
         &layers,
         &disabled,
+        &[],
     )
     .expect("marks khong loi");
     assert_eq!(marks.len(), 1, "grid: {marks:?}");

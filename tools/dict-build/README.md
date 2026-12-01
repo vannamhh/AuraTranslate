@@ -7,10 +7,11 @@ theo `../../dict-manifest.toml`.
 
 > 🔴 **SÁU nguồn nền nhưng NĂM thư mục nguồn thô.** Xem §Một tệp thô, hai vai.
 
-Bốn lớp GỠ RỜI (Thiều Chửu · Cổ hán văn · VietPhrase · HVTĐTD) thuộc **Story 1.10**
-(AD-10) — mỗi lớp một tệp `.db` riêng, dùng lại đúng lược đồ `dict_source` của
-`src/schema.rs`. **Story 1.10 giao HAI trong bốn lớp** (Thiều Chửu · VietPhrase); hai
-lớp còn lại (HVTĐTD · Cổ hán văn) chưa có nguồn thô — xem `deferred-work.md`.
+Bốn lớp GỠ RỜI — `thieu-chuu` · `vietphrase` · `tran-van-chanh` · `dao-duy-anh`, đúng
+`DETACHABLE_ALL` — mỗi lớp một tệp `.db` riêng (AD-10), dùng lại đúng lược đồ
+`dict_source` của `src/schema.rs`. Hai lớp sau (Trần Văn Chánh, Đào Duy Anh) còn trong
+bản quyền; nguồn thô của Đào Duy Anh là `raw/dao_duy_anh/final.jsonl`. Mỗi tệp gỡ rời
+mang `dict_meta('priority')` (AD-71).
 
 ## Hình dạng (chốt ở Story 1.9)
 
@@ -50,9 +51,10 @@ cargo run --manifest-path tools/dict-build/Cargo.toml -- \
   --raw tools/dict-build/raw --out-dir tools/dict-build/out [--layer <code>]
 ```
 
-`--layer` nhận `base` · `thieu-chuu` · `vietphrase` · `all` (mặc định `all`).
-`--layer all` dựng **đúng ba** tệp — `dict-core.db` · `dict-thieu-chuu.db` ·
-`dict-vietphrase.db` — và hỏng nếu **bất kỳ** lớp nào thiếu nguồn thô (không có
+`--layer` nhận `base` · `thieu-chuu` · `vietphrase` · `tran-van-chanh` · `dao-duy-anh` ·
+`all` (mặc định `all`). `--layer all` dựng **đúng năm** tệp — `dict-core.db` ·
+`dict-thieu-chuu.db` · `dict-vietphrase.db` · `dict-tran-van-chanh.db` ·
+`dict-dao-duy-anh.db` — và hỏng nếu **bất kỳ** lớp nào thiếu nguồn thô (không có
 chế độ bỏ qua lớp thiếu). `--out` (tham số cũ, một tệp) không còn được nhận — CLI
 báo lỗi tường minh nêu tên tham số thay thế thay vì âm thầm hiểu nhầm.
 

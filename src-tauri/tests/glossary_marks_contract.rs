@@ -85,6 +85,7 @@ fn chinese_exact_match_marks_the_whole_term() {
         MatchLang::Zh,
         &layers,
         &disabled,
+        &[],
     )
     .expect("khop khong duoc loi");
 
@@ -134,6 +135,7 @@ fn a_term_cutting_across_a_jieba_token_boundary_produces_no_mark() {
         MatchLang::Zh,
         &layers,
         &disabled,
+        &[],
     )
     .expect("khong loi");
 
@@ -177,6 +179,7 @@ fn an_english_inflected_form_is_marked_from_its_base_term() {
         MatchLang::En,
         &layers,
         &disabled,
+        &[],
     )
     .expect("khong loi");
 
@@ -222,6 +225,7 @@ fn an_english_inflected_surface_carries_the_base_source_term_not_the_surface() {
         MatchLang::En,
         &layers,
         &disabled,
+        &[],
     )
     .expect("khong loi");
 
@@ -274,6 +278,7 @@ fn english_superlative_forms_are_not_marked_a_named_porter2_limit_ice_signed_202
         MatchLang::En,
         &layers,
         &disabled,
+        &[],
     )
     .expect("khong loi");
 
@@ -320,6 +325,7 @@ fn a_pending_entry_is_marked_with_is_confirmed_false_and_translation_null() {
         MatchLang::Zh,
         &layers,
         &disabled,
+        &[],
     )
     .expect("khong loi");
 
@@ -376,6 +382,7 @@ fn the_work_tier_wins_over_global_when_both_tiers_share_a_source_term() {
         MatchLang::Zh,
         &layers,
         &disabled,
+        &[],
     )
     .expect("khong loi");
 
@@ -428,6 +435,7 @@ fn with_no_work_open_only_the_global_tier_is_matched_and_no_error_is_raised() {
         MatchLang::En,
         &layers,
         &disabled,
+        &[],
     )
     .expect("chua mo Tac pham KHONG duoc la mot loi");
     assert_eq!(marks.len(), 1);
@@ -435,9 +443,16 @@ fn with_no_work_open_only_the_global_tier_is_matched_and_no_error_is_raised() {
 
     // Va qua chinh be mat IPC (`commands::glossary::glossary_marks_for_chapter`) voi
     // `open: None` -- cung mot menh de, do o CA HAI tang.
-    let via_command =
-        glossary_marks_for_chapter(Some(&global), None, "hello world", "en", &layers, &disabled)
-            .expect("lenh IPC cung khong duoc loi khi chua mo Tac pham");
+    let via_command = glossary_marks_for_chapter(
+        Some(&global),
+        None,
+        "hello world",
+        "en",
+        &layers,
+        &disabled,
+        &[],
+    )
+    .expect("lenh IPC cung khong duoc loi khi chua mo Tac pham");
     assert_eq!(via_command.len(), 1);
     assert_eq!(via_command[0].tier, "global");
 
@@ -492,6 +507,7 @@ fn overlapping_matches_of_different_lengths_keep_only_the_longest_span() {
         MatchLang::Zh,
         &layers,
         &disabled,
+        &[],
     )
     .expect("khong loi");
 
@@ -572,6 +588,7 @@ fn overlapping_matches_of_equal_length_keep_only_the_leftmost_span() {
         MatchLang::Zh,
         &layers,
         &disabled,
+        &[],
     )
     .expect("khong loi");
 
@@ -625,6 +642,7 @@ fn a_term_outside_the_bmp_produces_a_correct_codepoint_span_without_panicking() 
         MatchLang::Zh,
         &layers,
         &disabled,
+        &[],
     )
     .expect("khong panic, khong loi");
 
@@ -662,6 +680,7 @@ fn an_empty_glossary_matches_nothing_and_ok_empty_is_distinguishable_from_a_look
         MatchLang::En,
         &layers,
         &disabled,
+        &[],
     );
 
     // `Ok(vec![])` -- mot KET QUA thanh cong rong, phan biet duoc voi `Err(..)` (ca ke tiep)
@@ -688,7 +707,7 @@ fn a_missing_global_store_is_an_error_carrying_a_message_key_not_an_empty_ok() {
     let disabled = std::collections::BTreeSet::new();
     // `global: None` -- kho chua bao gio duoc `app.manage`, cung hinh dang "kho khong mo
     // duoc" ma moi lenh khac cua `commands::glossary` dung `store_is_missing()` de dien dat.
-    let err = glossary_marks_for_chapter(None, None, "van ban", "en", &layers, &disabled)
+    let err = glossary_marks_for_chapter(None, None, "van ban", "en", &layers, &disabled, &[])
         .expect_err("global.db vang mat PHAI la mot loi, khong `Ok(vec![])`");
 
     assert_eq!(
@@ -726,6 +745,7 @@ fn a_work_tier_store_closed_mid_session_is_an_error_not_an_empty_ok() {
         MatchLang::Zh,
         &layers,
         &disabled,
+        &[],
     )
     .expect_err("tang Tac pham dong giua chung PHAI la mot loi, khong `Ok(vec![])`");
 
@@ -788,6 +808,7 @@ fn the_work_tier_wins_over_global_through_the_real_glossary_marks_for_chapter_su
         "zh",
         &layers,
         &disabled,
+        &[],
     )
     .expect("khong loi qua be mat IPC that");
 
@@ -856,6 +877,7 @@ fn a_chinese_term_placed_right_across_the_newline_joiner_produces_no_mark() {
         MatchLang::Zh,
         &layers,
         &disabled,
+        &[],
     )
     .expect("khong loi");
     assert_eq!(
@@ -879,6 +901,7 @@ fn a_chinese_term_placed_right_across_the_newline_joiner_produces_no_mark() {
         MatchLang::Zh,
         &layers,
         &disabled,
+        &[],
     )
     .expect("khong loi");
     assert!(
@@ -918,6 +941,7 @@ fn an_english_multi_word_term_placed_right_across_the_newline_joiner_produces_no
         MatchLang::En,
         &layers,
         &disabled,
+        &[],
     )
     .expect("khong loi");
     assert_eq!(
@@ -940,6 +964,7 @@ fn an_english_multi_word_term_placed_right_across_the_newline_joiner_produces_no
         MatchLang::En,
         &layers,
         &disabled,
+        &[],
     )
     .expect("khong loi");
     assert!(
@@ -968,6 +993,7 @@ fn marks_for_source_text_fails_loudly_when_the_resolver_reports_work_but_no_stor
         MatchLang::En,
         &layers,
         &disabled,
+        &[],
     );
     assert!(
         matches!(result, Err(GlossaryError::WorkContextMismatch)),
@@ -997,6 +1023,7 @@ fn marks_for_source_text_fails_loudly_when_a_store_is_given_without_a_work_tier_
         MatchLang::En,
         &layers,
         &disabled,
+        &[],
     );
     assert!(
         matches!(result, Err(GlossaryError::WorkContextMismatch)),
@@ -1032,6 +1059,7 @@ fn a_mark_carries_the_term_origin_and_category_of_the_entry_on_the_wire() {
         MatchLang::Zh,
         &layers,
         &disabled,
+        &[],
     )
     .expect("khong loi");
     let wire = auratranslate_lib::commands::glossary::GlossaryMarkWire::from(marks[0].clone());
@@ -1072,6 +1100,7 @@ fn a_simplified_term_marks_a_traditional_sentence_once() {
         MatchLang::Zh,
         &layers,
         &disabled,
+        &[],
     )
     .expect("khop khong duoc loi");
 
@@ -1110,6 +1139,7 @@ fn the_verbatim_entry_gets_the_one_mark_when_a_simplified_and_a_traditional_entr
         MatchLang::Zh,
         &layers,
         &disabled,
+        &[],
     )
     .expect("khop khong duoc loi");
 
@@ -1157,6 +1187,7 @@ fn the_work_tier_wins_between_two_fold_only_entries_of_different_tiers() {
         MatchLang::Zh,
         &layers,
         &disabled,
+        &[],
     )
     .expect("khong loi");
 
@@ -1198,6 +1229,7 @@ fn english_terms_on_one_span_keep_term_order_without_a_verbatim_preference() {
         MatchLang::En,
         &layers,
         &disabled,
+        &[],
     )
     .expect("khop khong duoc loi");
 
@@ -1245,6 +1277,7 @@ fn a_verbatim_global_entry_beats_a_fold_only_work_entry() {
         MatchLang::Zh,
         &layers,
         &disabled,
+        &[],
     )
     .expect("khop khong duoc loi");
 

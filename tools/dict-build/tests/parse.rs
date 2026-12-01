@@ -791,6 +791,44 @@ fn tran_van_chanh_builds_from_fixture_with_verbatim_multi_reading_kept() {
     );
 }
 
+/// Lớp gỡ rời thứ tư `dao-duy-anh` qua đường dựng thật trên fixture: mục từ ghép, tiền tố
+/// lĩnh vực, ghi chú soát, `raw` thay gloss thiếu, và hai dòng bị bỏ có đếm.
+#[test]
+fn dao_duy_anh_builds_from_fixture_with_field_prefix_note_and_counted_issues() {
+    let (_dir, out, report) = build_detachable_fixture_db("dao-duy-anh");
+    let stats = &report.per_source[0];
+    assert_eq!(stats.source_code, "dao-duy-anh");
+    assert_eq!(stats.entries, 5);
+    assert_eq!(stats.lines_skipped, 3);
+
+    let conn = Connection::open(&out).unwrap();
+    let (han_viet, gloss): (String, String) = conn
+        .query_row(
+            "SELECT e.han_viet, s.gloss FROM dict_entry e JOIN dict_sense s ON s.entry_id = e.id WHERE e.headword = '阿旁'",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(han_viet, "a bàng");
+    assert_eq!(gloss, "(Phạn) Quỉ đầu trâu ở cung Diêm Vương.");
+    let note: String = conn
+        .query_row(
+            "SELECT s.note FROM dict_entry e JOIN dict_sense s ON s.entry_id = e.id WHERE e.headword = '顧恤'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(note.starts_with("Sách in 固恤"));
+    let raw_gloss: String = conn
+        .query_row(
+            "SELECT s.gloss FROM dict_entry e JOIN dict_sense s ON s.entry_id = e.id WHERE e.headword = '椄'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(raw_gloss, "Tiếp 椄 Chắp cây (greffe).");
+}
+
 /// AC3 vế cơ chế: SHA-256 và kích thước byte được in ra và khớp tệp thật.
 #[test]
 fn build_report_includes_a_real_sha256_and_matching_size() {

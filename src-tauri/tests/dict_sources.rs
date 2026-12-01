@@ -70,7 +70,7 @@ fn lookup_grouped(
 
 /// Gom âm Hán Việt **không tắt nguồn nào**.
 fn lookup_han_viet(layers: &DictLayers, chars: &[&str]) -> HanVietLookup {
-    auratranslate_lib::core::dict::lookup_han_viet(layers, chars, &BTreeSet::new())
+    auratranslate_lib::core::dict::lookup_han_viet(layers, chars, &BTreeSet::new(), &[])
 }
 
 /// Đường sản phẩm Panel Lookup (`commands::dict::lookup`), **không tắt nguồn nào**.
@@ -83,7 +83,7 @@ fn command_lookup(
 
 /// Đường sản phẩm tab Hán Việt (`commands::dict::read_han_viet`), **không tắt nguồn nào**.
 fn command_read_han_viet(layers: Option<&DictLayers>, chars: &[String]) -> HanVietLookup {
-    auratranslate_lib::commands::dict::read_han_viet(layers, chars, &BTreeSet::new())
+    auratranslate_lib::commands::dict::read_han_viet(layers, chars, &BTreeSet::new(), &[])
 }
 
 /// 🔴 Trần pha một (Quyết định #4, Story 1.17) — mọi fixture của tệp này có dưới hai
@@ -4705,7 +4705,8 @@ fn disabling_a_detachable_source_changes_the_reading_it_does_not_erase_it() {
     assert_eq!(reading.primary, "am-cua-lop-go-roi");
     assert_eq!(reading.source_code, "fx-hv");
 
-    let after = auratranslate_lib::core::dict::lookup_han_viet(&layers, &["山"], &off(&["fx-hv"]));
+    let after =
+        auratranslate_lib::core::dict::lookup_han_viet(&layers, &["山"], &off(&["fx-hv"]), &[]);
     let reading = after.characters[0]
         .reading
         .as_ref()
@@ -4742,6 +4743,7 @@ fn turning_off_every_reading_source_leaves_the_layers_loaded_flag_alone() {
         &layers,
         &["山"],
         &off(&["fx-core-a", "fx-core-b", "fx-hv", "fx-vp"]),
+        &[],
     );
 
     assert!(result.characters[0].reading.is_none());
@@ -5926,6 +5928,169 @@ fn a_source_whose_matched_entries_carry_no_sense_is_left_out_of_the_lookup() {
             group.source.code
         );
     }
+
+    layers.close();
+    cleanup(&dir);
+}
+
+fn set_priority(dir: &Path, file: &str, priority: Option<&str>) {
+    let conn = rusqlite::Connection::open(dir.join(file))
+        .unwrap_or_else(|e| panic!("mở {file} để ghi priority: {e}"));
+    if let Some(value) = priority {
+        conn.execute(
+            "INSERT INTO dict_meta (key, value) VALUES ('priority', ?1)",
+            rusqlite::params![value],
+        )
+        .unwrap_or_else(|e| panic!("ghi priority cho {file}: {e}"));
+    }
+    conn.close()
+        .unwrap_or_else(|(_, e)| panic!("đóng {file}: {e}"));
+}
+
+fn build_ranked_han_viet_layers(tag: &str) -> PathBuf {
+    let dir = temp_dir(tag);
+    build_all_layers(&dir);
+    set_han_viet(&dir, "zzz.db", 1, "am-cua-lop-nen");
+    set_han_viet(&dir, "mmm.db", 1, "am-cua-hv");
+    set_han_viet(&dir, "aaa.db", 2, "am-cua-vp");
+    set_priority(&dir, "mmm.db", Some("20"));
+    set_priority(&dir, "aaa.db", Some("10"));
+    dir
+}
+
+fn han_viet_of_shan(layers: &DictLayers, order: &[String]) -> (String, String) {
+    let result =
+        auratranslate_lib::core::dict::lookup_han_viet(layers, &["山"], &BTreeSet::new(), order);
+    let reading = result.characters[0].reading.clone().expect("山 có âm");
+    (reading.primary, reading.source_code)
+}
+
+#[test]
+fn default_order_follows_the_file_rank_not_the_layer_code() {
+    let dir = build_ranked_han_viet_layers("rank-default");
+    let layers = DictLayers::open(&dir);
+
+    assert_eq!(layer_ids(&layers), ["base", "vp-fixture", "hv-fixture"]);
+    assert_eq!(
+        han_viet_of_shan(&layers, &[]),
+        ("am-cua-vp".to_owned(), "fx-vp".to_owned()),
+        "hạng 10 thắng hạng 20 dù mã `hv-fixture` đứng trước theo chữ cái"
+    );
+
+    layers.close();
+    cleanup(&dir);
+}
+
+#[test]
+fn user_order_overrides_the_file_rank_for_the_han_viet_race() {
+    let dir = build_ranked_han_viet_layers("rank-override");
+    let layers = DictLayers::open(&dir);
+
+    assert_eq!(
+        han_viet_of_shan(&layers, &["fx-hv".to_owned()]),
+        ("am-cua-hv".to_owned(), "fx-hv".to_owned())
+    );
+    assert_eq!(
+        han_viet_of_shan(&layers, &["fx-core-a".to_owned()]),
+        ("am-cua-lop-nen".to_owned(), "fx-core-a".to_owned()),
+        "thứ tự người dùng áp cả cho nguồn của lớp nền"
+    );
+
+    layers.close();
+    cleanup(&dir);
+}
+
+#[test]
+fn a_file_without_a_rank_sorts_after_every_ranked_file() {
+    let dir = build_ranked_han_viet_layers("rank-missing");
+    let conn = rusqlite::Connection::open(dir.join("aaa.db")).unwrap();
+    conn.execute("DELETE FROM dict_meta WHERE key = 'priority'", [])
+        .unwrap();
+    conn.close().unwrap_or_else(|(_, e)| panic!("{e}"));
+    let layers = DictLayers::open(&dir);
+
+    assert_eq!(layer_ids(&layers), ["base", "hv-fixture", "vp-fixture"]);
+    assert_eq!(
+        han_viet_of_shan(&layers, &[]),
+        ("am-cua-hv".to_owned(), "fx-hv".to_owned())
+    );
+
+    layers.close();
+    cleanup(&dir);
+}
+
+fn make_core_b_a_second_shan(dir: &Path) {
+    let conn = rusqlite::Connection::open(dir.join("zzz.db")).unwrap();
+    conn.execute(
+        "UPDATE dict_entry SET headword = '山', han_viet = 'am-cua-core-b' WHERE id = 3",
+        [],
+    )
+    .unwrap();
+    conn.close().unwrap_or_else(|(_, e)| panic!("{e}"));
+}
+
+#[test]
+fn two_codes_ranked_together_follow_their_position_in_the_user_order() {
+    let dir = build_ranked_han_viet_layers("rank-two-codes");
+    let layers = DictLayers::open(&dir);
+
+    assert_eq!(
+        han_viet_of_shan(&layers, &["fx-hv".to_owned(), "fx-vp".to_owned()]),
+        ("am-cua-hv".to_owned(), "fx-hv".to_owned())
+    );
+    assert_eq!(
+        han_viet_of_shan(&layers, &["fx-vp".to_owned(), "fx-hv".to_owned()]),
+        ("am-cua-vp".to_owned(), "fx-vp".to_owned())
+    );
+
+    layers.close();
+    cleanup(&dir);
+}
+
+#[test]
+fn a_code_absent_from_the_user_order_keeps_the_default_order() {
+    let dir = build_ranked_han_viet_layers("rank-unknown-code");
+    let layers = DictLayers::open(&dir);
+
+    assert_eq!(
+        han_viet_of_shan(&layers, &["khong-ton-tai".to_owned()]),
+        ("am-cua-vp".to_owned(), "fx-vp".to_owned())
+    );
+
+    layers.close();
+    cleanup(&dir);
+}
+
+#[test]
+fn an_unranked_base_source_does_not_ride_a_ranked_base_source() {
+    let dir = build_ranked_han_viet_layers("rank-base-rows");
+    make_core_b_a_second_shan(&dir);
+    let layers = DictLayers::open(&dir);
+
+    assert_eq!(
+        han_viet_of_shan(&layers, &["fx-core-b".to_owned()]),
+        ("am-cua-core-b".to_owned(), "fx-core-b".to_owned()),
+        "nguồn nền được xếp đứng trước mọi nguồn không xếp"
+    );
+    assert_eq!(
+        han_viet_of_shan(&layers, &["fx-hv".to_owned()]),
+        ("am-cua-hv".to_owned(), "fx-hv".to_owned())
+    );
+    let without_core_b = auratranslate_lib::core::dict::lookup_han_viet(
+        &layers,
+        &["山"],
+        &off(&["fx-core-b"]),
+        &["fx-core-b".to_owned()],
+    );
+    let reading = without_core_b.characters[0]
+        .reading
+        .clone()
+        .expect("山 có âm");
+    assert_eq!(
+        (reading.primary, reading.source_code),
+        ("am-cua-vp".to_owned(), "fx-vp".to_owned()),
+        "fx-core-a không xếp thì không đi ké fx-core-b để thắng nguồn gỡ rời"
+    );
 
     layers.close();
     cleanup(&dir);

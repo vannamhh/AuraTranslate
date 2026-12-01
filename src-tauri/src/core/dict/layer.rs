@@ -323,6 +323,7 @@ pub struct DictLayer {
     schema_version: u32,
     sources: Vec<SourceInfo>,
     gloss_langs: Vec<(String, Option<String>)>,
+    priority: Option<i64>,
 }
 
 impl DictLayer {
@@ -345,14 +346,16 @@ impl DictLayer {
 
                 let layer = meta_row(conn, "layer")?;
                 let schema_version = meta_row(conn, "schema_version")?;
+                let priority = meta_row(conn, "priority")?;
 
-                Ok((user_version, layer, schema_version))
+                Ok((user_version, layer, schema_version, priority))
             })
             .map_err(|err| SkipReason::MetaUnreadable {
                 detail: err.to_string(),
             })?;
 
-        let (raw_version, layer, schema_version) = meta;
+        let (raw_version, layer, schema_version, priority) = meta;
+        let priority = priority.and_then(|value| value.parse::<i64>().ok());
 
         // Một giá trị âm hay lớn hơn `u32` không phải một phiên bản ứng dụng này biết;
         // nó đi cùng đường với *"quá mới"*, không đi đường *"chắc là 1"*.
@@ -436,7 +439,17 @@ impl DictLayer {
             schema_version: file_version,
             sources,
             gloss_langs,
+            priority,
         })
+    }
+
+    /// `None` when the file has no `priority` key or its value is not an integer.
+    pub fn priority(&self) -> Option<i64> {
+        self.priority
+    }
+
+    pub fn source_codes(&self) -> impl Iterator<Item = &str> {
+        self.sources.iter().map(|source| source.code.as_str())
     }
 
     /// Đường dẫn tệp `.db` của lớp này.
@@ -761,9 +774,15 @@ fn meta_row(conn: ReadHandle<'_>, key: &str) -> SqlResult<Option<String>> {
         })
 }
 
-/// Khoá sắp xếp của AC3 — `base` trước *(`false < true`)*, rồi mã lớp, rồi đường dẫn.
-fn order_key(layer: &DictLayer) -> (bool, &str, &Path) {
-    (layer.layer != BASE_LAYER, &layer.layer, layer.path())
+/// The `priority.is_none()` flag keeps unranked files after ranked ones; the `0` is never compared across that flag.
+fn order_key(layer: &DictLayer) -> (bool, bool, i64, &str, &Path) {
+    (
+        layer.layer != BASE_LAYER,
+        layer.priority.is_none(),
+        layer.priority.unwrap_or(0),
+        &layer.layer,
+        layer.path(),
+    )
 }
 
 /// Lớp mới có va vào một lớp đã nhận không — theo **danh tính** hoặc theo **mã nguồn**.

@@ -1731,6 +1731,10 @@ fn load_resolved_glossary(
 /// [`suggest_han_viet_batch`] — **một lượt gọi cho cả tập**, không một lượt cho mỗi dấu; mục
 /// ĐÃ CHỐT nhận thẳng [`HanVietSuggestion::NotRequested`] (§Design Notes của story: một đề
 /// xuất cho mục đã có bản dịch thật không có chỗ tiêu thụ).
+#[expect(
+    clippy::too_many_arguments,
+    reason = "`disabled` and `order` are the two user source settings, passed as each caller reads them"
+)]
 pub fn marks_for_source_text(
     resolver: &ScopeResolver,
     global: &Store,
@@ -1739,6 +1743,7 @@ pub fn marks_for_source_text(
     lang: MatchLang,
     layers: &DictLayers,
     disabled: &BTreeSet<String>,
+    order: &[String],
 ) -> Result<Vec<GlossaryMark>, GlossaryError> {
     // Keeps the two-arg signature here (`ai_boundary.rs` locks `core::ai::rag`'s five
     // allowed imports from this module); bundles a WorkContext internally instead. A
@@ -1760,7 +1765,7 @@ pub fn marks_for_source_text(
         .filter(|entry| !entry.is_confirmed())
         .map(|entry| entry.source_term.as_str())
         .collect();
-    let suggestions = suggest_han_viet_batch(layers, disabled, &pending_terms);
+    let suggestions = suggest_han_viet_batch(layers, disabled, order, &pending_terms);
     // `source_term -> HanVietSuggestion` -- `pending_terms`/`suggestions` cùng thứ tự, cùng
     // độ dài (`suggest_han_viet_batch` giữ nguyên vị trí đầu vào), nên zip là an toàn; khoá
     // bằng `source_term` (không bằng vị trí) để tra lại KHÔNG phụ thuộc thứ tự lặp bên dưới.

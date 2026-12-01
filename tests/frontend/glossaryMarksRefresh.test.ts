@@ -47,6 +47,8 @@ const FAKE_DICT_SOURCE: SourceAttribution = {
  * nguyên câu trả lời CUỐI nếu hàng đợi cạn. */
 let hangDoiMarks: { marks: GlossaryMark[] | null; error: unknown }[] = []
 let soLuotGoiMarks = 0
+let soLuotReadHanViet = 0
+let vanBanNguonGia = 'khong dung o day'
 async function traDauGia() {
   soLuotGoiMarks += 1
   // ⚠️ Hàng đợi RỖNG là một nhánh CÓ TÊN, không một fallback ngầm sau `??`.
@@ -87,7 +89,7 @@ const CHUONG_B_SEGMENTS: ChapterSegment[] = [
 
 async function docNguyenVanGia() {
   return {
-    chapter: { chapter_id: chuongDangMo.value, source_text: 'khong dung o day', source_lang: 'zh' },
+    chapter: { chapter_id: chuongDangMo.value, source_text: vanBanNguonGia, source_lang: 'zh' },
     error: null,
   }
 }
@@ -162,7 +164,15 @@ vi.mock('../../src/config/dict', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../src/config/dict')>()
   return {
     ...actual,
-    listDictSources: async () => ({ sources: [FAKE_DICT_SOURCE], skipped: [], error: null }),
+    listDictSources: async () => ({
+      sources: [FAKE_DICT_SOURCE, { ...FAKE_DICT_SOURCE, code: 'test-src-2' }],
+      skipped: [],
+      error: null,
+    }),
+    readHanViet: async (chars: readonly string[]) => {
+      soLuotReadHanViet += 1
+      return actual.readHanViet(chars)
+    },
   }
 })
 
@@ -202,6 +212,8 @@ beforeEach(() => {
   resetRecorder()
   hangDoiMarks = [{ marks: [], error: null }]
   soLuotGoiMarks = 0
+  soLuotReadHanViet = 0
+  vanBanNguonGia = 'khong dung o day'
   ketQuaMerge = { outcome: null, error: null }
   ketQuaAddTerm = { value: 1, error: null }
   chuongDangMo.value = FIXTURE_CHAPTER_ID
@@ -441,6 +453,21 @@ describe('bật/tắt một nguồn từ điển làm mới dấu Glossary của
     const o = document.querySelector('[data-col="src"][data-segment-id="11"] .glossary-confirmed')
     expect(o).not.toBeNull()
     expect(soLuotGoiMarks).toBe(soLuotSauKhiNapNguon + 1)
+    wrapper.unmount()
+  })
+
+  it('🔴 removing `refreshHanViet()` from `placeDictSource` turns this red: reordering sources never re-reads the Han Viet tab', async () => {
+    vanBanNguonGia = '你好'
+    const { dictSourcesState, wrapper } = await mountGrid()
+    await dictSourcesState.loadDictSources('')
+    await flushPromises()
+    const before = soLuotReadHanViet
+
+    dictSourcesState.placeDictSource('test-src-2', 0)
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    expect(soLuotReadHanViet).toBeGreaterThan(before)
     wrapper.unmount()
   })
 

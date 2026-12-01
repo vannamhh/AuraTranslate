@@ -1142,7 +1142,7 @@ pub struct HanVietLookup {
 /// | Tệp | hàng có `han_viet` | chứa `,` | chứa `\|` | chứa khoảng trắng |
 /// |---|---|---|---|---|
 /// | `dict-core.db` *(lớp NỀN)* | 1.145 | **284 = 24,8 %** | 0 | 1 |
-/// | `dict-tran-van-chanh.db` *(gỡ rời, ưu tiên CAO NHẤT)* | 22.030 | **2.326** | 0 | 2.397 |
+/// | `dict-tran-van-chanh.db` *(gỡ rời)* | 22.030 | **2.326** | 0 | 2.397 |
 /// | `dict-thieu-chuu.db` | 9.897 | 0 | 1.639 | 15 |
 ///
 /// ⚠️ **Bản đầu của Story 1.16 bỏ sót `,`** và mục bàn giao của `1-10c` đã cảnh báo đích
@@ -1168,9 +1168,7 @@ fn split_readings(raw: &str) -> Vec<String> {
 /// Lớp nào đọc TRƯỚC lớp nào, cho MỘT lượt gom — tính **đúng một lần**, không lặp lại
 /// cho mỗi ký tự (cùng doctrine `route`/`branch` của [`lookup_grouped`]).
 ///
-/// Quy tắc **phát biểu được**, không viết cứng tên lớp: *"lớp gỡ rời đứng trước dữ liệu tổng
-/// hợp"* — trong nhóm lớp gỡ rời, giữ nguyên thứ tự ổn định của [`DictLayers::layers`]
-/// (`base` trước rồi mã lớp tăng dần); lớp NỀN bị đẩy xuống cuối, sau MỌI lớp gỡ rời.
+/// Default race order only; the user order is applied per row in [`lookup_han_viet`].
 fn priority_order(layers: &DictLayers) -> Vec<&DictLayer> {
     let mut detachable: Vec<&DictLayer> = Vec::new();
     let mut base: Vec<&DictLayer> = Vec::new();
@@ -1214,6 +1212,7 @@ pub fn lookup_han_viet(
     layers: &DictLayers,
     chars: &[&str],
     disabled: &BTreeSet<String>,
+    source_order: &[String],
 ) -> HanVietLookup {
     use std::collections::HashMap;
 
@@ -1224,7 +1223,7 @@ pub fn lookup_han_viet(
 
     // Mỗi lớp trả về các hàng KHỚP (chưa chọn ưu tiên) cho TOÀN BỘ tập ký tự duy nhất —
     // một lượt gọi cho mỗi lớp, không N lượt cho N ký tự.
-    let mut by_layer: Vec<(&str, HashMap<&str, &HanVietHit>)> = Vec::new();
+    let mut by_layer: Vec<(&str, HashMap<&str, Vec<&HanVietHit>>)> = Vec::new();
     let mut hits_storage: Vec<Vec<HanVietHit>> = Vec::new();
 
     for layer in &order {
@@ -1244,9 +1243,9 @@ pub fn lookup_han_viet(
         //
         // ⚠️ Mệnh đề này ĐỨNG được **nhờ** phép lọc theo lô ở `han_viet.rs`. Với phép lọc
         // theo tập đầy đủ (bản đầu của Story 1.16), `out` nối theo thứ tự LÔ chứ không
-        // theo `e.id`, và `or_insert` dưới đây chọn theo thứ tự đến — tức âm phụ thuộc vị
+        // theo `e.id`, và chỉ số hàng dưới đây theo thứ tự đến — tức âm phụ thuộc vị
         // trí ký tự trong Chương. Đừng nới phép lọc đó ra mà không đọc lại dòng này.
-        let mut per_char: HashMap<&str, &HanVietHit> = HashMap::new();
+        let mut per_char: HashMap<&str, Vec<&HanVietHit>> = HashMap::new();
         for hit in hits {
             // Story 1.19 · §Quyết định #3a — hàng của một nguồn đã TẮT không được vào cuộc
             // đua ưu tiên. Bỏ ở đây (không ở vòng chọn dưới) để một ký tự vẫn rơi về lớp kế
@@ -1254,7 +1253,10 @@ pub fn lookup_han_viet(
             if disabled.contains(&hit.source_code) {
                 continue;
             }
-            per_char.entry(hit.character.as_str()).or_insert(hit);
+            per_char
+                .entry(hit.character.as_str())
+                .or_default()
+                .push(hit);
         }
         by_layer.push((layer.layer(), per_char));
     }
@@ -1263,28 +1265,48 @@ pub fn lookup_han_viet(
     let mut resolved: HashMap<&str, HanVietReading> = HashMap::new();
 
     for char_key in &unique {
-        for (_layer_name, per_char) in &by_layer {
-            if let Some(hit) = per_char.get(char_key) {
-                let all: Vec<String> = split_readings(&hit.reading)
+        let mut candidates: Vec<(usize, usize, usize, &HanVietHit)> = by_layer
+            .iter()
+            .enumerate()
+            .flat_map(|(layer_index, (_, per_char))| {
+                per_char
+                    .get(char_key)
+                    .into_iter()
+                    .flatten()
+                    .enumerate()
+                    .map(move |(row_index, hit)| (layer_index, row_index, *hit))
+            })
+            .map(|(layer_index, row_index, hit)| {
+                let rank = source_order
                     .iter()
-                    .map(|r| crate::core::diacritics::old_style_tone(r))
-                    .collect();
-                let Some(primary) = all.first().cloned() else {
-                    // Chuỗi thô toàn `|`/khoảng trắng — dữ liệu hỏng ở tầng nguồn; bỏ qua
-                    // hàng này, không panic, và tiếp tục xét lớp ưu tiên kế tiếp.
-                    continue;
-                };
-                sources_used.insert(hit.source_code.clone());
-                resolved.insert(
-                    char_key,
-                    HanVietReading {
-                        primary,
-                        all,
-                        source_code: hit.source_code.clone(),
-                    },
-                );
-                break;
-            }
+                    .position(|code| *code == hit.source_code)
+                    .unwrap_or(usize::MAX);
+                (rank, layer_index, row_index, hit)
+            })
+            .collect();
+        // User-order rank is the primary key; the default layer index (base last) only breaks ties.
+        candidates
+            .sort_by_key(|(rank, layer_index, row_index, _)| (*rank, *layer_index, *row_index));
+        for (_, _, _, hit) in candidates {
+            let all: Vec<String> = split_readings(&hit.reading)
+                .iter()
+                .map(|r| crate::core::diacritics::old_style_tone(r))
+                .collect();
+            let Some(primary) = all.first().cloned() else {
+                // Chuỗi thô toàn `|`/khoảng trắng — dữ liệu hỏng ở tầng nguồn; bỏ qua
+                // hàng này, không panic, và tiếp tục xét hàng ưu tiên kế tiếp.
+                continue;
+            };
+            sources_used.insert(hit.source_code.clone());
+            resolved.insert(
+                char_key,
+                HanVietReading {
+                    primary,
+                    all,
+                    source_code: hit.source_code.clone(),
+                },
+            );
+            break;
         }
     }
 

@@ -151,6 +151,7 @@ fn suggest_for_term(
 pub fn suggest_han_viet_batch(
     layers: &DictLayers,
     disabled: &BTreeSet<String>,
+    order: &[String],
     terms: &[&str],
 ) -> Vec<HanVietSuggestion> {
     // Dedupe MỌI ký tự Hán của CẢ LÔ, giữ thứ tự gặp lần đầu -- các ký tự không-Hán không
@@ -167,7 +168,7 @@ pub fn suggest_han_viet_batch(
     }
     let char_refs: Vec<&str> = unique_chars.iter().map(String::as_str).collect();
 
-    let lookup = lookup_han_viet(layers, &char_refs, disabled);
+    let lookup = lookup_han_viet(layers, &char_refs, disabled, order);
     let layers_loaded = lookup.layers_loaded;
 
     let mut readings: HashMap<char, Option<&HanVietReading>> =
@@ -234,7 +235,7 @@ mod tests {
     fn a_latin_term_is_not_chinese_even_with_zero_layers_loaded() {
         let layers = DictLayers::empty();
         let disabled = BTreeSet::new();
-        let out = suggest_han_viet_batch(&layers, &disabled, &["dragon"]);
+        let out = suggest_han_viet_batch(&layers, &disabled, &[], &["dragon"]);
         assert_eq!(out, vec![HanVietSuggestion::NotChinese]);
     }
 
@@ -242,7 +243,7 @@ mod tests {
     fn an_empty_term_is_not_chinese() {
         let layers = DictLayers::empty();
         let disabled = BTreeSet::new();
-        let out = suggest_han_viet_batch(&layers, &disabled, &[""]);
+        let out = suggest_han_viet_batch(&layers, &disabled, &[], &[""]);
         assert_eq!(out, vec![HanVietSuggestion::NotChinese]);
     }
 
@@ -250,7 +251,7 @@ mod tests {
     fn a_chinese_term_with_zero_layers_loaded_is_dict_unavailable_not_no_reading() {
         let layers = DictLayers::empty();
         let disabled = BTreeSet::new();
-        let out = suggest_han_viet_batch(&layers, &disabled, &["北涼"]);
+        let out = suggest_han_viet_batch(&layers, &disabled, &[], &["北涼"]);
         assert_eq!(out, vec![HanVietSuggestion::DictUnavailable]);
     }
 }

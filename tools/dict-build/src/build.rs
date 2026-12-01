@@ -461,6 +461,7 @@ fn run_detachable_layer<F, I>(
     out_path: &Path,
     meta: &sources_meta::SourceMeta,
     source_version: &str,
+    priority: u32,
     parse_fn: F,
 ) -> Result<BuildReport, Box<dyn std::error::Error>>
 where
@@ -478,6 +479,7 @@ where
     {
         let tx = conn.transaction()?;
         insert::insert_meta(&tx, meta.code, &built_at(&[raw_file_path]))?;
+        insert::insert_priority(&tx, priority)?;
 
         let source_id = insert::insert_source(&tx, meta, source_version)?;
         let mut stats = SourceStats::new(meta.code);
@@ -528,6 +530,8 @@ struct DetachableLayer {
     meta: &'static sources_meta::SourceMeta,
     raw_relative_path: &'static [&'static str],
     source_version: &'static str,
+    /// Lower wins; written to `dict_meta('priority')`, the only place this rank lives.
+    priority: u32,
     #[expect(
         clippy::type_complexity,
         reason = "one parser signature per source; a type alias would hide the per-source contract"
@@ -543,19 +547,29 @@ const DETACHABLE_LAYERS: &[DetachableLayer] = &[
         meta: &sources_meta::THIEU_CHUU,
         raw_relative_path: &["thieu_chuu", "TudienThienChuu.txt"],
         source_version: sources::thieu_chuu::SOURCE_VERSION,
+        priority: 10,
         parse: |r| Box::new(sources::thieu_chuu::parse(r)),
     },
     DetachableLayer {
         meta: &sources_meta::VIETPHRASE,
         raw_relative_path: &["vietphrase", "VietPhrase.txt"],
         source_version: sources::vietphrase::SOURCE_VERSION,
+        priority: 40,
         parse: |r| Box::new(sources::vietphrase::parse(r)),
     },
     DetachableLayer {
         meta: &sources_meta::TRAN_VAN_CHANH,
         raw_relative_path: &["tran_van_chanh", "Tu-dien-ThienChuu-TranVanChanh.tab"],
         source_version: sources::tran_van_chanh::SOURCE_VERSION,
+        priority: 30,
         parse: |r| Box::new(sources::tran_van_chanh::parse(r)),
+    },
+    DetachableLayer {
+        meta: &sources_meta::DAO_DUY_ANH,
+        raw_relative_path: &["dao_duy_anh", "final.jsonl"],
+        source_version: sources::dao_duy_anh::SOURCE_VERSION,
+        priority: 20,
+        parse: |r| Box::new(sources::dao_duy_anh::parse(r)),
     },
 ];
 
@@ -599,6 +613,7 @@ pub fn run_detachable_by_code(
         &out_dir.join(&name),
         layer.meta,
         layer.source_version,
+        layer.priority,
         layer.parse,
     )?;
     Ok((name, report))
@@ -637,8 +652,8 @@ fn require_all_raw_sources_present(raw_dir: &Path) -> Result<(), Box<dyn std::er
     Ok(())
 }
 
-/// `--layer all` (mặc định): dựng ĐÚNG base + hai lớp gỡ rời hôm nay — hỏng nếu BẤT KỲ
-/// lớp nào thiếu nguồn thô. Không có chế độ "bỏ qua lớp thiếu nguồn" (§Bẫy 7).
+/// `--layer all` (mặc định): dựng base + MỌI lớp gỡ rời trong `DETACHABLE_LAYERS` — hỏng nếu
+/// BẤT KỲ lớp nào thiếu nguồn thô. Không có chế độ "bỏ qua lớp thiếu nguồn" (§Bẫy 7).
 pub fn run_all(
     raw_dir: &Path,
     out_dir: &Path,
@@ -663,6 +678,14 @@ pub fn run_all(
 #[cfg(test)]
 mod distribution_table_tests {
     use super::*;
+
+    #[test]
+    fn priorities_are_distinct_and_spaced_by_ten() {
+        let ranks: std::collections::HashSet<u32> =
+            DETACHABLE_LAYERS.iter().map(|l| l.priority).collect();
+        assert_eq!(ranks.len(), DETACHABLE_LAYERS.len());
+        assert!(ranks.iter().all(|r| r % 10 == 0));
+    }
 
     /// 🔴 `DETACHABLE_LAYERS` (đường dựng THẬT) và `sources_meta::DETACHABLE_ALL` (thứ
     /// Kiểm D của `check-dict-build.mjs` canh, và thứ hai test `sources_meta` khoá) phải

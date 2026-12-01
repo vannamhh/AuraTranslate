@@ -86,14 +86,14 @@ source_version = "cvdict@c379d909e3 (2026-08-04) · cc-cedict@2026-08-04 · unih
 # tệp thuộc MỘT thế hệ dữ liệu (§Quyết định #6 của Story 1.9/1.10).
 [[detachable]]
 name           = "thieu-chuu"
-url            = "https://github.com/vannamhh/AuraTranslate/releases/download/dict-v4/dict-thieu-chuu.db"
-sha256         = "c001e2b48bd63bb9baa7e215265fb2df3ee4dcb564a2b5b8634add36f39a436f"
+url            = "https://github.com/vannamhh/AuraTranslate/releases/download/dict-v5/dict-thieu-chuu.db"
+sha256         = "4248e69c08c9d300ff8d749f47be657bb8af641f9235b552a4d03c7483415958"
 source_version = "catusf/tudien@2.2 (2022-10-10)"
 
 [[detachable]]
 name           = "vietphrase"
-url            = "https://github.com/vannamhh/AuraTranslate/releases/download/dict-v4/dict-vietphrase.db"
-sha256         = "e0ef84b01d3fab2f6243dd9ce28df9156305a22e36ee498934e560cc66abbc44"
+url            = "https://github.com/vannamhh/AuraTranslate/releases/download/dict-v5/dict-vietphrase.db"
+sha256         = "d66e3c6116dc739460e236d584ec573ff915a2af513b7c1b3e796d453e68af58"
 source_version = "truyencuatui/VietPhrase@master (tải 2026-08-05, chuyển UTF-8)"
 
 # 🔴 Lớp gỡ rời THỨ BA — Story 1.10c. Rủi ro pháp lý CHƯA đóng (Trần Văn Chánh, 1999,
@@ -103,6 +103,16 @@ source_version = "truyencuatui/VietPhrase@master (tải 2026-08-05, chuyển UTF
 # `assets/licenses/tran-van-chanh.txt` và `sources_meta::TRAN_VAN_CHANH` (AC8).
 [[detachable]]
 name           = "tran-van-chanh"
-url            = "https://github.com/vannamhh/AuraTranslate/releases/download/dict-v4/dict-tran-van-chanh.db"
-sha256         = "361c31bab0b0e7c0420be9208296559075a38193b1492c07e2b108c901dab1d7"
+url            = "https://github.com/vannamhh/AuraTranslate/releases/download/dict-v5/dict-tran-van-chanh.db"
+sha256         = "6aead4afb1949451fd3aad083c7b0a028d60c13a1939a1c6ac28d6f69c37ea9f"
 source_version = "catusf/tudien@a7dd918ecc67de8c2d15034f885d919b9295eba4 (2025-12-19)"
+
+# 🔴 Lớp gỡ rời THỨ TƯ — Đào Duy Anh, Hán Việt từ điển giản yếu. CÒN trong bản quyền
+# (tác giả mất 1988, bảo hộ tới hết 2038); bản số hoá là OCR của dự án, chưa xin phép
+# người giữ quyền. Cùng tư thế rủi ro với tran-van-chanh: gỡ bằng xoá đúng MỘT tệp.
+# Xem `assets/licenses/dao-duy-anh.txt` và `sources_meta::DAO_DUY_ANH`.
+[[detachable]]
+name           = "dao-duy-anh"
+url            = "https://github.com/vannamhh/AuraTranslate/releases/download/dict-v5/dict-dao-duy-anh.db"
+sha256         = "9b8f115d6eb39739c7f6de3ecb33f273809103d9fcf6cfbd9025a2729e031ea0"
+source_version = "OCR dự án từ archive.org han-viet-tu-dien-gian-yeu-dao-duy-anh (bản 2009), soát 2026-12-01, sha256 final.jsonl 478c92b83550"

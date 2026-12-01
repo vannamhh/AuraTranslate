@@ -10,7 +10,7 @@ The full text is in the file COPYING, shipped as license/COPYING.txt.
 Dictionary data is NOT covered by the GPL v3
 --------------------------------------------
 The dictionary files shipped in dict/ (dict-core.db, dict-thieu-chuu.db,
-dict-vietphrase.db, dict-tran-van-chanh.db) contain data taken from the
+dict-vietphrase.db, dict-tran-van-chanh.db, dict-dao-duy-anh.db) contain data taken from the
 sources below. Each source keeps its own terms. The license and provenance
 texts embedded in the .db files (column dict_source.license_text) are built
 from the files in license/; a source listed with two files embeds both.
@@ -27,6 +27,7 @@ from the files in license/; a source listed with two files embeds both.
 | Thieu Chuu, Han Viet Tu Dien (thieu-chuu) | public-domain | CC0-1.0     | thieu-chuu.txt and CC0-1.0.txt          |
 | VietPhrase (vietphrase)               | unknown         | (none)       | vietphrase.txt                          |
 | Tran Van Chanh, Tu dien Han Viet (tran-van-chanh) | copyrighted | (none)  | tran-van-chanh.txt and CC0-1.0.txt      |
+| Dao Duy Anh, Han Viet tu dien gian yeu (dao-duy-anh) | copyrighted | (none) | dao-duy-anh.txt                  |
 
 Notes on the entries whose status is not an open license:
 
@@ -36,6 +37,11 @@ Notes on the entries whose status is not an open license:
   CC0 declaration of the digitiser does not remove the author's copyright. The
   layer is a separate file (dict-tran-van-chanh.db) and can be removed by
   deleting that one file. See license/tran-van-chanh.txt.
+- dao-duy-anh: the work is still in copyright (the author died in 1988; protection
+  runs to the end of 2038). The digital text is the project's own OCR of the
+  archive.org scan and no license came with it; the rights holder has not been
+  asked. The layer is a separate file (dict-dao-duy-anh.db) and can be removed by
+  deleting that one file. See license/dao-duy-anh.txt.
 - thieu-chuu: the original work is in the public domain; the author's moral
   rights (attribution to Thieu Chuu, Nguyen Huu Kha, 1902-1954) remain. See
   license/thieu-chuu.txt.

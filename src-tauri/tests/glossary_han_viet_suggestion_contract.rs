@@ -147,7 +147,7 @@ fn a_fully_readable_chinese_term_becomes_a_capitalized_space_joined_suggestion()
     build_base_only(&dir);
     let layers = DictLayers::open(&dir);
 
-    let out = suggest_han_viet_batch(&layers, &Default::default(), &["北涼"]);
+    let out = suggest_han_viet_batch(&layers, &Default::default(), &[], &["北涼"]);
 
     assert_eq!(out.len(), 1);
     assert_eq!(out[0], HanVietSuggestion::Ready("Bắc Lương".to_owned()));
@@ -167,7 +167,7 @@ fn a_multi_reading_character_uses_only_the_primary_reading() {
     build_base_only(&dir);
     let layers = DictLayers::open(&dir);
 
-    let out = suggest_han_viet_batch(&layers, &Default::default(), &["西"]);
+    let out = suggest_han_viet_batch(&layers, &Default::default(), &[], &["西"]);
 
     assert_eq!(
         out[0],
@@ -188,7 +188,7 @@ fn an_english_candidate_is_not_chinese_regardless_of_dictionary_state() {
     build_base_only(&dir);
     let layers = DictLayers::open(&dir);
 
-    let out = suggest_han_viet_batch(&layers, &Default::default(), &["dragon"]);
+    let out = suggest_han_viet_batch(&layers, &Default::default(), &[], &["dragon"]);
 
     assert_eq!(out[0], HanVietSuggestion::NotChinese);
     assert_eq!(out[0].as_status_str(), "not_chinese");
@@ -209,7 +209,7 @@ fn a_chinese_term_missing_one_readings_is_no_reading_not_a_partial_suggestion() 
 
     // "慕" co am ("mo"); "容" khong co hang nao trong fixture -- ca nguyen thuat ngu phai la
     // `NoReading`, khong phai mot chuoi mot ky tu.
-    let out = suggest_han_viet_batch(&layers, &Default::default(), &["慕容"]);
+    let out = suggest_han_viet_batch(&layers, &Default::default(), &[], &["慕容"]);
 
     assert_eq!(out[0], HanVietSuggestion::NoReading);
     assert_eq!(
@@ -231,7 +231,7 @@ fn a_mixed_han_and_latin_term_is_not_chinese() {
     build_base_only(&dir);
     let layers = DictLayers::open(&dir);
 
-    let out = suggest_han_viet_batch(&layers, &Default::default(), &["A北"]);
+    let out = suggest_han_viet_batch(&layers, &Default::default(), &[], &["A北"]);
 
     assert_eq!(
         out[0],
@@ -253,7 +253,7 @@ fn a_mixed_han_and_latin_term_is_not_chinese() {
 fn zero_layers_loaded_is_dict_unavailable_not_no_reading() {
     let layers = DictLayers::empty();
 
-    let out = suggest_han_viet_batch(&layers, &Default::default(), &["北涼"]);
+    let out = suggest_han_viet_batch(&layers, &Default::default(), &[], &["北涼"]);
 
     assert_eq!(out[0], HanVietSuggestion::DictUnavailable);
     assert_ne!(
@@ -269,7 +269,7 @@ fn zero_layers_loaded_is_dict_unavailable_not_no_reading() {
     let dir = temp_dir("contrast-empty-vs-loaded");
     build_layer(&dir, "zzz.db", "base", "fx-core-empty", &[]);
     let loaded_but_empty = DictLayers::open(&dir);
-    let out2 = suggest_han_viet_batch(&loaded_but_empty, &Default::default(), &["北涼"]);
+    let out2 = suggest_han_viet_batch(&loaded_but_empty, &Default::default(), &[], &["北涼"]);
     assert_eq!(out2[0], HanVietSuggestion::NoReading);
     cleanup(&dir);
 }
@@ -303,7 +303,7 @@ fn disabling_the_winning_source_changes_the_reading_instead_of_dropping_it() {
     );
     let layers = DictLayers::open(&dir);
 
-    let enabled = suggest_han_viet_batch(&layers, &Default::default(), &["北"]);
+    let enabled = suggest_han_viet_batch(&layers, &Default::default(), &[], &["北"]);
     assert_eq!(
         enabled[0],
         HanVietSuggestion::Ready("Bối".to_owned()),
@@ -312,7 +312,7 @@ fn disabling_the_winning_source_changes_the_reading_instead_of_dropping_it() {
 
     let mut disabled = std::collections::BTreeSet::new();
     disabled.insert("fx-detachable".to_owned());
-    let after_disable = suggest_han_viet_batch(&layers, &disabled, &["北"]);
+    let after_disable = suggest_han_viet_batch(&layers, &disabled, &[], &["北"]);
     assert_eq!(
         after_disable[0],
         HanVietSuggestion::Ready("Bắc".to_owned()),
@@ -323,6 +323,35 @@ fn disabling_the_winning_source_changes_the_reading_instead_of_dropping_it() {
         HanVietSuggestion::NoReading,
         "tat mot nguon KHONG duoc bien thanh \"thieu am\" khi con lop khac tra duoc"
     );
+
+    cleanup(&dir);
+}
+
+#[test]
+fn the_user_source_order_decides_which_reading_the_suggestion_uses() {
+    let dir = temp_dir("user-order");
+    build_layer(
+        &dir,
+        "zzz.db",
+        "base",
+        "fx-base",
+        &[("北", None, Some("bắc"))],
+    );
+    build_layer(
+        &dir,
+        "mmm.db",
+        "detachable-fixture",
+        "fx-detachable",
+        &[("北", None, Some("bối"))],
+    );
+    let layers = DictLayers::open(&dir);
+
+    let by_default = suggest_han_viet_batch(&layers, &Default::default(), &[], &["北"]);
+    assert_eq!(by_default[0], HanVietSuggestion::Ready("Bối".to_owned()));
+
+    let order = ["fx-base".to_owned()];
+    let reordered = suggest_han_viet_batch(&layers, &Default::default(), &order, &["北"]);
+    assert_eq!(reordered[0], HanVietSuggestion::Ready("Bắc".to_owned()));
 
     cleanup(&dir);
 }
@@ -340,6 +369,7 @@ fn the_output_preserves_input_order_and_count_across_a_mixed_batch() {
     let out = suggest_han_viet_batch(
         &layers,
         &Default::default(),
+        &[],
         &["dragon", "北涼", "西", "慕容"],
     );
 
@@ -407,6 +437,7 @@ fn a_pending_chinese_mark_carries_the_suggestion_through_marks_for_source_text()
         MatchLang::Zh,
         &layers,
         &Default::default(),
+        &[],
     )
     .expect("khong loi");
 
@@ -459,6 +490,7 @@ fn a_confirmed_chinese_mark_is_not_requested_never_not_chinese() {
         MatchLang::Zh,
         &layers,
         &Default::default(),
+        &[],
     )
     .expect("khong loi");
 
@@ -493,7 +525,7 @@ fn a_corrupt_layer_is_skipped_and_the_remaining_layers_still_answer() {
     fs::write(dir.join("aaa-corrupt.db"), b"day khong phai mot tep SQLite").expect("ghi tep hong");
 
     let layers = DictLayers::open(&dir);
-    let out = suggest_han_viet_batch(&layers, &Default::default(), &["北涼"]);
+    let out = suggest_han_viet_batch(&layers, &Default::default(), &[], &["北涼"]);
 
     assert_eq!(
         out[0],
@@ -595,7 +627,7 @@ fn each_pending_candidate_row_carries_the_suggestion_of_its_own_source_term() {
     )
     .expect("chen ba ung vien");
 
-    let rows = glossary_pending_candidates(Some(&opened), &layers, &Default::default())
+    let rows = glossary_pending_candidates(Some(&opened), &layers, &Default::default(), &[])
         .expect("liet ke bang cho");
 
     let pick = |term: &str| {

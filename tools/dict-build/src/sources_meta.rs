@@ -25,6 +25,7 @@ pub enum LicenseRef {
     ThieuChuu,
     VietPhrase,
     TranVanChanh,
+    DaoDuyAnh,
 }
 
 pub struct SourceMeta {
@@ -52,6 +53,7 @@ impl SourceMeta {
             LicenseRef::ThieuChuu => licenses::thieu_chuu_license_text(),
             LicenseRef::VietPhrase => licenses::vietphrase_license_text(),
             LicenseRef::TranVanChanh => licenses::tran_van_chanh_license_text(),
+            LicenseRef::DaoDuyAnh => licenses::dao_duy_anh_license_text(),
         }
     }
 }
@@ -201,6 +203,18 @@ pub const TRAN_VAN_CHANH: SourceMeta = SourceMeta {
     source_url: "https://github.com/catusf/tudien",
 };
 
+/// Still in copyright and digitised by the project's own OCR, so no open licence applies.
+pub const DAO_DUY_ANH: SourceMeta = SourceMeta {
+    code: "dao-duy-anh",
+    display_name: "Đào Duy Anh — Hán Việt từ điển giản yếu",
+    license_kind: "copyrighted",
+    license_id: None,
+    license_ref: LicenseRef::DaoDuyAnh,
+    attribution: "Đào Duy Anh, Hán Việt từ điển giản yếu — CÒN TRONG BẢN QUYỀN (tác giả mất 1988, bảo hộ tới hết 2038). Bản số hoá là OCR của dự án từ bản quét trên archive.org, chưa xin phép người giữ quyền. Đóng gói làm lớp gỡ rời (FR112) — xem assets/licenses/dao-duy-anh.txt.",
+    gloss_lang: Some("vi"),
+    source_url: "https://archive.org/details/han-viet-tu-dien-gian-yeu-dao-duy-anh",
+};
+
 /// Đúng BẢY nguồn NỀN, đúng thứ tự chèn — không hơn không kém (Bẫy 10).
 /// Đổi tên từ `ALL` (Story 1.9) → `BASE_ALL` (Story 1.10) khi tách hai danh sách.
 ///
@@ -220,11 +234,9 @@ pub const BASE_ALL: [&SourceMeta; 7] = [
     &EN_WIKTIONARY_VI,
 ];
 
-/// Đúng BA lớp gỡ rời trong phạm vi Story 1.10c (Ice chốt 2026-08-06: `tran-van-chanh`
-/// thêm vào cuối). HVTĐTD và Cổ hán văn vẫn chưa có nguồn thô — xem `deferred-work.md`.
-/// KHÔNG dựng tệp `.db` rỗng cho hai lớp đó; chúng CHƯA TỒN TẠI trong bảng phân phối,
-/// không phải "tồn tại nhưng thiếu dữ liệu" (§Bẫy 7).
-pub const DETACHABLE_ALL: [&SourceMeta; 3] = [&THIEU_CHUU, &VIETPHRASE, &TRAN_VAN_CHANH];
+/// Detachable sources, one `.db` each; new layers are appended at the end.
+pub const DETACHABLE_ALL: [&SourceMeta; 4] =
+    [&THIEU_CHUU, &VIETPHRASE, &TRAN_VAN_CHANH, &DAO_DUY_ANH];
 
 #[cfg(test)]
 mod tests {
@@ -299,13 +311,15 @@ mod tests {
         );
     }
 
-    /// Story 1.10c: đúng BA lớp gỡ rời trong phạm vi hôm nay (`tran-van-chanh` thêm ở
-    /// story này). HVTĐTD + Cổ hán văn vẫn chưa có nguồn thô — xem `deferred-work.md`.
+    /// Exactly four detachable sources are in scope.
     #[test]
-    fn exactly_three_detachable_sources_in_scope_today() {
-        assert_eq!(DETACHABLE_ALL.len(), 3);
+    fn exactly_four_detachable_sources_in_scope_today() {
+        assert_eq!(DETACHABLE_ALL.len(), 4);
         let codes: Vec<&str> = DETACHABLE_ALL.iter().map(|s| s.code).collect();
-        assert_eq!(codes, vec!["thieu-chuu", "vietphrase", "tran-van-chanh"]);
+        assert_eq!(
+            codes,
+            vec!["thieu-chuu", "vietphrase", "tran-van-chanh", "dao-duy-anh"]
+        );
     }
 
     /// AC1: không mã nguồn nào xuất hiện ở CẢ HAI danh sách — điều kiện cấu trúc để
