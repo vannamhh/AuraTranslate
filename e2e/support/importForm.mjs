@@ -123,6 +123,8 @@ export async function createWorkThroughForm(name) {
   await realClick(await $(OVERLAY_CONFIRM_BTN))
   await waitOverlayClosed()
   await $(IMPORT_PANEL).waitForExist({ reverse: true, timeout: 10_000 })
+  await $('.status--workspace').waitForExist({ timeout: 10_000 })
+  await backToLibrary()
 }
 
 /**

@@ -65,6 +65,7 @@ async function appendCsvThroughCard(workName, csv) {
   })
   await realClick(await $(`${SCREEN} .bip-act-primary`))
   await $(SCREEN).waitForExist({ reverse: true, timeout: 30_000 })
+  await backToLibrary()
 }
 
 /** Opens the Work page and waits for the new Chapter's row; with `translation`, opens it in the grid and waits for the target cell. */

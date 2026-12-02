@@ -940,4 +940,50 @@ describe('StatusBar.vue — cảnh báo sau khi tạo Tác phẩm (`source_lang_
     expect(wrapper!.find('[data-status-library-images-failed]').exists()).toBe(false)
     expect(wrapper!.find('[data-status-library-domain-log]').exists()).toBe(false)
   })
+
+  it('nhập xong ⇒ sang màn Dịch, hai cảnh báo hiện lần lượt mỗi câu 5 giây rồi tắt', async () => {
+    vi.useFakeTimers()
+    try {
+      const nhap = await mountStatusBar()
+      const modes = await import('../../src/modes/modeState')
+      nhap.finishImportSubmission(created({ source_lang_mismatch: true, images_failed: 2 }), null)
+      await wrapper!.vm.$nextTick()
+      expect(modes.currentMode.value).toBe('workspace')
+      expect(wrapper!.find('[data-status-import-mismatch]').exists()).toBe(true)
+      expect(wrapper!.find('[data-status-import-images-failed]').exists()).toBe(false)
+
+      await vi.advanceTimersByTimeAsync(4999)
+      expect(wrapper!.find('[data-status-import-mismatch]').exists()).toBe(true)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(wrapper!.find('[data-status-import-mismatch]').exists()).toBe(false)
+      expect(wrapper!.get('[data-status-import-images-failed]').text()).toContain('2')
+      expect(wrapper!.find('[data-status-import-domain-log]').exists()).toBe(true)
+
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(wrapper!.find('[data-status-import-mismatch]').exists()).toBe(false)
+      expect(wrapper!.find('[data-status-import-images-failed]').exists()).toBe(false)
+    } finally {
+      const nhap = await import('../../src/modes/libraryImport')
+      nhap.resetImportWarnings()
+      vi.useRealTimers()
+    }
+  })
+
+  it('nhập xong không cảnh báo ⇒ sang màn Dịch, thanh trạng thái không có câu cảnh báo nhập', async () => {
+    const nhap = await mountStatusBar()
+    const modes = await import('../../src/modes/modeState')
+    nhap.finishImportSubmission(created(), null)
+    await wrapper!.vm.$nextTick()
+    expect(modes.currentMode.value).toBe('workspace')
+    expect(wrapper!.find('[data-status-import-mismatch]').exists()).toBe(false)
+    expect(wrapper!.find('[data-status-import-images-failed]').exists()).toBe(false)
+  })
+
+  it('nhập hỏng ⇒ ở lại Thư viện', async () => {
+    const nhap = await mountStatusBar()
+    const modes = await import('../../src/modes/modeState')
+    nhap.finishImportSubmission(null, { code: 'x', message_key: 'error.unknown', params: {} } as never)
+    await wrapper!.vm.$nextTick()
+    expect(modes.currentMode.value).toBe('library')
+  })
 })

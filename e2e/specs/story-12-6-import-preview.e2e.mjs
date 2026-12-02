@@ -7,7 +7,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { realClick } from '../support/pointer.mjs'
-import { dropFiles, selectImportTab } from '../support/importForm.mjs'
+import { backToLibrary, dropFiles, selectImportTab } from '../support/importForm.mjs'
 
 const RUN_TAG = `${Date.now() % 1_000_000}`
 const PASTE_WORK = `e2e-126-paste-${RUN_TAG}`
@@ -232,6 +232,7 @@ describe('Story 12-6: import preview screens', () => {
     const loaded = await ipc('read_open_chapter_segments')
     expect(loaded.segments.filter((s) => s.unlinked)).toHaveLength(1)
     expect(loaded.segments.filter((s) => s.unlinked)[0].status).toBe('draft')
+    await backToLibrary()
   })
 
   it('the Glossary estimate runs over the real wire and leaves the pending queue untouched across a pattern change and cancel', async () => {

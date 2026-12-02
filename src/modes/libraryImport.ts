@@ -28,7 +28,7 @@
  * [`finishImportSubmission`] (đổi tên từ `finishSubmit` cũ, giờ EXPORT vì `main.ts` gọi nó
  * SAU khi lượt xác nhận — không còn ngay trong `submitPastedText`/`submitFilePath` nữa).
  */
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, readonly, ref } from 'vue'
 import { listen } from '@tauri-apps/api/event'
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import { enterFocus } from '../commands'
@@ -64,6 +64,7 @@ import { resetSegmentHistory } from '../panels/segmentHistoryState'
 // Story 5.11 — Chế độ đọc mang cùng lớp cache module-level của Tác phẩm đang mở, cùng lý
 // lẽ `resetEditorPanel` đã ghi ở `finishSubmit` bên dưới.
 import { resetReading, resetReadingToc } from './readingState'
+import { setMode } from './modeState'
 // 🔴 Story 4.7 loop 2, finding P4 — cùng khuyết tật và cùng bản sửa đã đặt ở
 // `libraryChapters.ts::openWorkById` (xem doc-comment tại chỗ `import` ở đó): một Tác phẩm MỚI
 // TẠO (nhập) đi qua ĐIỂM NGHẼN này, không qua `openWorkById`, nên bản ghi prompt của Tác phẩm
@@ -632,6 +633,8 @@ export function finishImportSubmission(created: CreatedWork | null, error: IpcEr
     // tình thư viện thứ ba — còn `finishSubmit` là điểm nghẽn mà **cả hai** nhánh nhập đã
     // đi qua, và *"Tác phẩm đang mở vừa đổi"* là một dữ kiện mà chính chỗ này biết CHẮC.
     // Cùng lý do reset đứng ở đây thay vì rải ra từng panel.
+    setMode('workspace')
+    showImportWarnings(created)
     void ensureChapterLoaded()
     // Cùng nguyên văn lập luận trên, áp cho cột bản dịch (Story 2.2): `GridPanel.vue`
     // cũng chỉ gọi `ensureSegmentsLoaded()` ở `onMounted`, và `<KeepAlive>` làm lượt hiện
@@ -961,4 +964,37 @@ export function unwireDragDrop(): void {
   dragDropWired = false
   isDragOver.value = false
   dragFileCount.value = 0
+}
+
+export type ImportWarning = { kind: 'source_lang_mismatch' } | { kind: 'images_failed'; count: number }
+
+export const IMPORT_WARNING_MS = 5000
+
+const currentImportWarning = ref<ImportWarning | null>(null)
+export const importWarning = readonly(currentImportWarning)
+
+let importWarningTimer: ReturnType<typeof setTimeout> | null = null
+
+export function importWarningsOf(created: CreatedWork): ImportWarning[] {
+  const warnings: ImportWarning[] = []
+  if (created.source_lang_mismatch) warnings.push({ kind: 'source_lang_mismatch' })
+  if (created.images_failed > 0) warnings.push({ kind: 'images_failed', count: created.images_failed })
+  return warnings
+}
+
+export function showImportWarnings(created: CreatedWork): void {
+  resetImportWarnings()
+  const queue = importWarningsOf(created)
+  const next = (): void => {
+    const head = queue.shift()
+    currentImportWarning.value = head ?? null
+    importWarningTimer = head === undefined ? null : setTimeout(next, IMPORT_WARNING_MS)
+  }
+  next()
+}
+
+export function resetImportWarnings(): void {
+  if (importWarningTimer !== null) clearTimeout(importWarningTimer)
+  importWarningTimer = null
+  currentImportWarning.value = null
 }

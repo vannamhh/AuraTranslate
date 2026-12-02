@@ -51,7 +51,7 @@ import {
   openChapterDoneError,
   openWorkLifecycleBusy,
 } from './modes/libraryWorks'
-import { createdWork } from './modes/libraryImport'
+import { createdWork, importWarning } from './modes/libraryImport'
 import { currentMode } from './modes/modeState'
 import { reviewModeIsOpen } from './reviewModeState'
 import { readingMarksWalkProgress } from './modes/readingState'
@@ -582,7 +582,18 @@ const conventionNoticeText = computed<string | null>(() => {
         khẩn hơn *"đã lưu 12 giây trước"*. Câu này tự tắt khi người dùng gõ tiếp — dọn bằng SỰ KIỆN
         ở `noteEditorEdit`, không bằng một hẹn giờ.
       -->
-      <span v-if="confirmNoticeKey !== null" class="notice">{{ t(confirmNoticeKey) }}</span>
+      <!-- aura-allow-text: KẾT QUẢ của `t()`; cảnh báo của lượt nhập vừa xong, mỗi câu 5 giây. -->
+      <span v-if="importWarning?.kind === 'source_lang_mismatch'" class="notice" data-status-import-mismatch>{{
+        t('mode.library.source_lang_mismatch_warning')
+      }}</span>
+      <span v-else-if="importWarning?.kind === 'images_failed'" class="notice" data-status-import-images-failed>
+        <!-- aura-allow-text: KẾT QUẢ của `t()`, tham số là DỮ LIỆU (số đếm từ Rust). -->
+        {{ t('mode.library.images_failed_warning', { count: String(importWarning.count) }) }}
+        <button type="button" class="status-link ui-btn ui-btn--quiet" data-status-import-domain-log @click="dispatch('settings.privacy.open')">
+          {{ t('mode.library.preview.domain_log_view') }}
+        </button>
+      </span>
+      <span v-else-if="confirmNoticeKey !== null" class="notice">{{ t(confirmNoticeKey) }}</span>
       <!-- aura-allow-text: result of t(); the F8 and Vietnamese-convention strip notice. -->
       <span v-else-if="conventionNoticeText !== null" class="notice" data-status-convention>{{ conventionNoticeText }}</span>
       <!--

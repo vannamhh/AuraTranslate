@@ -7,7 +7,7 @@
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { dropFiles, selectImportTab, waitLibraryReady } from '../support/importForm.mjs'
+import { backToLibrary, dropFiles, selectImportTab, waitLibraryReady } from '../support/importForm.mjs'
 import { realClick } from '../support/pointer.mjs'
 
 const OPEN_BTN = '[data-library-import-open]'
@@ -85,6 +85,7 @@ describe('Story 6-26: Work name auto-fill', () => {
     await enabled('.ip-screen .ip-act-primary')
     await realClick(await $('.ip-screen .ip-act-primary'))
     await $('.ip-screen').waitForExist({ reverse: true, timeout: 30_000 })
+    await backToLibrary()
 
     const work = await workNamed('tuyet-trung')
     expect(work.genre).toBe('xianxia')
@@ -133,6 +134,7 @@ describe('Story 6-26: Work name auto-fill', () => {
     await enabled('.bip-screen .bip-act-primary')
     await realClick(await $('.bip-screen .bip-act-primary'))
     await $('.bip-screen').waitForExist({ reverse: true, timeout: 30_000 })
+    await backToLibrary()
 
     const work = await workNamed('Song ngu 626 sua')
     expect(work.source_lang).toBe('en')
