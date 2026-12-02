@@ -490,7 +490,9 @@ describe('an existing Work locks Name, Ngôn ngữ nguồn and Thể loại on e
     expect(previewBilingualMock.mock.calls[0][7]).toBe('w-1')
     expect(bilingual.find('[data-bilingual-use-new-work]').exists()).toBe(false)
     expect(bilingual.find('[data-bip-work-name]').exists()).toBe(false)
-    expect(bilingual.get('[data-bip-destination]').text()).toBe("Đích: thêm vào \"Kiem Lai\"")
+    const destination = bilingual.get('[data-bip-destination]')
+    expect(destination.get('.bip-tier-tag').text()).toBe('Đã có')
+    expect(destination.get('.bip-field-value').text()).toBe('Kiem Lai')
     bilingual.unmount()
   })
 
