@@ -775,6 +775,10 @@ summary.ui-field {
   background: var(--color-surface);
 }
 
+.ui-overlay--fill {
+  height: 100%;
+}
+
 .ui-overlay:focus-visible {
   outline: none;
   border-color: var(--color-primary);

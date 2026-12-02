@@ -215,7 +215,7 @@ function trapTab(event: KeyboardEvent): void {
     @keydown.enter="onSubmitChord($event)"
     @keydown.tab="trapTab($event)"
   >
-    <section ref="panel" class="li-panel ui-overlay" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="li-title">
+    <section ref="panel" class="li-panel ui-overlay ui-overlay--fill" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="li-title">
       <div class="li-top ui-overlay__head">
       <header class="li-head">
         <h2 id="li-title" class="li-title">{{ t('mode.library.import_title') }}</h2>
