@@ -11,6 +11,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import type { CommandDeps } from '../../src/commands'
 import type {
   BilingualImportEncodingPreview,
@@ -1424,6 +1425,26 @@ describe('BilingualImportPreviewOverlay.vue — "Nhập luôn, nối sau" và "X
     const result = await state.confirmBilingualImportPreview(true)
     expect(result).toEqual({ created: null, error: null })
     expect(confirmMock).not.toHaveBeenCalled()
+
+    wrapper.unmount()
+    state.resetBilingualImportPreview()
+  })
+
+  it('lời nhắc "Nhập luôn" đổi theo chế độ: Giữ khối đoạn nói về từng đoạn nguồn, Tách câu giữ lời cũ', async () => {
+    const { state, BilingualImportPreviewOverlay } = await openWith([mismatch()])
+    const wrapper = mount(BilingualImportPreviewOverlay, { attachTo: document.body })
+
+    const hint = () => wrapper.text()
+    const blockHint = 'mỗi đoạn nguồn'
+    const sentenceHint = 'mỗi hàng lệch thành một câu'
+    expect(state.bilingualImportPreviewParagraphBlocks.value).toBe(true)
+    expect(hint()).toContain(blockHint)
+    expect(hint()).not.toContain(sentenceHint)
+    rebuildMock.mockResolvedValue({ preview: preview({ candidates: [candidate({ mismatches: [mismatch()] })] }), error: null })
+    await state.setBilingualParagraphBlocks(false)
+    await nextTick()
+    expect(hint()).toContain(sentenceHint)
+    expect(hint()).not.toContain(blockHint)
 
     wrapper.unmount()
     state.resetBilingualImportPreview()

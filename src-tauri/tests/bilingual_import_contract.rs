@@ -4515,3 +4515,144 @@ fn a_regrouping_wire_without_the_mark_lists_decodes_with_both_empty() {
     assert!(regrouping.untranslated_sources.is_empty());
     assert!(regrouping.dropped_targets.is_empty());
 }
+
+fn confirm_block_unlinked(
+    root: &Path,
+    shape: auratranslate_lib::core::segment::pipeline::PipelineShape,
+    lang: &str,
+) -> Result<auratranslate_lib::commands::project::OpenWork, auratranslate_lib::core::i18n::IpcError>
+{
+    let state = pending_state();
+    stash_pending_import_source_for(&state, shape, None, None);
+    auratranslate_lib::commands::project::confirm_bilingual_import_with_policy(
+        root,
+        &state,
+        "Nhap Luon Khoi",
+        lang,
+        "",
+        "UTF-8",
+        Vec::new(),
+        None,
+        0,
+        1,
+        false,
+        Vec::new(),
+        None,
+        auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::ImportUnlinked,
+        BilingualUnit::Paragraph,
+    )
+}
+
+fn unlinked_segment_count(opened: &auratranslate_lib::commands::project::OpenWork) -> i64 {
+    opened
+        .store
+        .read(|conn| conn.query_row("SELECT COUNT(*) FROM segment_unlinked", [], |r| r.get(0)))
+        .expect("dem segment_unlinked")
+}
+
+#[test]
+fn block_mode_import_unlinked_keeps_one_segment_per_source_paragraph_on_the_twin_docx() {
+    let root = temp_dir("block-unlinked-twin");
+    let path = write_file(&root, "song-sinh.docx", &twin_docx_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    let opened = confirm_block_unlinked(&root, shape, "zh").expect("nhap luon phai thanh cong");
+    let chapters = read_chapters(&opened.store);
+    let segments = read_segments(&opened.store, chapters[0].id);
+    let written: Vec<(&str, &str)> = segments
+        .iter()
+        .map(|s| (s.source_text.as_str(), s.target_text.as_str()))
+        .collect();
+    assert_eq!(
+        written,
+        vec![
+            ("赎罪在飘雪的日子", "Chuộc tội trong ngày tuyết bay"),
+            ("艾蔻", "Ái Khấu"),
+            ("【正见网2006年04月】", "[Chính Kiến 04/2006]"),
+            (
+                "离开明媚如画的江南，乘车北上。",
+                "Rời khỏi vùng Giang Nam, lên xe đi bắc."
+            ),
+            ("天还没亮，灯火通明。", "Trời chưa sáng, đèn đã sáng trưng."),
+            ("第一行没有句号", "Dòng đầu không có dấu chấm"),
+            ("第二行以句号结束。", "Dòng hai kết thúc câu."),
+            ("第四段到此为止。", "Đoạn bốn dừng ở đây."),
+            ("……", "Mưa tuyết táp vào mắt."),
+            (
+                "雨雪飘打在眼睛上。",
+                "(Còn tiếp) Dịch từ: https://example.org/chuoc-toi"
+            ),
+        ]
+    );
+    assert_eq!(unlinked_segment_count(&opened), 10);
+    assert!(segments[..9].iter().all(|s| s.is_paragraph_end));
+    assert!(!segments[9].is_paragraph_end);
+    drop(opened);
+    cleanup(&root);
+}
+
+#[test]
+fn block_mode_import_unlinked_leaves_trailing_source_paragraphs_empty() {
+    let root = temp_dir("block-unlinked-more-source");
+    let csv = "A1,B1\n\"P1\nP2\nP3\",\"D1\nD2\"\n";
+    let path = write_file(&root, "nhieu-nguon.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    let opened = confirm_block_unlinked(&root, shape, "en").expect("nhap luon phai thanh cong");
+    let chapters = read_chapters(&opened.store);
+    let segments = read_segments(&opened.store, chapters[0].id);
+    let written: Vec<(&str, &str)> = segments
+        .iter()
+        .map(|s| (s.source_text.as_str(), s.target_text.as_str()))
+        .collect();
+    assert_eq!(
+        written,
+        vec![("A1", "B1"), ("P1", "D1"), ("P2", "D2"), ("P3", "")]
+    );
+    let unlinked_sources: Vec<String> = opened
+        .store
+        .read(|conn| {
+            let mut stmt = conn.prepare(
+                "SELECT s.source_text FROM segment_unlinked m JOIN segment s ON s.id = m.segment_id \
+                 ORDER BY s.ord",
+            )?;
+            let rows = stmt.query_map([], |r| r.get(0))?;
+            rows.collect::<Result<Vec<_>, _>>()
+        })
+        .expect("doc segment_unlinked");
+    assert_eq!(unlinked_sources, vec!["P1", "P2", "P3"]);
+    drop(opened);
+    cleanup(&root);
+}
+
+#[test]
+fn real_docx_block_mode_import_unlinked_writes_39_unlinked_segments() {
+    let Some(path) = real_docx() else {
+        eprintln!("docs/ is git-ignored and absent here; real-docx case skipped");
+        return;
+    };
+    let root = temp_dir("block-unlinked-real-docx");
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    let opened = confirm_block_unlinked(&root, shape, "zh").expect("nhap luon phai thanh cong");
+    let chapters = read_chapters(&opened.store);
+    let segments = read_segments(&opened.store, chapters[0].id);
+    assert_eq!(segments.len(), 39);
+    assert!(segments[3].source_text.starts_with("离开明媚如画的江南"));
+    assert!(
+        segments[3]
+            .target_text
+            .starts_with("Rời khỏi vùng Giang Nam")
+    );
+    assert_eq!(segments[37].source_text, "……");
+    assert!(segments[37].target_text.starts_with("Mưa tuyết"));
+    assert_eq!(unlinked_segment_count(&opened), 39);
+    drop(opened);
+    cleanup(&root);
+}
+
+#[test]
+fn block_mode_import_unlinked_still_refuses_an_empty_source_cell() {
+    let root = temp_dir("block-unlinked-empty-source");
+    let path = write_file(&root, "rong-nguon.csv", ",Chi co ban dich.\n".as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    assert!(confirm_block_unlinked(&root, shape, "en").is_err());
+    cleanup(&root);
+}

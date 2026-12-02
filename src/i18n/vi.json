@@ -1277,6 +1277,7 @@
   "mode.library.preview.bilingual_view_mismatches": "Xem {count} chỗ lệch rồi nhập",
   "mode.library.preview.bilingual_unlinked_locked_reason": "Còn {count} hàng lệch không có câu nguồn — bỏ qua hoặc xử lý các hàng đó trong màn này trước, rồi mới nhập luôn được.",
   "mode.library.preview.bilingual_unlinked_hint": "Nhập luôn: mỗi hàng lệch thành một câu mang dấu chưa nối, mọi câu chưa xác nhận.",
+  "mode.library.preview.bilingual_unlinked_block_hint": "Nhập luôn: mỗi đoạn nguồn của hàng lệch thành một câu ghép theo thứ tự với đoạn đích, mang dấu chưa nối, mọi câu chưa xác nhận.",
   "mode.library.preview.bilingual_columns_title": "Cột nào là gì",
   "mode.library.preview.bilingual_source_column": "Cột nguồn",
   "mode.library.preview.bilingual_target_column": "Cột đích",

@@ -2264,14 +2264,15 @@ fn split_segments_step(
                 // `split_source_text`.
                 let every_unit_ends_a_paragraph = unit == BilingualUnit::Paragraph;
                 let push_pairs = |segments: &mut Vec<BilingualSegment>,
-                                  pairs: Vec<(String, String)>| {
+                                  pairs: Vec<(String, String)>,
+                                  unlinked: bool| {
                     let n = pairs.len();
                     for (i, (s, t)) in pairs.into_iter().enumerate() {
                         segments.push(BilingualSegment {
                             source_text: s,
                             target_text: t,
                             is_paragraph_end: every_unit_ends_a_paragraph || i + 1 == n,
-                            unlinked: false,
+                            unlinked,
                         });
                     }
                 };
@@ -2287,6 +2288,7 @@ fn split_segments_step(
                             .into_iter()
                             .map(|s| (s, String::new()))
                             .collect(),
+                        false,
                     );
                     continue;
                 }
@@ -2299,6 +2301,7 @@ fn split_segments_step(
                             .into_iter()
                             .zip(derived.target_sentences)
                             .collect(),
+                        false,
                     );
                     continue;
                 }
@@ -2325,14 +2328,32 @@ fn split_segments_step(
 
                 match resolution {
                     Some(super::bilingual::RegroupResolution::Paired(pairs)) => {
-                        push_pairs(&mut group.segments, pairs);
+                        push_pairs(&mut group.segments, pairs, false);
                     }
                     Some(super::bilingual::RegroupResolution::PairedDropping(pairs, dropped)) => {
-                        push_pairs(&mut group.segments, pairs);
+                        push_pairs(&mut group.segments, pairs, false);
                         skipped_target_sentence_count += dropped;
                     }
                     Some(super::bilingual::RegroupResolution::Skipped) => {
                         skipped_target_sentence_count += derived.target_sentences.len();
+                    }
+                    None if mismatched_rows == MismatchedRowPolicy::ImportUnlinked
+                        && unit == BilingualUnit::Paragraph
+                        && !derived.source_sentences.is_empty() =>
+                    {
+                        let n = derived.source_sentences.len();
+                        let mut targets = derived.target_sentences;
+                        if targets.len() > n {
+                            let tail = targets.split_off(n - 1).join(" ");
+                            targets.push(tail);
+                        } else {
+                            targets.resize(n, String::new());
+                        }
+                        push_pairs(
+                            &mut group.segments,
+                            derived.source_sentences.into_iter().zip(targets).collect(),
+                            true,
+                        );
                     }
                     None if mismatched_rows == MismatchedRowPolicy::ImportUnlinked
                         && !derived.source_sentences.is_empty() =>

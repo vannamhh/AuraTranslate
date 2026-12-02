@@ -147,7 +147,8 @@ pub struct BilingualSegment {
     /// AD-37 flag, mirrored for both `is_paragraph_end`/`is_target_paragraph_end` at
     /// `commands::segment::insert_bilingual_segments` (AD-46: they start equal).
     pub is_paragraph_end: bool,
-    /// The row's sentence counts differed and it was imported whole; `segment_unlinked` marks it.
+    /// The row's counts differed and it was imported unpaired (one segment per row in sentence
+    /// mode, one per source paragraph in block mode); `segment_unlinked` marks it.
     pub unlinked: bool,
 }
 

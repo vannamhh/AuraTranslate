@@ -1013,7 +1013,13 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
           }}
         </p>
         <p v-else-if="bilingualImportPreviewCanImportUnlinked" class="bip-tier-empty-reason" role="status">
-          {{ t('mode.library.preview.bilingual_unlinked_hint') }}
+          {{
+            t(
+              bilingualImportPreviewParagraphBlocks
+                ? 'mode.library.preview.bilingual_unlinked_block_hint'
+                : 'mode.library.preview.bilingual_unlinked_hint',
+            )
+          }}
         </p>
       </div>
     </section>

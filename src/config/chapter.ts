@@ -110,7 +110,7 @@ export type ChapterRow = {
   unconfirmed_count: number
   /** Live, not omitted: the denominator of translated / total. `segment_count` still counts omitted. */
   in_translation_count: number
-  /** Live sentences still marked unlinked (bilingual rows imported whole). */
+  /** Live sentences still marked unlinked by a bilingual "Nhập luôn" import. */
   unlinked_count: number
   /** ISO-8601 UTC. */
   updated_at: string

@@ -376,7 +376,7 @@ pub struct ChapterRow {
     pub translated_count: i64,
     /// Câu sống thuộc bản dịch chưa ở trạng thái `confirmed`. Câu `is_omitted` không tính.
     pub unconfirmed_count: i64,
-    /// Live sentences still marked unlinked (bilingual rows imported whole).
+    /// Live sentences still marked unlinked by a bilingual "Nhập luôn" import.
     pub unlinked_count: i64,
     /// ISO-8601 UTC: the later of `chapter.updated_at` and the Chapter's last sentence confirmation
     /// (`segment_version.created_at`); unconfirmed drafts do not move it.

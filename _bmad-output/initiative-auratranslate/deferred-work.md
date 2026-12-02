@@ -4149,3 +4149,12 @@ chưa có ai phán.
 - source_plan: `_bmad-output/initiative-auratranslate/plan-nhap-song-ngu-giu-khoi-doan.md`
   summary: Nút "Nhập không khớp" (`MismatchedRowPolicy::ImportUnlinked`) gộp cả một hàng lệch thành MỘT segment, nối các đoạn bằng dấu cách; với `.docx` một hàng (cả Chương) đó là một segment ~12 nghìn ký tự, mất mọi ranh giới đoạn.
   evidence: có từ trước thay đổi này (chế độ Tách câu trên cùng tệp cho ra y hệt); chế độ Giữ khối đoạn làm nó dễ gặp hơn vì hàng lệch giờ là chuyện đoạn. Chủ: Ice. Trỏ: `pipeline.rs` nhánh `ImportUnlinked` trong `split_segments_step`.
+  → ✅ ĐÃ ĐÓNG 2026-12-02 (plan-nhap-luon-giu-ranh-gioi-doan) cho chế độ Giữ khối đoạn: mỗi đoạn nguồn một segment ghép theo thứ tự, đều chưa nối.
+  → 🟡 Tách câu vẫn một segment mỗi hàng lệch. Chủ: Ice.
+
+- source_plan: `_bmad-output/initiative-auratranslate/plan-nhap-luon-giu-ranh-gioi-doan.md`
+  summary: Chưa ai nhập lại tệp `.docx` thật trong `docs/` bằng "Nhập luôn, nối sau" ở Giữ khối đoạn trong app thật; lưới Dịch phải có 39 dòng, mỗi dòng mang dấu chưa nối.
+  evidence: chỉ có ca Rust trên tệp thật, chưa có lượt dùng trong app. Chủ: Ice. Trỏ: `plan-nhap-luon-giu-ranh-gioi-doan.md` §Manual checks.
+- source_plan: `_bmad-output/initiative-auratranslate/plan-nhap-luon-giu-ranh-gioi-doan.md`
+  summary: Ca e2e "Nhập luôn, nối sau" ở `e2e/specs/story-12-6-import-preview.e2e.mjs:195` dùng CSV chỉ lệch ở Tách câu (`甲。乙。,Mot hai`), mà màn xem trước mặc định Giữ khối đoạn từ 37e3f5dd, nên có lẽ hàng không lệch, `primaryDisabled` sai, và ca chưa từng chạm nhánh khối của ImportUnlinked.
+  evidence: chưa xác minh (maybe-false, nếu đúng là medium); đọc lượt nightly e2e gần nhất cho spec này hoặc chạy riêng nó sẽ phân xử. Chủ: Amelia. Trỏ: `src/config/project.ts:917`.
