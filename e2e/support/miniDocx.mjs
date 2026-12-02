@@ -140,9 +140,19 @@ export function buildPlainDocx(paragraphs = ['Doan mot khong bang.', 'Doan hai k
   return documentZip(paragraphs.map(paragraphXml).join(''))
 }
 
-/** A `.docx` whose whole text sits in one table; `rows` is `[[source, target], …]`. */
+const runsXml = (text) =>
+  (Array.isArray(text) ? text : [text]).map((part) => `<w:t>${part}</w:t>`).join('<w:br/>')
+
+/**
+ * A `.docx` whose whole text sits in one table; `rows` is `[[source, target], …]`. A cell is a
+ * string, or an array of paragraphs; a paragraph is a string, or an array of lines joined by `w:br`.
+ */
 export function buildDocxWithTable(rows) {
-  const cell = (text) => `<w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/></w:tcPr>${paragraphXml(text).trim()}</w:tc>`
+  const cell = (content) => {
+    const paragraphs = Array.isArray(content) ? content : [content]
+    const xml = paragraphs.map((p) => `<w:p><w:r>${runsXml(p)}</w:r></w:p>`).join('')
+    return `<w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/></w:tcPr>${xml}</w:tc>`
+  }
   const grid = `<w:tblGrid>${rows[0].map(() => '<w:gridCol w:w="2400"/>').join('')}</w:tblGrid>`
   const body = rows.map((row) => `<w:tr>${row.map(cell).join('')}</w:tr>`).join('')
   return documentZip(`    <w:tbl><w:tblPr/>${grid}${body}</w:tbl>\n`)

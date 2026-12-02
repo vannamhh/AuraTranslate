@@ -294,13 +294,74 @@ function caretStops(mismatch: BilingualMismatchWire): number[] {
 }
 
 function setRegroupingCuts(mismatch: BilingualMismatchWire, cuts: number[]): void {
+  const existing = regroupings.value.get(mismatch.row_number)
+  const untranslated = existing?.kind === 'cuts' ? (existing.untranslated_sources ?? []) : []
   regroupings.value.set(mismatch.row_number, {
     row_number: mismatch.row_number,
     source_sentences: mismatch.source_sentences,
     target_line: mismatch.target_line,
     kind: 'cuts',
     cuts,
+    ...(untranslated.length > 0 ? { untranslated_sources: untranslated } : {}),
   })
+}
+
+function marksForRow(mismatch: BilingualMismatchWire | null): { untranslated: number[]; dropped: number[] } {
+  const existing = mismatch === null ? undefined : regroupings.value.get(mismatch.row_number)
+  if (existing?.kind !== 'cuts') return { untranslated: [], dropped: [] }
+  return { untranslated: existing.untranslated_sources ?? [], dropped: existing.dropped_targets ?? [] }
+}
+
+/** Source paragraphs of the focused row marked Chưa dịch. */
+export const bilingualImportPreviewActiveUntranslated = computed<number[]>(
+  () => marksForRow(bilingualImportPreviewActiveMismatch.value).untranslated,
+)
+
+/** Target pieces of the focused row marked Bỏ, indexed after the current cuts. */
+export const bilingualImportPreviewActiveDropped = computed<number[]>(
+  () => marksForRow(bilingualImportPreviewActiveMismatch.value).dropped,
+)
+
+function toggleIndex(list: number[], index: number): number[] {
+  return list.includes(index) ? list.filter((i) => i !== index) : [...list, index].sort((a, b) => a - b)
+}
+
+async function toggleMark(kind: 'untranslated' | 'dropped', index: number): Promise<void> {
+  const active = bilingualImportPreviewActiveMismatch.value
+  if (active === null || !paragraphBlocks.value || confirming.value) return
+  const marks = marksForRow(active)
+  const untranslated = kind === 'untranslated' ? toggleIndex(marks.untranslated, index) : marks.untranslated
+  const dropped = kind === 'dropped' ? toggleIndex(marks.dropped, index) : marks.dropped
+  regroupings.value.set(active.row_number, {
+    row_number: active.row_number,
+    source_sentences: active.source_sentences,
+    target_line: active.target_line,
+    kind: 'cuts',
+    cuts: cutsForRow(active),
+    ...(untranslated.length > 0 ? { untranslated_sources: untranslated } : {}),
+    ...(dropped.length > 0 ? { dropped_targets: dropped } : {}),
+  })
+  activeMismatchRow.value = active.row_number
+  await refresh(active)
+}
+
+const aimedMark = ref<{ kind: 'untranslated' | 'dropped'; index: number } | null>(null)
+
+/** Remembers which Chưa dịch / Bỏ button the pointer or focus is on; the command reads it. */
+export function aimBilingualMark(kind: 'untranslated' | 'dropped', index: number): void {
+  aimedMark.value = { kind, index }
+}
+
+export async function toggleAimedBilingualUntranslated(): Promise<void> {
+  const aimed = aimedMark.value
+  if (aimed?.kind !== 'untranslated') return
+  await toggleMark('untranslated', aimed.index)
+}
+
+export async function toggleAimedBilingualDropped(): Promise<void> {
+  const aimed = aimedMark.value
+  if (aimed?.kind !== 'dropped') return
+  await toggleMark('dropped', aimed.index)
 }
 
 function setRegroupingSkip(mismatch: BilingualMismatchWire): void {
@@ -728,6 +789,7 @@ export async function toggleBilingualCutAtCaret(): Promise<void> {
  * proposal at once"). Hàng chỉ giải quyết được bằng Skip (một phía 0 câu) không nhận đề xuất
  * — nó không có `Cuts` nào để mà đề xuất. */
 export async function acceptAllBilingualProposals(): Promise<void> {
+  if (paragraphBlocks.value) return
   const list = bilingualImportPreviewMismatches.value
   let applied = false
   for (const mismatch of list) {
@@ -808,6 +870,7 @@ export function resetBilingualImportPreview(): void {
   status.value = 'unknown'
   loadError.value = null
   preview.value = null
+  aimedMark.value = null
   selectedEncoding.value = null
   confirming.value = false
   confirmError.value = null

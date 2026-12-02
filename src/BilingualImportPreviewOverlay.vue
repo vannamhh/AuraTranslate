@@ -37,6 +37,9 @@ import {
   bilingualImportPreviewDestinationMode,
   bilingualImportPreviewHasHeader,
   bilingualImportPreviewParagraphBlocks,
+  bilingualImportPreviewActiveUntranslated,
+  bilingualImportPreviewActiveDropped,
+  aimBilingualMark,
   bilingualImportPreviewIsOpen,
   bilingualImportPreviewLoadError,
   bilingualImportPreviewMismatches,
@@ -295,6 +298,7 @@ function onMismatchKeydown(event: KeyboardEvent): void {
       return
     case 'a':
     case 'A':
+      if (bilingualImportPreviewParagraphBlocks.value) return
       event.preventDefault()
       dispatch('import.preview.bilingual_accept_all_proposals')
       return
@@ -356,6 +360,10 @@ const panel = useTemplateRef<HTMLElement>('panel')
 
 function keepPanelFocus(): void {
   panel.value?.focus({ preventScroll: true })
+}
+
+function onAimMark(kind: 'untranslated' | 'dropped', index: number): void {
+  aimBilingualMark(kind, index)
 }
 
 function onAimCutTarget(position: number): void {
@@ -771,7 +779,7 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
               <!-- aura-allow-text: KẾT QUẢ của `t()`, tham số là DỮ LIỆU (tổng câu đích của các
                    hàng đang đánh dấu Skip, Rust tính qua `target_sentence_count`). -->
               {{
-                t('mode.library.preview.bilingual_skip_dropped_target_count', {
+                t(bilingualImportPreviewParagraphBlocks ? 'mode.library.preview.bilingual_block_dropped_target_count' : 'mode.library.preview.bilingual_skip_dropped_target_count', {
                   count: String(bilingualImportPreviewSkippedTargetSentenceCount),
                 })
               }}
@@ -831,6 +839,18 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
                     <li v-for="(s, i) in bilingualImportPreviewActiveMismatch.source_sentences" :key="i">
                       <!-- aura-allow-text: DỮ LIỆU (câu nguồn thật từ Rust). -->
                       {{ s }}
+                      <button
+                        v-if="bilingualImportPreviewParagraphBlocks && bilingualImportPreviewActiveMismatch.target_line !== ''"
+                        type="button"
+                        class="bip-mark ui-btn"
+                        data-bip-mark="untranslated"
+                        :disabled="bilingualImportPreviewConfirming"
+                        @mousedown.left.prevent="onAimMark('untranslated', i)"
+                        @focus="onAimMark('untranslated', i)"
+                        @click="dispatch('import.preview.bilingual_toggle_untranslated')"
+                      >
+                        {{ t(bilingualImportPreviewActiveUntranslated.includes(i) ? 'mode.library.preview.bilingual_mark_untranslated_off' : 'mode.library.preview.bilingual_mark_untranslated') }}
+                      </button>
                     </li>
                   </ol>
                 </div>
@@ -840,6 +860,18 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
                     <li v-for="(piece, i) in activeTargetPieces()" :key="i">
                       <!-- aura-allow-text: DỮ LIỆU (mảnh đích, hiện tính từ tập cắt hiện hành). -->
                       {{ piece === '' ? t('mode.library.preview.bilingual_empty_piece') : piece }}
+                      <button
+                        v-if="bilingualImportPreviewParagraphBlocks"
+                        type="button"
+                        class="bip-mark ui-btn"
+                        data-bip-mark="dropped"
+                        :disabled="bilingualImportPreviewConfirming"
+                        @mousedown.left.prevent="onAimMark('dropped', i)"
+                        @focus="onAimMark('dropped', i)"
+                        @click="dispatch('import.preview.bilingual_toggle_dropped')"
+                      >
+                        {{ t(bilingualImportPreviewActiveDropped.includes(i) ? 'mode.library.preview.bilingual_mark_dropped_off' : 'mode.library.preview.bilingual_mark_dropped') }}
+                      </button>
                     </li>
                   </ol>
                 </div>
@@ -873,7 +905,7 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
               </p>
 
               <p
-                v-if="bilingualImportPreviewActiveMismatch.source_sentences.length > 0 && bilingualImportPreviewActiveMismatch.target_line !== ''"
+                v-if="!bilingualImportPreviewParagraphBlocks && bilingualImportPreviewActiveMismatch.source_sentences.length > 0 && bilingualImportPreviewActiveMismatch.target_line !== ''"
                 class="bip-mismatch-proposal"
               >
                 {{ t('mode.library.preview.bilingual_proposal_label') }}
@@ -883,6 +915,7 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
 
               <div class="bip-mismatch-row-actions">
                 <button
+                  v-if="!bilingualImportPreviewParagraphBlocks"
                   type="button"
                   class="bip-mismatch-action ui-btn"
                   :disabled="bilingualImportPreviewConfirming || bilingualImportPreviewMismatches.length === 0"
@@ -901,7 +934,7 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
                 </button>
               </div>
 
-              <p class="bip-mismatch-hint">{{ t('mode.library.preview.bilingual_keyboard_hint') }}</p>
+              <p class="bip-mismatch-hint">{{ t(bilingualImportPreviewParagraphBlocks ? 'mode.library.preview.bilingual_block_keyboard_hint' : 'mode.library.preview.bilingual_keyboard_hint') }}</p>
             </div>
           </template>
         </section>

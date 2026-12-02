@@ -349,7 +349,7 @@ pub fn propose_cuts(
     unit: BilingualUnit,
 ) -> Vec<usize> {
     let needed = source_sentences.len().saturating_sub(1);
-    if needed == 0 {
+    if needed == 0 || unit == BilingualUnit::Paragraph {
         return Vec::new();
     }
     let target_line = join_target_line(target_sentences);
@@ -364,11 +364,9 @@ pub fn propose_cuts(
         .max(1);
 
     let mut candidates: Vec<usize> = machine_boundaries(target_sentences);
-    if unit == BilingualUnit::Sentence || candidates.len() < needed {
-        for wb in word_boundaries(&target_line) {
-            if !candidates.contains(&wb) {
-                candidates.push(wb);
-            }
+    for wb in word_boundaries(&target_line) {
+        if !candidates.contains(&wb) {
+            candidates.push(wb);
         }
     }
 
@@ -451,6 +449,10 @@ pub struct BilingualRegrouping {
     pub source_sentences: Vec<String>,
     pub target_line: String,
     pub action: BilingualRegroupingAction,
+    /// Source unit indices imported with an empty target. Paragraph blocks only.
+    pub untranslated_sources: Vec<usize>,
+    /// Piece indices (after cuts) not imported. Paragraph blocks only.
+    pub dropped_targets: Vec<usize>,
 }
 
 /// Kết quả MỘT hàng đã được [`resolve`] chấp nhận.
@@ -459,6 +461,8 @@ pub enum RegroupResolution {
     /// Cặp được — `(source_text, target_text)` theo đúng thứ tự câu nguồn; `target_text` rỗng
     /// cho một mảnh "chưa dịch" (đường Skip nguồn > 0/đích = 0).
     Paired(Vec<(String, String)>),
+    /// Like `Paired`, with the number of target pieces the user dropped.
+    PairedDropping(Vec<(String, String)>, usize),
     /// Bỏ qua — 0 segment đóng góp từ hàng này (đường Skip nguồn = 0).
     Skipped,
 }
@@ -521,17 +525,61 @@ pub fn resolve(
             if derived.source_sentences.is_empty() {
                 return Ok(None); // 0 câu nguồn — `Cuts` vô nghĩa, chỉ `Skip` giải quyết được.
             }
+            let marked = !regrouping.untranslated_sources.is_empty()
+                || !regrouping.dropped_targets.is_empty();
+            if marked && unit != BilingualUnit::Paragraph {
+                return Ok(None);
+            }
             let Some(pieces) = apply_cuts(&derived.target_line, cuts) else {
                 return Ok(None);
             };
-            if pieces.len() != derived.source_sentences.len() {
+            if !marked {
+                if pieces.len() != derived.source_sentences.len() {
+                    return Ok(None);
+                }
+                return Ok(Some(RegroupResolution::Paired(
+                    derived.source_sentences.into_iter().zip(pieces).collect(),
+                )));
+            }
+            let Some(untranslated) = index_set(
+                &regrouping.untranslated_sources,
+                derived.source_sentences.len(),
+            ) else {
+                return Ok(None);
+            };
+            let Some(dropped) = index_set(&regrouping.dropped_targets, pieces.len()) else {
+                return Ok(None);
+            };
+            let mut kept = pieces
+                .into_iter()
+                .enumerate()
+                .filter(|(i, _)| !dropped.contains(i))
+                .map(|(_, p)| p);
+            let mut pairs = Vec::with_capacity(derived.source_sentences.len());
+            for (i, source) in derived.source_sentences.into_iter().enumerate() {
+                if untranslated.contains(&i) {
+                    pairs.push((source, String::new()));
+                } else {
+                    let Some(piece) = kept.next() else {
+                        return Ok(None);
+                    };
+                    pairs.push((source, piece));
+                }
+            }
+            if kept.next().is_some() {
                 return Ok(None);
             }
-            Ok(Some(RegroupResolution::Paired(
-                derived.source_sentences.into_iter().zip(pieces).collect(),
+            Ok(Some(RegroupResolution::PairedDropping(
+                pairs,
+                dropped.len(),
             )))
         }
     }
+}
+
+fn index_set(indices: &[usize], len: usize) -> Option<std::collections::BTreeSet<usize>> {
+    let set: std::collections::BTreeSet<usize> = indices.iter().copied().collect();
+    (set.len() == indices.len() && set.iter().all(|&i| i < len)).then_some(set)
 }
 
 #[cfg(test)]
@@ -595,6 +643,8 @@ mod tests {
             source_sentences: source.iter().map(|s| s.to_string()).collect(),
             target_line: target_line.to_owned(),
             action,
+            untranslated_sources: Vec::new(),
+            dropped_targets: Vec::new(),
         }
     }
 
@@ -929,5 +979,114 @@ mod tests {
             None,
             "manh giua hai cho cat lien nhau rong sau trim"
         );
+    }
+
+    fn block_row(
+        untranslated: &[usize],
+        dropped: &[usize],
+        unit: BilingualUnit,
+    ) -> Result<Option<RegroupResolution>, BilingualSkipNotAllowed> {
+        let mut r = reg(
+            1,
+            &["s0", "s1", "s2"],
+            "p0 p1 p2 p3",
+            BilingualRegroupingAction::Cuts(vec![2, 5, 8]),
+        );
+        r.untranslated_sources = untranslated.to_vec();
+        r.dropped_targets = dropped.to_vec();
+        resolve("s0\ns1\ns2", "p0\np1\np2\np3", "en", unit, &r)
+    }
+
+    fn pairs(rows: &[(&str, &str)]) -> Vec<(String, String)> {
+        rows.iter()
+            .map(|(a, b)| ((*a).to_owned(), (*b).to_owned()))
+            .collect()
+    }
+
+    #[test]
+    fn paragraph_proposal_is_always_empty() {
+        let s = vec!["a".to_owned(), "b".to_owned()];
+        let t = vec!["x y".to_owned()];
+        assert!(propose_cuts(&s, &t, BilingualUnit::Paragraph).is_empty());
+        assert!(!propose_cuts(&s, &t, BilingualUnit::Sentence).is_empty());
+    }
+
+    #[test]
+    fn untranslated_and_dropped_marks_pair_in_order() {
+        assert_eq!(
+            block_row(&[1], &[2, 3], BilingualUnit::Paragraph).unwrap(),
+            Some(RegroupResolution::PairedDropping(
+                pairs(&[("s0", "p0"), ("s1", ""), ("s2", "p1")]),
+                2
+            ))
+        );
+    }
+
+    #[test]
+    fn marks_leaving_the_counts_unequal_keep_the_row_listed() {
+        assert_eq!(
+            block_row(&[1], &[3], BilingualUnit::Paragraph).unwrap(),
+            None
+        );
+        assert_eq!(block_row(&[], &[], BilingualUnit::Paragraph).unwrap(), None);
+    }
+
+    #[test]
+    fn out_of_range_or_repeated_marks_keep_the_row_listed_without_panic() {
+        assert_eq!(
+            block_row(&[3], &[2, 3], BilingualUnit::Paragraph).unwrap(),
+            None
+        );
+        assert_eq!(
+            block_row(&[1], &[4, 3], BilingualUnit::Paragraph).unwrap(),
+            None
+        );
+        assert_eq!(
+            block_row(&[1, 1], &[2, 3], BilingualUnit::Paragraph).unwrap(),
+            None
+        );
+        assert_eq!(
+            block_row(&[1], &[3, 3], BilingualUnit::Paragraph).unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn marks_are_refused_in_sentence_mode() {
+        assert_eq!(
+            block_row(&[1], &[2, 3], BilingualUnit::Sentence).unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn every_source_untranslated_with_every_piece_dropped_writes_empty_targets() {
+        assert_eq!(
+            block_row(&[0, 1, 2], &[0, 1, 2, 3], BilingualUnit::Paragraph).unwrap(),
+            Some(RegroupResolution::PairedDropping(
+                pairs(&[("s0", ""), ("s1", ""), ("s2", "")]),
+                4
+            ))
+        );
+    }
+
+    #[test]
+    fn a_stale_snapshot_drops_the_marks() {
+        let mut r = reg(
+            1,
+            &["s0", "s1", "s2"],
+            "p0 p1 p2 p3",
+            BilingualRegroupingAction::Cuts(vec![2, 5, 8]),
+        );
+        r.untranslated_sources = vec![1];
+        r.dropped_targets = vec![2, 3];
+        let out = resolve(
+            "s0\ns1",
+            "p0\np1\np2\np3",
+            "en",
+            BilingualUnit::Paragraph,
+            &r,
+        );
+        assert_eq!(out.unwrap(), None);
     }
 }

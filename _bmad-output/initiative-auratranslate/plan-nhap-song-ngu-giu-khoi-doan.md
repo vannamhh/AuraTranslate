@@ -122,6 +122,7 @@ context:
 - Frontend: default block (`BILINGUAL_PARAGRAPH_BLOCKS_DEFAULT`), radio pair `#bip-unit-sentence` / `#bip-unit-paragraph`, switching drops regroupings and rebuilds from the stash.
 - 6-28 and 6-29 e2e specs use one sentence per row, so they were left in default block mode; `bilingual-cut-mouse` selects *Tách câu* explicitly. All four bilingual e2e specs were run on WKWebView (wdio build).
 - Unrelated: `eslint` reports 2 `no-unnecessary-condition` errors in `src/glossaryQueueState.ts:527`, untouched here.
+- 🔵 2026-12-02: the proposal result above held only for the early pairs; accepting it on the real docx shifted pairs 25–38 by one (14/39), because the one join landed between target paragraphs 25 and 26. Block mode no longer offers a proposal: `plan-nhap-song-ngu-khoi-doan-thao-tac-tay.md`.
 
 ## Plan Change Log
 

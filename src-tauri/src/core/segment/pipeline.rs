@@ -2327,6 +2327,10 @@ fn split_segments_step(
                     Some(super::bilingual::RegroupResolution::Paired(pairs)) => {
                         push_pairs(&mut group.segments, pairs);
                     }
+                    Some(super::bilingual::RegroupResolution::PairedDropping(pairs, dropped)) => {
+                        push_pairs(&mut group.segments, pairs);
+                        skipped_target_sentence_count += dropped;
+                    }
                     Some(super::bilingual::RegroupResolution::Skipped) => {
                         skipped_target_sentence_count += derived.target_sentences.len();
                     }

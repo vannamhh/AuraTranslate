@@ -777,6 +777,10 @@ export type BilingualRegroupingInput = {
   target_line: string
   kind: 'cuts' | 'skip'
   cuts: number[]
+  /** Source unit indices imported with an empty target (Giữ khối đoạn only). */
+  untranslated_sources?: number[]
+  /** Target piece indices, after cuts, not imported (Giữ khối đoạn only). */
+  dropped_targets?: number[]
 }
 
 /** Kết quả chạy TRỌN chuỗi bảy bước cho MỘT ứng viên bảng mã — khớp

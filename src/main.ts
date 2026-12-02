@@ -133,6 +133,8 @@ import {
   moveToPreviousBilingualMismatch,
   skipActiveBilingualRow,
   swapBilingualColumns,
+  toggleAimedBilingualDropped,
+  toggleAimedBilingualUntranslated,
   toggleBilingualCutAtCaret,
   toggleBilingualImportPreviewChapterFilter,
 } from './bilingualImportPreviewState'
@@ -683,6 +685,12 @@ async function boot(): Promise<void> {
       },
       skipActiveBilingualRow: () => {
         void skipActiveBilingualRow()
+      },
+      toggleAimedBilingualUntranslated: () => {
+        void toggleAimedBilingualUntranslated()
+      },
+      toggleAimedBilingualDropped: () => {
+        void toggleAimedBilingualDropped()
       },
       // Story 6.16b — bộ lọc "cần xem" của tầng tách Chương song ngữ (`⌥W`). Hàm THUẦN, cùng
       // cửa và cùng lý do `toggleImportPreviewChapterFilter` ngay dưới.

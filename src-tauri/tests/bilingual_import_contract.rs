@@ -39,6 +39,20 @@ fn cuts_regrouping(m: &BilingualMismatchWire, cuts: Vec<usize>) -> BilingualRegr
         source_sentences: m.source_sentences.clone(),
         target_line: m.target_line.clone(),
         action: BilingualRegroupingAction::Cuts(cuts),
+        untranslated_sources: Vec::new(),
+        dropped_targets: Vec::new(),
+    }
+}
+
+fn marked_regrouping(
+    m: &BilingualMismatchWire,
+    untranslated_sources: Vec<usize>,
+    dropped_targets: Vec<usize>,
+) -> BilingualRegrouping {
+    BilingualRegrouping {
+        untranslated_sources,
+        dropped_targets,
+        ..cuts_regrouping(m, m.initial_cuts.clone())
     }
 }
 
@@ -48,6 +62,8 @@ fn skip_regrouping(m: &BilingualMismatchWire) -> BilingualRegrouping {
         source_sentences: m.source_sentences.clone(),
         target_line: m.target_line.clone(),
         action: BilingualRegroupingAction::Skip,
+        untranslated_sources: Vec::new(),
+        dropped_targets: Vec::new(),
     }
 }
 
@@ -3875,7 +3891,7 @@ fn block_mode_pairs_equal_paragraph_counts_in_order_and_flags_the_row_end() {
 }
 
 #[test]
-fn block_mode_lists_a_mismatched_row_and_a_proposal_resolves_it_to_paragraph_segments() {
+fn block_mode_lists_a_mismatched_row_and_dropping_a_piece_resolves_it_to_paragraph_segments() {
     let root = temp_dir("block-mismatch");
     let csv = "\"Para one. Extra.\nPara two.\",\"Muc mot dich.\nMuc hai dich.\nMuc ba dich.\"\n";
     let path = write_file(&root, "lech-doan.csv", csv.as_bytes());
@@ -3887,10 +3903,9 @@ fn block_mode_lists_a_mismatched_row_and_a_proposal_resolves_it_to_paragraph_seg
     let m = &mismatches[0];
     assert_eq!(m.source_sentences.len(), 2);
     assert_eq!(m.target_sentence_count, 3);
-    assert_eq!(m.proposed_cuts.len(), 1);
     assert!(
-        m.proposed_cuts.iter().all(|c| m.initial_cuts.contains(c)),
-        "de xuat o che do khoi chi cat tai ranh gioi doan"
+        m.proposed_cuts.is_empty(),
+        "che do khoi khong co de xuat may"
     );
 
     assert!(
@@ -3898,7 +3913,7 @@ fn block_mode_lists_a_mismatched_row_and_a_proposal_resolves_it_to_paragraph_seg
         "hang lech doan van khoa xac nhan"
     );
 
-    let regrouping = cuts_regrouping(m, m.proposed_cuts.clone());
+    let regrouping = marked_regrouping(m, Vec::new(), vec![2]);
     let rebuilt = block_preview(
         &shape,
         std::slice::from_ref(&regrouping),
@@ -3906,6 +3921,10 @@ fn block_mode_lists_a_mismatched_row_and_a_proposal_resolves_it_to_paragraph_seg
     );
     assert!(selected_candidate(&rebuilt).mismatches.is_empty());
     assert_eq!(selected_candidate(&rebuilt).pair_count, 2);
+    assert_eq!(
+        selected_candidate(&rebuilt).skipped_target_sentence_count,
+        1
+    );
 
     let opened = confirm_block(&root, shape, vec![regrouping], BilingualUnit::Paragraph)
         .expect("xac nhan voi de xuat phai thanh cong");
@@ -4034,7 +4053,7 @@ fn block_mode_flags_every_resolved_and_untranslated_block_but_not_the_chapters_l
     let shape = import_bilingual_file(&path).expect("tep hop le");
     let preview = block_preview(&shape, &[], BilingualUnit::Paragraph);
     let m = selected_candidate(&preview).mismatches[0].clone();
-    let regrouping = cuts_regrouping(&m, m.proposed_cuts.clone());
+    let regrouping = marked_regrouping(&m, Vec::new(), vec![2]);
     let opened = confirm_block(&root, shape, vec![regrouping], BilingualUnit::Paragraph)
         .expect("xac nhan phai thanh cong");
     let chapters = read_chapters(&opened.store);
@@ -4079,15 +4098,14 @@ fn block_mode_does_not_count_a_line_of_invisible_characters_as_a_paragraph() {
 }
 
 #[test]
-fn block_mode_proposal_never_cuts_inside_a_paragraph() {
+fn block_mode_offers_no_machine_proposal() {
     let root = temp_dir("block-proposal-boundary");
     let csv = "\"Para one.\nPara two.\",\"Aaa bbb ccc ddd eee fff ggg.\nXx.\nYy.\"\n";
     let path = write_file(&root, "de-xuat.csv", csv.as_bytes());
     let shape = import_bilingual_file(&path).expect("tep hop le");
     let preview = block_preview(&shape, &[], BilingualUnit::Paragraph);
     let m = &selected_candidate(&preview).mismatches[0];
-    assert_eq!(m.proposed_cuts.len(), 1);
-    assert!(m.proposed_cuts.iter().all(|c| m.initial_cuts.contains(c)));
+    assert!(m.proposed_cuts.is_empty());
     cleanup(&root);
 }
 
@@ -4117,15 +4135,15 @@ fn block_mode_with_several_source_paragraphs_and_an_empty_target_imports_each_un
 }
 
 #[test]
-fn block_mode_proposal_resolves_a_row_with_more_source_paragraphs_than_target() {
+fn block_mode_marking_a_source_untranslated_resolves_a_row_with_more_source_paragraphs() {
     let root = temp_dir("block-more-source");
     let csv = "\"One.\nTwo.\nThree.\",\"Aaa bbb ccc ddd eee fff.\nGgg hhh iii jjj kkk lll.\"\n";
     let path = write_file(&root, "nhieu-nguon.csv", csv.as_bytes());
     let shape = import_bilingual_file(&path).expect("tep hop le");
     let preview = block_preview(&shape, &[], BilingualUnit::Paragraph);
     let m = selected_candidate(&preview).mismatches[0].clone();
-    assert_eq!(m.proposed_cuts.len(), 2);
-    let regrouping = cuts_regrouping(&m, m.proposed_cuts.clone());
+    assert!(m.proposed_cuts.is_empty());
+    let regrouping = marked_regrouping(&m, vec![2], Vec::new());
     let rebuilt = block_preview(
         &shape,
         std::slice::from_ref(&regrouping),
@@ -4133,4 +4151,367 @@ fn block_mode_proposal_resolves_a_row_with_more_source_paragraphs_than_target() 
     );
     assert!(selected_candidate(&rebuilt).mismatches.is_empty());
     cleanup(&root);
+}
+
+fn real_docx() -> Option<PathBuf> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../docs/Bản sao của Chuộc tội, trong những ngày tuyết bay (Phần 1).docx");
+    path.exists().then_some(path)
+}
+
+fn twin_docx_bytes() -> Vec<u8> {
+    use docx_rs::{BreakType, Docx, Paragraph, Run, Table, TableCell, TableRow};
+    let plain = |text: &str| Paragraph::new().add_run(Run::new().add_text(text));
+    let source_cell = [
+        plain("赎罪在飘雪的日子"),
+        plain("艾蔻"),
+        plain("\u{FEFF}"),
+        plain("【正见网2006年04月】"),
+        plain("离开明媚如画的江南，乘车北上。"),
+        plain("天还没亮，灯火通明。"),
+        Paragraph::new().add_run(
+            Run::new()
+                .add_text("第一行没有句号")
+                .add_break(BreakType::TextWrapping)
+                .add_text("第二行以句号结束。"),
+        ),
+        plain("第四段到此为止。"),
+        plain("……"),
+        plain("雨雪飘打在眼睛上。"),
+    ]
+    .into_iter()
+    .fold(TableCell::new(), |c, p| c.add_paragraph(p));
+    let target_cell = [
+        "Chuộc tội trong ngày tuyết bay",
+        "Ái Khấu",
+        "[Chính Kiến 04/2006]",
+        "Rời khỏi vùng Giang Nam, lên xe đi bắc.",
+        "Trời chưa sáng, đèn đã sáng trưng.",
+        "Dòng đầu không có dấu chấm",
+        "Dòng hai kết thúc câu.",
+        "Đoạn bốn dừng ở đây.",
+        "Mưa tuyết táp vào mắt.",
+        "(Còn tiếp)",
+        "Dịch từ: https://example.org/chuoc-toi",
+    ]
+    .into_iter()
+    .fold(TableCell::new(), |c, t| c.add_paragraph(plain(t)));
+    let docx = Docx::new().add_table(Table::new(vec![TableRow::new(vec![
+        source_cell,
+        target_cell,
+    ])]));
+    let mut buf = std::io::Cursor::new(Vec::new());
+    docx.build().pack(&mut buf).expect("dong goi .docx");
+    buf.into_inner()
+}
+
+#[test]
+fn synthetic_twin_of_the_real_docx_imports_every_pair_after_the_three_marks() {
+    let root = temp_dir("block-twin-docx");
+    let path = write_file(&root, "song-sinh.docx", &twin_docx_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    let preview = preview_bilingual_import(
+        &shape,
+        "zh",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Paragraph,
+    )
+    .expect("xem truoc");
+    let m = selected_candidate(&preview).mismatches[0].clone();
+    assert!(m.proposed_cuts.is_empty());
+    assert_eq!(m.source_sentences.len(), 10);
+    assert_eq!(m.initial_cuts.len() + 1, 11);
+    let empty_source = m
+        .source_sentences
+        .iter()
+        .position(|s| s == "……")
+        .expect("doan nguon `……`");
+    assert_eq!(empty_source, 8);
+    let regrouping = marked_regrouping(&m, vec![empty_source], vec![9, 10]);
+    let rebuilt = preview_bilingual_import(
+        &shape,
+        "zh",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        std::slice::from_ref(&regrouping),
+        None,
+        BilingualUnit::Paragraph,
+    )
+    .expect("xem truoc");
+    assert!(selected_candidate(&rebuilt).mismatches.is_empty());
+    assert_eq!(
+        selected_candidate(&rebuilt).skipped_target_sentence_count,
+        2
+    );
+
+    let state = pending_state();
+    stash_pending_import_source_for(&state, shape, None, None);
+    let opened = auratranslate_lib::commands::project::confirm_bilingual_import_with_policy(
+        &root,
+        &state,
+        "Song Sinh",
+        "zh",
+        "",
+        "UTF-8",
+        Vec::new(),
+        None,
+        0,
+        1,
+        false,
+        vec![regrouping],
+        None,
+        auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        BilingualUnit::Paragraph,
+    )
+    .expect("xac nhan phai thanh cong");
+    let chapters = read_chapters(&opened.store);
+    let segments = read_segments(&opened.store, chapters[0].id);
+    let written: Vec<(&str, &str)> = segments
+        .iter()
+        .map(|s| (s.source_text.as_str(), s.target_text.as_str()))
+        .collect();
+    assert_eq!(
+        written,
+        vec![
+            ("赎罪在飘雪的日子", "Chuộc tội trong ngày tuyết bay"),
+            ("艾蔻", "Ái Khấu"),
+            ("【正见网2006年04月】", "[Chính Kiến 04/2006]"),
+            (
+                "离开明媚如画的江南，乘车北上。",
+                "Rời khỏi vùng Giang Nam, lên xe đi bắc."
+            ),
+            ("天还没亮，灯火通明。", "Trời chưa sáng, đèn đã sáng trưng."),
+            ("第一行没有句号", "Dòng đầu không có dấu chấm"),
+            ("第二行以句号结束。", "Dòng hai kết thúc câu."),
+            ("第四段到此为止。", "Đoạn bốn dừng ở đây."),
+            ("……", ""),
+            ("雨雪飘打在眼睛上。", "Mưa tuyết táp vào mắt."),
+        ]
+    );
+    let flags: Vec<(bool, bool)> = segments
+        .iter()
+        .map(|s| (s.is_paragraph_end, s.is_target_paragraph_end))
+        .collect();
+    let mut expected = vec![(true, true); 9];
+    expected.push((false, false));
+    assert_eq!(flags, expected);
+    assert_eq!(segments[8].translation_origin, "");
+    assert!(
+        segments
+            .iter()
+            .enumerate()
+            .all(|(i, s)| i == 8 || s.translation_origin == "bilingual_import")
+    );
+    drop(opened);
+    cleanup(&root);
+}
+
+#[test]
+fn real_docx_block_mode_with_three_marks_writes_39_segments_with_the_anchor_pairs() {
+    let Some(path) = real_docx() else {
+        eprintln!("docs/ is git-ignored and absent here; real-docx case skipped");
+        return;
+    };
+    let root = temp_dir("block-real-docx");
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    let preview = preview_bilingual_import(
+        &shape,
+        "zh",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Paragraph,
+    )
+    .expect("xem truoc");
+    let candidate = selected_candidate(&preview);
+    assert_eq!(candidate.mismatches.len(), 1);
+    let m = candidate.mismatches[0].clone();
+    assert!(m.proposed_cuts.is_empty());
+    assert_eq!(m.source_sentences.len(), 39);
+    assert_eq!(m.initial_cuts.len() + 1, 40);
+    let empty_source = m
+        .source_sentences
+        .iter()
+        .position(|s| s == "……")
+        .expect("doan nguon `……`");
+    let regrouping = marked_regrouping(&m, vec![empty_source], vec![38, 39]);
+
+    let rebuilt = preview_bilingual_import(
+        &shape,
+        "zh",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        std::slice::from_ref(&regrouping),
+        None,
+        BilingualUnit::Paragraph,
+    )
+    .expect("xem truoc");
+    assert!(selected_candidate(&rebuilt).mismatches.is_empty());
+    assert_eq!(
+        selected_candidate(&rebuilt).skipped_target_sentence_count,
+        2
+    );
+
+    let state = pending_state();
+    stash_pending_import_source_for(&state, shape, None, None);
+    let opened = auratranslate_lib::commands::project::confirm_bilingual_import_with_policy(
+        &root,
+        &state,
+        "Khoi Doan Thuc",
+        "zh",
+        "",
+        "UTF-8",
+        Vec::new(),
+        None,
+        0,
+        1,
+        false,
+        vec![regrouping],
+        None,
+        auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        BilingualUnit::Paragraph,
+    )
+    .expect("xac nhan phai thanh cong");
+    let chapters = read_chapters(&opened.store);
+    let segments = read_segments(&opened.store, chapters[0].id);
+    assert_eq!(segments.len(), 39);
+    let anchors = [
+        (3, "离开明媚如画的江南", "Rời khỏi vùng Giang Nam"),
+        (15, "的确不错", "Quả thực rất tốt"),
+        (16, "那天回去很晚", "Hôm đó vì giúp Hoa"),
+        (25, "──大不了", ".... Cùng lắm thì"),
+        (26, "一阵《西游记》", "Một tràng nhạc chuông"),
+        (36, "三天后", "Ba ngày sau"),
+        (38, "雨雪", "Mưa tuyết"),
+    ];
+    for (i, source, target) in anchors {
+        assert!(
+            segments[i].source_text.starts_with(source)
+                && segments[i].target_text.starts_with(target),
+            "cap {i}: {:?} / {:?}",
+            segments[i].source_text,
+            segments[i].target_text
+        );
+    }
+    assert_eq!(segments[37].source_text, "……");
+    assert_eq!(segments[37].target_text, "");
+    assert_eq!(segments[37].translation_origin, "");
+    assert!(
+        segments
+            .iter()
+            .enumerate()
+            .all(|(i, s)| i == 37 || !s.target_text.is_empty())
+    );
+    drop(opened);
+    cleanup(&root);
+}
+
+#[test]
+fn block_mode_marks_in_sentence_mode_leave_the_row_listed() {
+    let root = temp_dir("block-marks-sentence");
+    let csv = "\"One. Two.\",\"Mot dich. Hai dich. Thua.\"\n";
+    let path = write_file(&root, "dau-cau.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    let preview = block_preview(&shape, &[], BilingualUnit::Sentence);
+    let m = selected_candidate(&preview).mismatches[0].clone();
+    let regrouping = marked_regrouping(&m, Vec::new(), vec![2]);
+    let rebuilt = block_preview(
+        &shape,
+        std::slice::from_ref(&regrouping),
+        BilingualUnit::Sentence,
+    );
+    assert_eq!(selected_candidate(&rebuilt).mismatches.len(), 1);
+    assert!(confirm_block(&root, shape, vec![regrouping], BilingualUnit::Sentence).is_err());
+    cleanup(&root);
+}
+
+#[test]
+fn block_mode_out_of_range_or_repeated_marks_leave_the_row_listed() {
+    let root = temp_dir("block-marks-bad-index");
+    let csv = "\"One.\nTwo.\",\"Mot dich.\nHai dich.\nThua.\"\n";
+    let path = write_file(&root, "chi-so-xau.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    let preview = block_preview(&shape, &[], BilingualUnit::Paragraph);
+    let m = selected_candidate(&preview).mismatches[0].clone();
+    for (untranslated, dropped) in [
+        (Vec::new(), vec![9]),
+        (Vec::new(), vec![2, 2]),
+        (vec![5], vec![2]),
+    ] {
+        let regrouping = marked_regrouping(&m, untranslated, dropped);
+        let rebuilt = block_preview(
+            &shape,
+            std::slice::from_ref(&regrouping),
+            BilingualUnit::Paragraph,
+        );
+        assert_eq!(selected_candidate(&rebuilt).mismatches.len(), 1);
+        assert!(
+            confirm_block(
+                &root,
+                shape.clone(),
+                vec![regrouping],
+                BilingualUnit::Paragraph
+            )
+            .is_err()
+        );
+    }
+    cleanup(&root);
+}
+
+#[test]
+fn block_mode_every_source_untranslated_with_every_piece_dropped_writes_empty_targets() {
+    let root = temp_dir("block-marks-all");
+    let csv = "\"One.\nTwo.\",\"Mot dich.\nHai dich.\nBa dich.\"\nTail.,Duoi.\n";
+    let path = write_file(&root, "het-chua-dich.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    let preview = block_preview(&shape, &[], BilingualUnit::Paragraph);
+    let m = selected_candidate(&preview).mismatches[0].clone();
+    let regrouping = marked_regrouping(&m, vec![0, 1], vec![0, 1, 2]);
+    let rebuilt = block_preview(
+        &shape,
+        std::slice::from_ref(&regrouping),
+        BilingualUnit::Paragraph,
+    );
+    assert_eq!(
+        selected_candidate(&rebuilt).skipped_target_sentence_count,
+        3
+    );
+    let opened = confirm_block(&root, shape, vec![regrouping], BilingualUnit::Paragraph)
+        .expect("xac nhan phai thanh cong");
+    let chapters = read_chapters(&opened.store);
+    let segments = read_segments(&opened.store, chapters[0].id);
+    assert_eq!(segments.len(), 3);
+    assert!(
+        segments[..2]
+            .iter()
+            .all(|s| s.target_text.is_empty() && s.translation_origin.is_empty())
+    );
+    cleanup(&root);
+}
+
+#[test]
+fn a_regrouping_wire_without_the_mark_lists_decodes_with_both_empty() {
+    let wire: BilingualRegroupingWire = serde_json::from_str(
+        r#"{"row_number":1,"source_sentences":["a"],"target_line":"b","kind":"cuts","cuts":[]}"#,
+    )
+    .expect("wire cu van giai ma duoc");
+    let regrouping = BilingualRegrouping::from(wire);
+    assert!(regrouping.untranslated_sources.is_empty());
+    assert!(regrouping.dropped_targets.is_empty());
 }

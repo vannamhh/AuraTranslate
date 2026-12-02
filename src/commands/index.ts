@@ -303,6 +303,10 @@ export type CommandDeps = {
   /** "Bỏ qua hàng này" cho hàng đang lấy tiêu điểm. Handler của
    * `import.preview.bilingual_skip_row` — `async`. */
   skipActiveBilingualRow?: () => void
+  /** Chưa dịch on the aimed source paragraph. Handler of `import.preview.bilingual_toggle_untranslated` — `async`. */
+  toggleAimedBilingualUntranslated?: () => void
+  /** Bỏ on the aimed target piece. Handler of `import.preview.bilingual_toggle_dropped` — `async`. */
+  toggleAimedBilingualDropped?: () => void
 
   // ── Story 6.9 — sửa ranh giới bóc bằng bàn phím (FR123) ─────────────────────────
   //
@@ -1950,6 +1954,28 @@ function registerAll(target: Registry, deps: CommandDeps): void {
         return portMissing('import.preview.bilingual_accept_all_proposals', 'acceptAllBilingualProposals')
       }
       deps.acceptAllBilingualProposals()
+    },
+  })
+  target.register({
+    id: 'import.preview.bilingual_toggle_untranslated',
+    labelKey: 'command.import.preview.bilingual_toggle_untranslated',
+    keys: undefined,
+    run: () => {
+      if (deps.toggleAimedBilingualUntranslated === undefined) {
+        return portMissing('import.preview.bilingual_toggle_untranslated', 'toggleAimedBilingualUntranslated')
+      }
+      deps.toggleAimedBilingualUntranslated()
+    },
+  })
+  target.register({
+    id: 'import.preview.bilingual_toggle_dropped',
+    labelKey: 'command.import.preview.bilingual_toggle_dropped',
+    keys: undefined,
+    run: () => {
+      if (deps.toggleAimedBilingualDropped === undefined) {
+        return portMissing('import.preview.bilingual_toggle_dropped', 'toggleAimedBilingualDropped')
+      }
+      deps.toggleAimedBilingualDropped()
     },
   })
   target.register({

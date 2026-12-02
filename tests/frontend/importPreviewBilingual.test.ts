@@ -766,6 +766,8 @@ describe('BilingualImportPreviewOverlay.vue — bảy phím dispatch ĐÚNG bả
     })
     previewMock.mockResolvedValue({ preview: preview({ candidates: [candidate({ mismatches: [mismatch()] })] }), error: null })
     await state.openBilingualImportPreview('Ten', 'en', '', '/tmp/lech.csv')
+    rebuildMock.mockResolvedValue({ preview: preview({ candidates: [candidate({ mismatches: [mismatch()] })] }), error: null })
+    await state.setBilingualParagraphBlocks(false)
 
     const wrapper = mount(BilingualImportPreviewOverlay, { attachTo: document.body })
     const scrim = wrapper.get('.bip-screen')
@@ -848,6 +850,8 @@ describe('bilingualImportPreviewState — Story 6.17, Matrix bàn phím thật (
     const rowC = mismatch({ row_number: 3, source_sentences: [], target_line: 'c mo cot day', candidate_positions: [], proposed_cuts: [] })
     previewMock.mockResolvedValue({ preview: preview({ candidates: [candidate({ mismatches: [rowA, rowB, rowC] })] }), error: null })
     await state.openBilingualImportPreview('Ten', 'en', '', '/tmp/ba-hang.csv')
+    rebuildMock.mockResolvedValue({ preview: preview({ candidates: [candidate({ mismatches: [rowA, rowB, rowC] })] }), error: null })
+    await state.setBilingualParagraphBlocks(false)
     rebuildMock.mockResolvedValue({ preview: preview({ candidates: [candidate({ mismatches: [rowC] })] }), error: null })
 
     await state.acceptAllBilingualProposals()
@@ -1527,6 +1531,9 @@ async function mountCutOverlay(rows: BilingualMismatchWire[], deps: Partial<Comm
   }
   previewMock.mockResolvedValue({ preview: preview({ candidates: [candidate({ mismatches: rows })] }), error: null })
   await state.openBilingualImportPreview('Ten', 'en', '', '/tmp/lech.csv')
+  rebuildReturns(rows)
+  await state.setBilingualParagraphBlocks(false)
+  rebuildMock.mockClear()
   const wrapper = mount(BilingualImportPreviewOverlay, { attachTo: document.body })
   return { commands, state, wrapper }
 }
@@ -1909,6 +1916,84 @@ describe('bilingualImportPreviewState — hàng vừa khớp bằng chuột ở 
     await wrapper.vm.$nextTick()
     expect(wrapper.findAll('.bip-cut-target')[1]!.element).toBe(before)
     expect(wrapper.findAll('.bip-cut-aimed')).toHaveLength(1)
+    wrapper.unmount()
+    state.resetBilingualImportPreview()
+  })
+})
+
+describe('Giữ khối đoạn — Chưa dịch / Bỏ thay cho đề xuất máy', () => {
+  const blockRow = () =>
+    mismatch({
+      row_number: 4,
+      source_sentences: ['S0', 'S1'],
+      target_line: 'p0 p1 p2',
+      candidate_positions: [2, 5],
+      initial_cuts: [2, 5],
+      proposed_cuts: [],
+    })
+
+  async function mountBlock() {
+    const acceptMock = vi.fn()
+    const deps: Partial<CommandDeps> = { acceptAllBilingualProposals: acceptMock }
+    const { state, BilingualImportPreviewOverlay } = await freshOverlay(deps)
+    deps.toggleAimedBilingualUntranslated = state.toggleAimedBilingualUntranslated
+    deps.toggleAimedBilingualDropped = state.toggleAimedBilingualDropped
+    deps.toggleBilingualCutAtCaret = state.toggleBilingualCutAtCaret
+    previewMock.mockResolvedValue({ preview: preview({ candidates: [candidate({ mismatches: [blockRow()] })] }), error: null })
+    await state.openBilingualImportPreview('Ten', 'zh', '', '/tmp/khoi.csv')
+    const wrapper = mount(BilingualImportPreviewOverlay, { attachTo: document.body })
+    return { state, wrapper, acceptMock }
+  }
+
+  async function press(wrapper: Awaited<ReturnType<typeof mountBlock>>['wrapper'], selector: string, index: number) {
+    const button = wrapper.findAll(selector)[index]!
+    await button.trigger('mousedown', { button: 0 })
+    await button.trigger('click')
+    await settle(wrapper)
+  }
+
+  it('block mode shows no proposal line and no bulk accept, and A dispatches nothing', async () => {
+    const { state, wrapper, acceptMock } = await mountBlock()
+    expect(state.bilingualImportPreviewParagraphBlocks.value).toBe(true)
+    expect(wrapper.find('.bip-mismatch-proposal').exists()).toBe(false)
+    expect(wrapper.find('.bip-mismatch-action').exists()).toBe(false)
+    await wrapper.get('.bip-screen').trigger('keydown', { key: 'a' })
+    expect(acceptMock).not.toHaveBeenCalled()
+    rebuildMock.mockClear()
+    await state.acceptAllBilingualProposals()
+    expect(rebuildMock).not.toHaveBeenCalled()
+    expect(state.bilingualImportPreviewCanConfirm.value).toBe(false)
+    wrapper.unmount()
+    state.resetBilingualImportPreview()
+  })
+
+  it('the marks reach the rebuild payload and a cut toggle clears that row\'s drops only', async () => {
+    const { state, wrapper } = await mountBlock()
+    rebuildReturns([blockRow()])
+
+    await press(wrapper, '[data-bip-mark="untranslated"]', 1)
+    await press(wrapper, '[data-bip-mark="dropped"]', 2)
+    const last = () => rebuildMock.mock.calls[rebuildMock.mock.calls.length - 1]![5][0]
+    expect(last()).toMatchObject({ row_number: 4, kind: 'cuts', cuts: [2, 5], untranslated_sources: [1], dropped_targets: [2] })
+    expect(state.bilingualImportPreviewActiveUntranslated.value).toEqual([1])
+    expect(state.bilingualImportPreviewActiveDropped.value).toEqual([2])
+
+    await press(wrapper, '.bip-cut-target', 0)
+    expect(last().untranslated_sources).toEqual([1])
+    expect(last().dropped_targets).toBeUndefined()
+
+    await press(wrapper, '[data-bip-mark="untranslated"]', 1)
+    expect(last().untranslated_sources).toBeUndefined()
+    wrapper.unmount()
+    state.resetBilingualImportPreview()
+  })
+
+  it('marking the last mismatch resolved keeps the row on screen until the user moves', async () => {
+    const { state, wrapper } = await mountBlock()
+    rebuildReturns([])
+    await press(wrapper, '[data-bip-mark="dropped"]', 2)
+    expect(state.bilingualImportPreviewActiveMismatchHeld.value).toBe(true)
+    expect(wrapper.findAll('[data-bip-mark="dropped"]')[2]!.text()).toBe('Giữ lại')
     wrapper.unmount()
     state.resetBilingualImportPreview()
   })

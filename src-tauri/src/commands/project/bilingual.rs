@@ -70,6 +70,10 @@ pub struct BilingualRegroupingWire {
     pub target_line: String,
     pub kind: BilingualRegroupingKindWire,
     pub cuts: Vec<usize>,
+    #[serde(default)]
+    pub untranslated_sources: Vec<usize>,
+    #[serde(default)]
+    pub dropped_targets: Vec<usize>,
 }
 
 impl From<BilingualRegroupingWire> for crate::core::segment::bilingual::BilingualRegrouping {
@@ -84,6 +88,8 @@ impl From<BilingualRegroupingWire> for crate::core::segment::bilingual::Bilingua
             source_sentences: w.source_sentences,
             target_line: w.target_line,
             action,
+            untranslated_sources: w.untranslated_sources,
+            dropped_targets: w.dropped_targets,
         }
     }
 }
