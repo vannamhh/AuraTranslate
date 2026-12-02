@@ -521,10 +521,14 @@ async function loadPendingRows(mySequence: number): Promise<void> {
  * Rescans the open Work, then reloads the list in place. A rescan that wrote nothing
  * (`dictionary_inconclusive`, `cancelled`) leaves the list as it was and says why.
  */
+function queueBusy(): boolean {
+  return rescanning.value || saving.value
+}
+
 export async function rescanGlossaryQueue(): Promise<void> {
-  if (rescanning.value || saving.value) return
+  if (queueBusy()) return
   if (!overlayOpen.value) await openGlossaryQueue()
-  if (!overlayOpen.value || rescanning.value || saving.value) return
+  if (!overlayOpen.value || queueBusy()) return
 
   const mySequence = sequence
   rescanning.value = true
