@@ -1741,12 +1741,15 @@ describe('panel Đề xuất AI gọn — dòng đầu theo bộ prompt (I/O Mat
     wrapper.unmount()
   })
 
-  it('có bộ nhưng chưa chọn: "Chọn bộ" mở màn Prompt', async () => {
+  it('có bộ nhưng chưa chọn: một nút "Chọn bộ" duy nhất mở màn Prompt, không kèm nút "Prompt" trùng lệnh', async () => {
     const { i18n, state, AiTranslationPanel, commands } = await freshPanel()
     const wrapper = mount(AiTranslationPanel, { props: { params: { params: {} } }, attachTo: document.body })
     await flushPromises()
 
     expect(wrapper.get('[data-ai-panel-set-none]').text()).toBe(i18n.t('panel.ai_translation.prompt_set_none'))
+    const openers = wrapper.findAll('[data-ai-prompt-inspector-open]')
+    expect(openers.map((b) => b.text())).toEqual([i18n.t('panel.ai_translation.prompt_set_pick')])
+    expect(wrapper.text()).not.toContain(i18n.t('command.ai.prompt_inspector.open'))
     expect(state.aiPromptInspectorIsOpen.value).toBe(false)
     await wrapper.get('[data-ai-prompt-set-pick]').trigger('click')
     expect(state.aiPromptInspectorIsOpen.value).toBe(true)

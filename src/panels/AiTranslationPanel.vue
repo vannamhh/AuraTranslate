@@ -135,6 +135,8 @@ watch([aiTranslateStateValue, aiTranslateBatchStateValue], ([single, batch], [pr
   if (finished) void refreshAiPromptRecord()
 })
 
+const promptSetUnpicked = computed<boolean>(() => promptSets.value.length > 0 && selectedPromptSetName.value === null)
+
 const promptSetHeadText = computed<string>(() => {
   const name = selectedPromptSetName.value ?? ''
   return providerModelText.value === null ? name : t('panel.ai_translation.head_set_after_provider', { name })
@@ -473,18 +475,19 @@ const openSettingsLabel = computed(() =>
       </button>
       <!-- aura-allow-text: KẾT QUẢ của t() (tên bộ nội suy qua tham số). -->
       <span v-else-if="selectedPromptSetName !== null" class="ai-panel-provider" data-ai-panel-set>{{ promptSetHeadText }}</span>
-      <template v-else>
-        <span class="ai-panel-provider" data-ai-panel-set-none>{{ t('panel.ai_translation.prompt_set_none') }}</span>
-        <button
-          type="button"
-          class="ui-btn"
-          data-ai-prompt-set-pick
-          @click="dispatch('ai.prompt_inspector.open')"
-        >
-          {{ t('panel.ai_translation.prompt_set_pick') }}
-        </button>
-      </template>
+      <span v-else class="ai-panel-provider" data-ai-panel-set-none>{{ t('panel.ai_translation.prompt_set_none') }}</span>
       <button
+        v-if="promptSetUnpicked"
+        type="button"
+        class="ui-btn"
+        data-ai-prompt-inspector-open
+        data-ai-prompt-set-pick
+        @click="dispatch('ai.prompt_inspector.open')"
+      >
+        {{ t('panel.ai_translation.prompt_set_pick') }}
+      </button>
+      <button
+        v-else
         type="button"
         class="ai-inspector-open ui-btn ui-btn--quiet"
         data-ai-prompt-inspector-open
