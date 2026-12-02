@@ -72,6 +72,7 @@ describe('Story 14-7: bilingual import cut by pointer', () => {
     await $('.li-panel [data-import-tabpanel="files"]').waitForDisplayed({ timeout: 10_000 })
     await realClick(await $('.li-panel [data-import-preview-open]'))
     await $(SCREEN).waitForDisplayed({ timeout: 30_000 })
+    await realClick(await (await $('#bip-unit-sentence')).$('..'))
     await $(HEADING).waitForDisplayed({ timeout: 15_000 })
 
     expect(await headingText()).toContain('1 / 2')

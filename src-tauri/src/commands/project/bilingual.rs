@@ -233,6 +233,7 @@ pub fn preview_bilingual_import(
     // sách hiện hành mỗi lượt người dùng sửa một chỗ cắt.
     regroupings: &[crate::core::segment::bilingual::BilingualRegrouping],
     table_index: Option<usize>,
+    unit: crate::core::segment::bilingual::BilingualUnit,
 ) -> Result<BilingualImportEncodingPreview, IpcError> {
     // Source column == target column must be refused here, at the IPC boundary, not only
     // by the webview's own column-swap guard: callers other than that UI can reach this
@@ -265,7 +266,8 @@ pub fn preview_bilingual_import(
                     bilingual_target_column,
                     bilingual_has_header,
                 )
-                .with_bilingual_regroupings(regroupings.to_vec()),
+                .with_bilingual_regroupings(regroupings.to_vec())
+                .with_bilingual_unit(unit),
         )
         .map_err(IpcError::from)?;
         let sample_rows = outcome.bilingual_sample_rows.clone();
@@ -320,7 +322,8 @@ pub fn preview_bilingual_import(
                                 bilingual_target_column,
                                 bilingual_has_header,
                             )
-                            .with_bilingual_regroupings(regroupings.to_vec()),
+                            .with_bilingual_regroupings(regroupings.to_vec())
+                            .with_bilingual_unit(unit),
                     )
                 });
                 let outcome = match result {
@@ -461,6 +464,7 @@ pub fn confirm_bilingual_import(
         regroupings,
         table_index,
         crate::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        crate::core::segment::bilingual::BilingualUnit::Sentence,
     )
 }
 
@@ -485,6 +489,7 @@ pub fn confirm_bilingual_import_with_policy(
     regroupings: Vec<crate::core::segment::bilingual::BilingualRegrouping>,
     table_index: Option<usize>,
     mismatched_rows: crate::core::segment::bilingual::MismatchedRowPolicy,
+    unit: crate::core::segment::bilingual::BilingualUnit,
 ) -> Result<OpenWork, IpcError> {
     let chosen = encoding::encoding_for_wire_id(encoding_wire_id).ok_or_else(|| {
         IpcError::from(ImportError::UnrecognizedEncoding {
@@ -525,6 +530,7 @@ pub fn confirm_bilingual_import_with_policy(
         None,
         &regroupings,
         mismatched_rows,
+        unit,
         &mut |_, _| {},
         &|| false,
     )?;
@@ -550,6 +556,7 @@ pub fn confirm_bilingual_append_import_with_policy(
     regroupings: Vec<crate::core::segment::bilingual::BilingualRegrouping>,
     table_index: Option<usize>,
     mismatched_rows: crate::core::segment::bilingual::MismatchedRowPolicy,
+    unit: crate::core::segment::bilingual::BilingualUnit,
 ) -> Result<(), IpcError> {
     append_pending_import(
         open,
@@ -567,6 +574,7 @@ pub fn confirm_bilingual_append_import_with_policy(
             has_header: bilingual_has_header,
             regroupings: &regroupings,
             mismatched_rows,
+            unit,
         },
         |pending| Ok((select_bilingual_table(&pending.shape, table_index)?, None)),
         &mut |_, _| {},

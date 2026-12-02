@@ -3019,6 +3019,7 @@ pub fn confirm_import_with_encoding_with_progress(
         // Đường văn xuôi/URL không bao giờ mang `PipelineShape::Bilingual` — 0 regrouping.
         &[],
         crate::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        crate::core::segment::bilingual::BilingualUnit::Sentence,
         on_image_progress,
         should_cancel,
     )?;

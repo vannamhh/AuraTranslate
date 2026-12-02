@@ -284,6 +284,7 @@ describe('previewBilingualImportFromFile — hình dạng dây THẬT (không mo
       hasHeader: true,
       destination: null,
       tableIndex: 1,
+      paragraphBlocks: true,
     })
   })
 
@@ -338,7 +339,7 @@ describe('previewBilingualImportFromFile — hình dạng dây THẬT (không mo
     mockInvoke.mockResolvedValue(validWirePreview())
     const { rebuildBilingualImportPreview, confirmBilingualImport } = await import('../../src/config/project')
 
-    await rebuildBilingualImportPreview('en', null, 0, 1, false, [], null)
+    await rebuildBilingualImportPreview('en', null, 0, 1, false, [], null, true)
     await confirmBilingualImport('Ten', 'en', '', 'UTF-8', null, 0, 1, false, [], null)
 
     expect(mockInvoke.mock.calls[0][1]).not.toHaveProperty('destination')
@@ -349,10 +350,72 @@ describe('previewBilingualImportFromFile — hình dạng dây THẬT (không mo
     mockInvoke.mockResolvedValue(validWirePreview())
     const { rebuildBilingualImportPreview, confirmBilingualImport } = await import('../../src/config/project')
 
-    await rebuildBilingualImportPreview('en', null, 0, 1, false, [], 2)
+    await rebuildBilingualImportPreview('en', null, 0, 1, false, [], 2, true)
     await confirmBilingualImport('Ten', 'en', '', 'UTF-8', null, 0, 1, false, [], 2)
 
     expect(mockInvoke.mock.calls[0][1]).toMatchObject({ tableIndex: 2 })
     expect(mockInvoke.mock.calls[1][1]).toMatchObject({ tableIndex: 2 })
   })
+
+  it('mở, dựng lại và xác nhận đều gửi paragraphBlocks, mặc định là khối đoạn', async () => {
+    mockInvoke.mockResolvedValue(validWirePreview())
+    const { previewBilingualImportFromFile, rebuildBilingualImportPreview, confirmBilingualImport } = await import(
+      '../../src/config/project'
+    )
+
+    await previewBilingualImportFromFile('/tmp/a.csv', 'en', null, 0, 1, false, null)
+    await rebuildBilingualImportPreview('en', null, 0, 1, false, [], null, false)
+    await confirmBilingualImport('Ten', 'en', '', 'UTF-8', null, 0, 1, false, [], null)
+    await confirmBilingualImport('Ten', 'en', '', 'UTF-8', null, 0, 1, false, [], null, false, false)
+
+    expect(mockInvoke.mock.calls[0][1]).toMatchObject({ paragraphBlocks: true })
+    expect(mockInvoke.mock.calls[1][1]).toMatchObject({ paragraphBlocks: false })
+    expect(mockInvoke.mock.calls[2][1]).toMatchObject({ paragraphBlocks: true })
+    expect(mockInvoke.mock.calls[3][1]).toMatchObject({ paragraphBlocks: false })
+  })
+
+  it('hai lệnh docx gửi paragraphBlocks', async () => {
+    mockInvoke.mockResolvedValue(null)
+    const { previewDocxImport, switchDocxImportShape } = await import('../../src/config/project')
+
+    await previewDocxImport('/tmp/a.docx', 'en', null, null)
+    await switchDocxImportShape('bilingual', 'en', null)
+
+    expect(mockInvoke.mock.calls[0][1]).toMatchObject({ paragraphBlocks: true })
+    expect(mockInvoke.mock.calls[1][1]).toMatchObject({ paragraphBlocks: true })
+  })
 })
+
+describe('bilingualImportPreviewState — đơn vị khối đoạn đi suốt mở, dựng lại, xác nhận', () => {
+  it('mặc định là khối đoạn, chuyển sang Tách câu dựng lại với false rồi xác nhận với false', async () => {
+    mockInvoke.mockResolvedValue(validWirePreview())
+    const state = await import('../../src/bilingualImportPreviewState')
+
+    await state.openBilingualImportPreview('Ten', 'en', '', '/tmp/a.csv')
+    expect(state.bilingualImportPreviewParagraphBlocks.value).toBe(true)
+    expect(mockInvoke.mock.calls[0][1]).toMatchObject({ paragraphBlocks: true })
+
+    await state.setBilingualParagraphBlocks(false)
+    expect(state.bilingualImportPreviewParagraphBlocks.value).toBe(false)
+    expect(mockInvoke.mock.calls[1][1]).toMatchObject({ paragraphBlocks: false })
+
+    mockInvoke.mockResolvedValueOnce(null)
+    await state.confirmBilingualImportPreview()
+    const confirmCall = mockInvoke.mock.calls[2]
+    expect(confirmCall[0]).toBe('confirm_bilingual_import')
+    expect(confirmCall[1]).toMatchObject({ paragraphBlocks: false })
+  })
+
+  it('mỗi lần mở mới đặt lại về khối đoạn', async () => {
+    mockInvoke.mockResolvedValue(validWirePreview())
+    const state = await import('../../src/bilingualImportPreviewState')
+
+    await state.openBilingualImportPreview('Ten', 'en', '', '/tmp/a.csv')
+    await state.setBilingualParagraphBlocks(false)
+    state.resetBilingualImportPreview()
+    await state.openBilingualImportPreview('Ten', 'en', '', '/tmp/a.csv')
+
+    expect(state.bilingualImportPreviewParagraphBlocks.value).toBe(true)
+  })
+})
+

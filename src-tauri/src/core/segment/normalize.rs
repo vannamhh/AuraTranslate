@@ -76,6 +76,16 @@ pub struct Normalized {
 /// Module này không tự đọc `source_lang` để quyết bất kỳ điều gì khác.
 #[must_use]
 pub fn normalize(text: &str, source_lang: &str) -> Normalized {
+    normalize_lines(text, source_lang, true)
+}
+
+/// [`normalize`] without the mid-sentence line join: every line stays its own line.
+#[must_use]
+pub fn normalize_keeping_lines(text: &str, source_lang: &str) -> Normalized {
+    normalize_lines(text, source_lang, false)
+}
+
+fn normalize_lines(text: &str, source_lang: &str, join_mid_sentence: bool) -> Normalized {
     let chinese = source_lang == LANG_CHINESE;
 
     // Phép 1 — thống nhất xuống dòng. `str::replace` hai lượt là AN TOÀN: sau lượt thứ
@@ -123,7 +133,7 @@ pub fn normalize(text: &str, source_lang: &str) -> Normalized {
                     acc.push_str(line);
                     continue;
                 }
-                if line_ends_a_sentence(para[i - 1], chinese) {
+                if !join_mid_sentence || line_ends_a_sentence(para[i - 1], chinese) {
                     // Dòng TRƯỚC đã trọn câu — hai dòng Ở LẠI, cùng đoạn, phân tách bằng
                     // MỘT `\n` thật (ca ma trận I/O "Dòng đã trọn câu"/"Dấu kết + dấu
                     // đóng": lời thoại đứng riêng dòng trong cùng một đoạn không bị nối).

@@ -417,6 +417,8 @@ Một Chương bị xếp vào nhóm *cần xem* khi có ít nhất một dấu 
 
 **FR116.** **Khớp câu trong phạm vi từng cặp hàng:** hàng trong bảng hai cột thường là **đoạn**, trong khi segment là **câu** (FR23). Hệ thống tách cả hai phía thành câu và khớp **bên trong từng cặp hàng**. Chỗ số câu hai bên lệch nhau **phải hiện ra cho người dùng nối tay** — cùng mẫu *máy khớp, người sửa* của FR91.
 
+> 🔵 2026-12-02 (Ice): ở chế độ *Giữ khối đoạn* của màn xem trước song ngữ, đơn vị là **đoạn** chứ không phải câu — mỗi ô tách theo dòng không rỗng và các đoạn khớp theo thứ tự trong hàng; hàng lệch số đoạn vẫn hiện ra để nối tay như trên. Chế độ *Tách câu* giữ nguyên FR116.
+
 > **Vì sao bài toán này nhẹ hơn FR91:** cặp hàng đã cho sẵn ranh giới, nên không gian khớp chỉ nằm trong một hàng chứ không phải cả Chương. Số câu lệch là chuyện thường gặp khi dịch Trung sang Việt — người dịch hay gộp hai câu Trung thành một câu Việt.
 
 #### Hình ảnh trong tài liệu

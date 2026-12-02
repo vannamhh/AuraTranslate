@@ -73,7 +73,8 @@
 //! (AD-11 giữ MỘT writer duy nhất nối tiếp; CPU trong closure ghi chặn MỌI lượt ghi khác).
 
 use super::bilingual::{
-    BilingualMismatch, BilingualRegrouping, BilingualRow, BilingualSegment, MismatchedRowPolicy,
+    BilingualMismatch, BilingualRegrouping, BilingualRow, BilingualSegment, BilingualUnit,
+    MismatchedRowPolicy,
 };
 use super::chapterpattern::ChapterPattern;
 use super::import::{ImportError, ImportedChapter};
@@ -346,6 +347,7 @@ pub struct PipelineInput {
     /// bao giờ được đọc tới. Rỗng ⇒ hành vi CŨ y hệt (mọi hàng lệch cặp ở lại danh sách).
     pub bilingual_regroupings: Vec<BilingualRegrouping>,
     pub bilingual_mismatched_rows: MismatchedRowPolicy,
+    pub bilingual_unit: BilingualUnit,
 }
 
 impl PipelineInput {
@@ -366,6 +368,7 @@ impl PipelineInput {
             bilingual_has_header: false,
             bilingual_regroupings: Vec::new(),
             bilingual_mismatched_rows: MismatchedRowPolicy::Refuse,
+            bilingual_unit: BilingualUnit::Sentence,
         }
     }
 
@@ -394,6 +397,7 @@ impl PipelineInput {
             bilingual_has_header: false,
             bilingual_regroupings: Vec::new(),
             bilingual_mismatched_rows: MismatchedRowPolicy::Refuse,
+            bilingual_unit: BilingualUnit::Sentence,
         }
     }
 
@@ -462,6 +466,12 @@ impl PipelineInput {
     }
 
     #[must_use]
+    pub fn with_bilingual_unit(mut self, unit: BilingualUnit) -> Self {
+        self.bilingual_unit = unit;
+        self
+    }
+
+    #[must_use]
     pub fn with_bilingual_mismatched_rows(mut self, policy: MismatchedRowPolicy) -> Self {
         self.bilingual_mismatched_rows = policy;
         self
@@ -487,6 +497,7 @@ impl std::fmt::Debug for PipelineInput {
             .field("bilingual_has_header", &self.bilingual_has_header)
             .field("bilingual_regroupings", &self.bilingual_regroupings)
             .field("bilingual_mismatched_rows", &self.bilingual_mismatched_rows)
+            .field("bilingual_unit", &self.bilingual_unit)
             .finish()
     }
 }
@@ -751,6 +762,7 @@ pub fn run_import_with_order(
         bilingual_has_header,
         bilingual_regroupings,
         bilingual_mismatched_rows,
+        bilingual_unit,
     } = input;
 
     // `labels` phải được đọc TRƯỚC khi `ChapterInput` bị `Unit::from` tiêu thụ —
@@ -1195,19 +1207,30 @@ pub fn run_import_with_order(
                 // `joined_lines` của HAI cột (Decision 2). `None` ⇔ hàng đó THIẾU ÍT NHẤT MỘT
                 // trong hai cột đã chọn — cùng lý lẽ bước 3, không mặc định hoá nửa thiếu
                 // thành 0.
+                let keep_lines = bilingual_unit == BilingualUnit::Paragraph;
                 let bilingual_rows = bilingual_rows.map(|mut rows| {
                     for (i, row) in rows.iter_mut().enumerate() {
                         let both_present = row.cells.get(bilingual_source_column).is_some()
                             && row.cells.get(bilingual_target_column).is_some();
                         let mut total = 0usize;
                         if let Some(cell) = row.cells.get_mut(bilingual_source_column) {
-                            let normalized = normalize::normalize(cell, &source_lang);
+                            let normalized = if keep_lines {
+                                normalize::normalize_keeping_lines(cell, &source_lang)
+                            } else {
+                                normalize::normalize(cell, &source_lang)
+                            };
                             total += normalized.joined_lines;
                             *cell = normalized.text;
                         }
                         if let Some(cell) = row.cells.get_mut(bilingual_target_column) {
-                            let normalized =
-                                normalize::normalize(cell, crate::core::dict::NATIVE_LANG);
+                            let normalized = if keep_lines {
+                                normalize::normalize_keeping_lines(
+                                    cell,
+                                    crate::core::dict::NATIVE_LANG,
+                                )
+                            } else {
+                                normalize::normalize(cell, crate::core::dict::NATIVE_LANG)
+                            };
                             total += normalized.joined_lines;
                             *cell = normalized.text;
                         }
@@ -1255,6 +1278,7 @@ pub fn run_import_with_order(
                     bilingual_target_column,
                     &bilingual_regroupings,
                     bilingual_mismatched_rows,
+                    bilingual_unit,
                 )?;
                 bilingual_skipped_target_sentence_count = skipped_target_sentence_count;
                 trace.push(step);
@@ -2206,6 +2230,7 @@ fn split_segments_step(
     bilingual_target_column: usize,
     bilingual_regroupings: &[BilingualRegrouping],
     mismatched_rows: MismatchedRowPolicy,
+    unit: BilingualUnit,
 ) -> Result<(Flow, usize), ImportError> {
     if let Some(mut groups) = flow.bilingual_chapters.take() {
         let mut mismatches = Vec::new();
@@ -2227,7 +2252,8 @@ fn split_segments_step(
                     .get(bilingual_target_column)
                     .map(String::as_str)
                     .unwrap_or("");
-                let derived = super::bilingual::derive_row(source_cell, target_cell, source_lang);
+                let derived =
+                    super::bilingual::derive_row(source_cell, target_cell, source_lang, unit);
 
                 // 🔴 AD-37/AD-46, §Always — "Line breaks inside a cell never set a flag": bỏ
                 // qua HOÀN TOÀN `is_paragraph_end` mà `split_source_text` vừa tính từ nội dung
@@ -2236,6 +2262,7 @@ fn split_segments_step(
                 // cuối của Chương, ghi đè lại `false` cho segment cuối Chương SAU vòng lặp
                 // (§Always: "last segment of a Chapter => both off"), cùng khuôn AC7 của
                 // `split_source_text`.
+                let every_unit_ends_a_paragraph = unit == BilingualUnit::Paragraph;
                 let push_pairs = |segments: &mut Vec<BilingualSegment>,
                                   pairs: Vec<(String, String)>| {
                     let n = pairs.len();
@@ -2243,11 +2270,26 @@ fn split_segments_step(
                         segments.push(BilingualSegment {
                             source_text: s,
                             target_text: t,
-                            is_paragraph_end: i + 1 == n,
+                            is_paragraph_end: every_unit_ends_a_paragraph || i + 1 == n,
                             unlinked: false,
                         });
                     }
                 };
+
+                let untranslated_block = unit == BilingualUnit::Paragraph
+                    && !derived.source_sentences.is_empty()
+                    && derived.target_sentences.is_empty();
+                if untranslated_block {
+                    push_pairs(
+                        &mut group.segments,
+                        derived
+                            .source_sentences
+                            .into_iter()
+                            .map(|s| (s, String::new()))
+                            .collect(),
+                    );
+                    continue;
+                }
 
                 if derived.source_sentences.len() == derived.target_sentences.len() {
                     push_pairs(
@@ -2268,12 +2310,16 @@ fn split_segments_step(
                     .iter()
                     .find(|r| r.row_number == row.row_number)
                 {
-                    Some(regrouping) => {
-                        super::bilingual::resolve(source_cell, target_cell, source_lang, regrouping)
-                            .map_err(|err| ImportError::BilingualSkipNotAllowed {
-                                row_number: err.row_number,
-                            })?
-                    }
+                    Some(regrouping) => super::bilingual::resolve(
+                        source_cell,
+                        target_cell,
+                        source_lang,
+                        unit,
+                        regrouping,
+                    )
+                    .map_err(|err| ImportError::BilingualSkipNotAllowed {
+                        row_number: err.row_number,
+                    })?,
                     None => None,
                 };
 
@@ -2309,6 +2355,7 @@ fn split_segments_step(
                         let proposed_cuts = super::bilingual::propose_cuts(
                             &derived.source_sentences,
                             &derived.target_sentences,
+                            unit,
                         );
                         let target_sentence_count = derived.target_sentences.len();
                         mismatches.push(BilingualMismatch {

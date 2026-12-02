@@ -110,6 +110,7 @@ pub fn create_work_with_progress(
     // `Mutex` override thứ ba. `&[]` cho mọi chỗ gọi không phải đường song ngữ.
     regroupings: &[crate::core::segment::bilingual::BilingualRegrouping],
     mismatched_rows: crate::core::segment::bilingual::MismatchedRowPolicy,
+    unit: crate::core::segment::bilingual::BilingualUnit,
     on_image_progress: &mut dyn FnMut(usize, usize),
     should_cancel: &dyn Fn() -> bool,
 ) -> Result<OpenWork, IpcError> {
@@ -236,7 +237,8 @@ pub fn create_work_with_progress(
                 bilingual_has_header,
             )
             .with_bilingual_regroupings(regroupings.to_vec())
-            .with_bilingual_mismatched_rows(mismatched_rows),
+            .with_bilingual_mismatched_rows(mismatched_rows)
+            .with_bilingual_unit(unit),
     ) {
         Ok(outcome) => outcome,
         Err(err) => {
@@ -674,6 +676,7 @@ pub fn create_work(
         docx_sidecar,
         regroupings,
         crate::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        crate::core::segment::bilingual::BilingualUnit::Sentence,
         &mut |_, _| {},
         &|| false,
     )
@@ -687,6 +690,7 @@ pub struct BilingualParams<'a> {
     pub has_header: bool,
     pub regroupings: &'a [crate::core::segment::bilingual::BilingualRegrouping],
     pub mismatched_rows: crate::core::segment::bilingual::MismatchedRowPolicy,
+    pub unit: crate::core::segment::bilingual::BilingualUnit,
 }
 
 impl BilingualParams<'static> {
@@ -696,6 +700,7 @@ impl BilingualParams<'static> {
         has_header: false,
         regroupings: &[],
         mismatched_rows: crate::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        unit: crate::core::segment::bilingual::BilingualUnit::Sentence,
     };
 }
 
@@ -793,7 +798,8 @@ pub fn append_chapters_to_work_with_progress(
                 bilingual.has_header,
             )
             .with_bilingual_regroupings(bilingual.regroupings.to_vec())
-            .with_bilingual_mismatched_rows(bilingual.mismatched_rows),
+            .with_bilingual_mismatched_rows(bilingual.mismatched_rows)
+            .with_bilingual_unit(bilingual.unit),
     )?;
     if !outcome.bilingual_mismatches.is_empty() {
         let count = outcome.bilingual_mismatches.len();

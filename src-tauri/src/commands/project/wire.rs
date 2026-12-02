@@ -1096,6 +1096,7 @@ pub fn preview_bilingual_import_from_file(
     has_header: bool,
     table_index: Option<usize>,
     destination: Option<String>,
+    paragraph_blocks: bool,
 ) -> Result<super::BilingualImportEncodingPreview, IpcError> {
     use tauri::Manager as _;
     let Some(state) = app.try_state::<PendingImportSourceState>() else {
@@ -1122,6 +1123,7 @@ pub fn preview_bilingual_import_from_file(
         // sửa.
         &[],
         table_index,
+        bilingual_unit(paragraph_blocks),
     ) {
         Ok(preview) => preview,
         Err(err) => {
@@ -1131,6 +1133,14 @@ pub fn preview_bilingual_import_from_file(
     };
     super::stash_pending_import_source_for(&state, shape, None, destination);
     Ok(preview)
+}
+
+fn bilingual_unit(paragraph_blocks: bool) -> crate::core::segment::bilingual::BilingualUnit {
+    if paragraph_blocks {
+        crate::core::segment::bilingual::BilingualUnit::Paragraph
+    } else {
+        crate::core::segment::bilingual::BilingualUnit::Sentence
+    }
 }
 
 /// Opens a lone `.docx`: one read, shape detected from its content, both shapes buildable from
@@ -1143,6 +1153,7 @@ pub fn preview_docx_import(
     source_lang: String,
     chapter_pattern: Option<super::ChapterPatternWire>,
     destination: Option<String>,
+    paragraph_blocks: bool,
 ) -> Result<super::DocxImportPreviewWire, IpcError> {
     use tauri::Manager as _;
     let Some(state) = app.try_state::<PendingImportSourceState>() else {
@@ -1161,6 +1172,7 @@ pub fn preview_docx_import(
             &cleanup_rules,
             pattern.as_ref(),
             destination,
+            bilingual_unit(paragraph_blocks),
         )
     })();
     match result {
@@ -1185,6 +1197,7 @@ pub fn switch_docx_import_shape(
     shape: String,
     source_lang: String,
     chapter_pattern: Option<super::ChapterPatternWire>,
+    paragraph_blocks: bool,
 ) -> Result<super::DocxImportPreviewWire, IpcError> {
     use tauri::Manager as _;
     let Some(state) = app.try_state::<PendingImportSourceState>() else {
@@ -1200,6 +1213,7 @@ pub fn switch_docx_import_shape(
         &source_lang,
         &|destination| resolve_cleanup_rules_for(&app, destination),
         pattern.as_ref(),
+        bilingual_unit(paragraph_blocks),
     )?;
     reset_tier2_block_overrides(&app);
     reset_chapter_origin_overrides(&app);
@@ -1242,6 +1256,7 @@ pub fn rebuild_bilingual_import_preview(
     // sách này ngay ở đây, đúng chữ "Rust re-validates every regrouping at rebuild".
     regroupings: Vec<super::BilingualRegroupingWire>,
     table_index: Option<usize>,
+    paragraph_blocks: bool,
 ) -> Result<super::BilingualImportEncodingPreview, IpcError> {
     use tauri::Manager as _;
     let Some(state) = app.try_state::<PendingImportSourceState>() else {
@@ -1268,6 +1283,7 @@ pub fn rebuild_bilingual_import_preview(
         has_header,
         &resolved,
         table_index,
+        bilingual_unit(paragraph_blocks),
     )
 }
 
@@ -1315,6 +1331,7 @@ pub fn confirm_bilingual_import(
     regroupings: Vec<super::BilingualRegroupingWire>,
     table_index: Option<usize>,
     import_mismatched_rows: bool,
+    paragraph_blocks: bool,
 ) -> Result<CreatedWork, IpcError> {
     use tauri::Manager as _;
 
@@ -1348,6 +1365,7 @@ pub fn confirm_bilingual_import(
                 resolved,
                 table_index,
                 mismatched_rows,
+                bilingual_unit(paragraph_blocks),
             )
         })?;
         return Ok(created);
@@ -1367,6 +1385,7 @@ pub fn confirm_bilingual_import(
         resolved,
         table_index,
         mismatched_rows,
+        bilingual_unit(paragraph_blocks),
     )?;
 
     let created = CreatedWork::from_open(&opened);

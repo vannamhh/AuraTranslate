@@ -1,5 +1,6 @@
 use crate::core::cleanup::CleanupRule;
 use crate::core::i18n::IpcError;
+use crate::core::segment::bilingual::BilingualUnit;
 use crate::core::segment::chapterpattern::ChapterPattern;
 use crate::core::segment::import::{
     DocxShape, DocxSource, FileImportItem, FilesImportOutcome, ImportError,
@@ -44,6 +45,10 @@ pub fn docx_text_outcome(source: &DocxSource) -> FilesImportOutcome {
 /// Builds the requested preview from `source` and, only when that succeeds, replaces the
 /// pending source with the matching shape (the stash is the last step, so a refusal leaves
 /// the pending source as it was). A bilingual preview needs a language chosen by hand.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "each parameter is an independent import option; a parameter struct would only rename the list"
+)]
 pub fn preview_docx_import_shape(
     state: &PendingImportSourceState,
     source: DocxSource,
@@ -52,6 +57,7 @@ pub fn preview_docx_import_shape(
     cleanup_rules: &[CleanupRule],
     chapter_pattern: Option<&ChapterPattern>,
     destination: Option<String>,
+    unit: BilingualUnit,
 ) -> Result<DocxImportPreviewWire, IpcError> {
     match shape {
         DocxShape::Text => {
@@ -87,6 +93,7 @@ pub fn preview_docx_import_shape(
                 false,
                 &[],
                 None,
+                unit,
             )?;
             stash_pending_docx_import_source(
                 state,
@@ -111,6 +118,7 @@ pub fn switch_docx_import_shape(
     source_lang: &str,
     cleanup_rules: &dyn Fn(Option<&str>) -> Vec<CleanupRule>,
     chapter_pattern: Option<&ChapterPattern>,
+    unit: BilingualUnit,
 ) -> Result<DocxImportPreviewWire, IpcError> {
     let (source, destination) = {
         let guard = state
@@ -132,5 +140,6 @@ pub fn switch_docx_import_shape(
         &rules,
         chapter_pattern,
         destination,
+        unit,
     )
 }

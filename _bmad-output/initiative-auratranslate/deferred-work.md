@@ -4145,3 +4145,7 @@ chưa có ai phán.
 - Dịch vùng chọn, cả Chương và thử lại vẫn dùng `BLOCK_FORMAT_INSTRUCTION` tiếng Anh. Đo 2026-11-29 bằng `gemini-3.5-flash-lite`, đường một câu cũ, bộ prompt rút gọn: 3/30 lượt trả chữ Hán thay vì tiếng Việt; chỉ dẫn tiếng Việt 0/30. Chưa đo trên lô và bộ prompt thật. Chủ: Ice. Trỏ: `plan-dich-mot-cau-ra-ba-ban.md` §Design Notes.
 - `EXPERIENCE.md` và `DESIGN.md` chưa nêu ba thẻ của panel AI (cạnh nhau từ 210px mỗi cột, xếp dọc khi hẹp, cờ từng thẻ). Chủ: Sally. Trỏ: FR162, AD-70 mục 7.
 - AD-70 test (p) chỉ đứng ở cấu trúc: hai cột mốc đọc bằng `tx` trong cùng closure `store.write` của `promote_inner`, nhưng chưa có móc để chen một lượt flush giữa đọc và ghi, nên dời phép đọc ra ngoài giao dịch chưa làm đỏ ca nào. Chủ: Amelia. Trỏ: AD-70 mục 6, `src-tauri/src/commands/segment/targets.rs`.
+
+- source_plan: `_bmad-output/initiative-auratranslate/plan-nhap-song-ngu-giu-khoi-doan.md`
+  summary: Nút "Nhập không khớp" (`MismatchedRowPolicy::ImportUnlinked`) gộp cả một hàng lệch thành MỘT segment, nối các đoạn bằng dấu cách; với `.docx` một hàng (cả Chương) đó là một segment ~12 nghìn ký tự, mất mọi ranh giới đoạn.
+  evidence: có từ trước thay đổi này (chế độ Tách câu trên cùng tệp cho ra y hệt); chế độ Giữ khối đoạn làm nó dễ gặp hơn vì hàng lệch giờ là chuyện đoạn. Chủ: Ice. Trỏ: `pipeline.rs` nhánh `ImportUnlinked` trong `split_segments_step`.

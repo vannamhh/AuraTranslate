@@ -24,7 +24,9 @@ use auratranslate_lib::commands::project::{
 };
 use auratranslate_lib::core::cleanup::{CleanupRule, CleanupRuleKind, CleanupRuleTier};
 use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::segment::bilingual::{BilingualRegrouping, BilingualRegroupingAction};
+use auratranslate_lib::core::segment::bilingual::{
+    BilingualRegrouping, BilingualRegroupingAction, BilingualUnit,
+};
 use auratranslate_lib::core::segment::chapterpattern::ChapterPattern;
 use auratranslate_lib::core::segment::import::import_bilingual_file;
 use auratranslate_lib::core::store::Store;
@@ -159,9 +161,19 @@ fn a_pattern_matching_three_rows_yields_one_work_with_three_in_progress_chapters
 
     // §I/O Matrix "Pattern matches 3 rows" — vế "Preview 3 Chapters", do TRUOC khi xac nhan.
     let pattern = ChapterPattern::literal("CHUONG");
-    let preview =
-        preview_bilingual_import(&shape, "en", &[], Some(&pattern), 0, 1, false, &[], None)
-            .expect("xem truoc tep hop le phai thanh cong");
+    let preview = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        Some(&pattern),
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc tep hop le phai thanh cong");
     let selected = preview
         .candidates
         .iter()
@@ -387,8 +399,19 @@ fn a_mismatched_row_is_listed_in_preview_and_confirm_is_refused_writing_nothing(
 
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
 
-    let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-        .expect("xem truoc tep hop le phai thanh cong");
+    let preview = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc tep hop le phai thanh cong");
     let selected = preview
         .candidates
         .iter()
@@ -464,6 +487,7 @@ fn confirm_unlinked_fixture(
         Vec::new(),
         None,
         policy,
+        BilingualUnit::Sentence,
     );
     (root, result)
 }
@@ -641,8 +665,19 @@ fn a_blank_target_cell_is_a_mismatch_of_one_versus_zero() {
     let path = write_file(&root, "trong.csv", csv.as_bytes());
 
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
-    let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-        .expect("xem truoc tep hop le phai thanh cong");
+    let preview = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc tep hop le phai thanh cong");
     let selected = preview
         .candidates
         .iter()
@@ -667,10 +702,32 @@ fn the_header_checkbox_drops_row_1_and_toggling_rebuilds_without_rereading_the_f
 
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
 
-    let without_header = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-        .expect("xem truoc tep hop le phai thanh cong");
-    let with_header = preview_bilingual_import(&shape, "en", &[], None, 0, 1, true, &[], None)
-        .expect("xem truoc tep hop le phai thanh cong");
+    let without_header = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc tep hop le phai thanh cong");
+    let with_header = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        None,
+        0,
+        1,
+        true,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc tep hop le phai thanh cong");
     // Cùng `shape` (byte thô không đổi) — chỉ đổi tham số `has_header` giữa hai lượt gọi, 0
     // lượt đọc đĩa thêm (§I/O Matrix: "rebuilds the preview in memory").
     assert_eq!(
@@ -775,8 +832,19 @@ fn choosing_a_non_utf8_encoding_candidate_re_decodes_and_re_parses_the_same_stas
     let path = write_file(&root, "gbk.csv", &encoded);
 
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
-    let preview = preview_bilingual_import(&shape, "zh", &[], None, 0, 1, false, &[], None)
-        .expect("xem truoc tep GBK hop le phai thanh cong");
+    let preview = preview_bilingual_import(
+        &shape,
+        "zh",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc tep GBK hop le phai thanh cong");
     assert!(
         preview.candidates.iter().any(|c| c.encoding == "GBK"),
         "dai nam ung vien phai co GBK (mot trong nam bang ma FR126)"
@@ -1218,8 +1286,19 @@ fn preview_refuses_a_one_column_file_before_showing_anything() {
     let path = write_file(&root, "mot-cot-xem-truoc.tsv", b"ChiMotCot\nHangHai\n");
 
     let shape = import_bilingual_file(&path).expect("doc tep khong table-parse, phai thanh cong");
-    let err = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-        .expect_err("tep mot cot phai bi tu choi NGAY o man xem truoc");
+    let err = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect_err("tep mot cot phai bi tu choi NGAY o man xem truoc");
     assert_eq!(err.message_key(), MessageKey::ImportBilingualTooFewColumns);
     assert_eq!(err.params().get("found").map(String::as_str), Some("1"));
 
@@ -1236,8 +1315,19 @@ fn preview_refuses_equal_source_and_target_columns_at_the_wire_boundary() {
     );
 
     let shape = import_bilingual_file(&path).expect("doc tep khong table-parse, phai thanh cong");
-    let err = preview_bilingual_import(&shape, "en", &[], None, 1, 1, false, &[], None)
-        .expect_err("cot nguon == cot dich phai bi tu choi NGAY tai bien IPC");
+    let err = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        None,
+        1,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect_err("cot nguon == cot dich phai bi tu choi NGAY tai bien IPC");
     assert_eq!(err.message_key(), MessageKey::ImportBilingualSameColumn);
     assert_eq!(err.params().get("column").map(String::as_str), Some("1"));
 
@@ -1251,8 +1341,19 @@ fn preview_refuses_an_unterminated_quoted_field_with_its_row_number() {
     let path = write_file(&root, "ho-ngoac-xem-truoc.csv", csv.as_bytes());
 
     let shape = import_bilingual_file(&path).expect("doc tep khong table-parse, phai thanh cong");
-    let err = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-        .expect_err("o mo ngoac kep khong dong phai bi tu choi NGAY o man xem truoc");
+    let err = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect_err("o mo ngoac kep khong dong phai bi tu choi NGAY o man xem truoc");
     assert_eq!(
         err.message_key(),
         MessageKey::ImportBilingualUnterminatedQuotedField
@@ -1289,6 +1390,7 @@ fn preview_surfaces_a_non_table_error_on_the_selected_candidate_instead_of_swall
         false,
         &[],
         None,
+        BilingualUnit::Sentence,
     )
     .expect_err("mau lam sach hong tren ung vien DANG CHON phai tro thanh mot Err that");
     assert_eq!(err.code(), "import.invalid_cleanup_pattern");
@@ -1325,6 +1427,7 @@ fn an_enabled_cleanup_rule_runs_on_both_cells_in_preview_and_on_disk() {
         false,
         &[],
         None,
+        BilingualUnit::Sentence,
     )
     .expect("xem truoc tep hop le phai thanh cong");
     let selected = preview
@@ -1389,8 +1492,19 @@ fn split_target_resolves_using_the_machine_proposal_and_writes_two_paired_segmen
     let path = write_file(&root, "tach.csv", csv.as_bytes());
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
 
-    let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-        .expect("xem truoc phai thanh cong");
+    let preview = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc phai thanh cong");
     let selected = preview
         .candidates
         .iter()
@@ -1418,6 +1532,7 @@ fn split_target_resolves_using_the_machine_proposal_and_writes_two_paired_segmen
         false,
         std::slice::from_ref(&regrouping),
         None,
+        BilingualUnit::Sentence,
     )
     .expect("xem truoc voi quy nhom phai thanh cong");
     let rebuilt_selected = rebuilt
@@ -1480,8 +1595,19 @@ fn join_target_removes_a_machine_boundary_and_merges_the_first_two_target_senten
     let path = write_file(&root, "gop.csv", csv.as_bytes());
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
 
-    let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-        .expect("xem truoc phai thanh cong");
+    let preview = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc phai thanh cong");
     let selected = preview
         .candidates
         .iter()
@@ -1531,8 +1657,19 @@ fn still_unequal_after_a_bad_cut_count_keeps_the_row_listed_and_confirm_refused(
     let csv = "One. Two.,Mot. Hai. Ba.\n";
     let path = write_file(&root, "van-lech.csv", csv.as_bytes());
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
-    let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-        .expect("xem truoc phai thanh cong");
+    let preview = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc phai thanh cong");
     let selected = preview
         .candidates
         .iter()
@@ -1574,8 +1711,19 @@ fn bad_cuts_on_the_wire_never_panic_and_leave_the_row_a_mismatch() {
     let csv = "He left. She smiled.,He left she smiled\n";
     let path = write_file(&root, "cat-hong.csv", csv.as_bytes());
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
-    let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-        .expect("xem truoc phai thanh cong");
+    let preview = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc phai thanh cong");
     let selected = preview
         .candidates
         .iter()
@@ -1595,6 +1743,7 @@ fn bad_cuts_on_the_wire_never_panic_and_leave_the_row_a_mismatch() {
             false,
             std::slice::from_ref(&regrouping),
             None,
+            BilingualUnit::Sentence,
         )
         .unwrap_or_else(|e| {
             panic!("cho cat hong {bad:?} khong duoc lam ca chuoi panic/tu choi: {e:?}")
@@ -1623,8 +1772,19 @@ fn a_stale_regrouping_after_a_column_swap_is_dropped_and_the_row_is_listed_again
     let csv = "He left. She smiled.,He left she smiled\n";
     let path = write_file(&root, "cu.csv", csv.as_bytes());
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
-    let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-        .expect("xem truoc phai thanh cong");
+    let preview = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc phai thanh cong");
     let selected = preview
         .candidates
         .iter()
@@ -1645,6 +1805,7 @@ fn a_stale_regrouping_after_a_column_swap_is_dropped_and_the_row_is_listed_again
         false,
         std::slice::from_ref(&regrouping),
         None,
+        BilingualUnit::Sentence,
     )
     .expect("xem truoc phai thanh cong");
     let rebuilt_selected = rebuilt
@@ -1670,8 +1831,19 @@ fn a_regrouping_for_one_row_does_not_disturb_a_second_untouched_mismatched_row()
     let csv = "He left. She smiled.,He left she smiled\n,Con mo cot nguon day\n";
     let path = write_file(&root, "hai-hang.csv", csv.as_bytes());
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
-    let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-        .expect("xem truoc phai thanh cong");
+    let preview = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc phai thanh cong");
     let selected = preview
         .candidates
         .iter()
@@ -1700,6 +1872,7 @@ fn a_regrouping_for_one_row_does_not_disturb_a_second_untouched_mismatched_row()
         false,
         std::slice::from_ref(&regrouping_a),
         None,
+        BilingualUnit::Sentence,
     )
     .expect("xem truoc phai thanh cong");
     let rebuilt_selected = rebuilt
@@ -1746,8 +1919,19 @@ fn bulk_accept_resolves_three_proposal_rows_and_a_fourth_skip_only_row_in_one_co
     let csv = "A1. A2.,a1 a2\nB1. B2.,b1 b2\nC1. C2.,c1 c2\nHeading Day.,\n";
     let path = write_file(&root, "bulk.csv", csv.as_bytes());
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
-    let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-        .expect("xem truoc phai thanh cong");
+    let preview = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc phai thanh cong");
     let selected = preview
         .candidates
         .iter()
@@ -1811,8 +1995,19 @@ fn skip_on_a_blank_target_writes_one_untranslated_segment_with_no_bilingual_impo
     let csv = "Chuong Mot,\n";
     let path = write_file(&root, "tieu-de.csv", csv.as_bytes());
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
-    let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-        .expect("xem truoc phai thanh cong");
+    let preview = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc phai thanh cong");
     let selected = preview
         .candidates
         .iter()
@@ -1859,8 +2054,19 @@ fn skip_on_a_blank_source_drops_the_translation_and_yields_zero_segments() {
     let csv = ",Mot cau. Hai cau.\nCon Hang Nay.,Dich hang nay.\n";
     let path = write_file(&root, "khong-nguon.csv", csv.as_bytes());
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
-    let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-        .expect("xem truoc phai thanh cong");
+    let preview = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc phai thanh cong");
     let selected = preview
         .candidates
         .iter()
@@ -1890,6 +2096,7 @@ fn skip_on_a_blank_source_drops_the_translation_and_yields_zero_segments() {
         false,
         &[skip_regrouping(m)],
         None,
+        BilingualUnit::Sentence,
     )
     .expect("xem truoc voi quy nhom Skip phai thanh cong");
     let rebuilt_selected = rebuilt
@@ -1939,8 +2146,19 @@ fn skip_on_a_row_with_sentences_on_both_sides_is_refused_with_a_typed_error() {
     let csv = "He left. She smiled.,He left she smiled\n";
     let path = write_file(&root, "khong-duoc-bo-qua.csv", csv.as_bytes());
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
-    let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-        .expect("xem truoc phai thanh cong");
+    let preview = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc phai thanh cong");
     let selected = preview
         .candidates
         .iter()
@@ -1958,6 +2176,7 @@ fn skip_on_a_row_with_sentences_on_both_sides_is_refused_with_a_typed_error() {
         false,
         &[skip_regrouping(m)],
         None,
+        BilingualUnit::Sentence,
     )
     .expect_err("bo qua mot hang ca hai phia deu co cau phai bi tu choi TYPED");
     assert_eq!(err.message_key(), MessageKey::ImportBilingualSkipNotAllowed);
@@ -2003,8 +2222,19 @@ fn a_computed_regrouping_never_writes_unless_the_very_confirm_call_carries_it() 
     let csv = "He left. She smiled.,He left she smiled\n";
     let path = write_file(&root, "huy.csv", csv.as_bytes());
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
-    let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-        .expect("xem truoc phai thanh cong");
+    let preview = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc phai thanh cong");
     let selected = preview
         .candidates
         .iter()
@@ -2055,8 +2285,19 @@ fn a_regrouping_survives_a_header_toggle_that_does_not_touch_its_row() {
     let path = write_file(&root, "bat-tieu-de.csv", csv.as_bytes());
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
 
-    let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-        .expect("xem truoc phai thanh cong");
+    let preview = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        None,
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc phai thanh cong");
     let selected = preview
         .candidates
         .iter()
@@ -2081,6 +2322,7 @@ fn a_regrouping_survives_a_header_toggle_that_does_not_touch_its_row() {
         true,
         std::slice::from_ref(&regrouping),
         None,
+        BilingualUnit::Sentence,
     )
     .expect("xem truoc phai thanh cong");
     let rebuilt_selected = rebuilt
@@ -2269,7 +2511,7 @@ fn a_table_parse_failure_on_a_non_selected_candidate_leaves_its_chapters_none_ot
     let path = write_file(&root, "ascii-hai-cot.csv", csv.as_bytes());
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
 
-    let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
+    let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None, BilingualUnit::Sentence)
         .expect("mot ung vien hong KHONG duoc keo ca luot xem truoc xuong khi no khong phai ung vien dang chon");
 
     assert_eq!(
@@ -2320,9 +2562,19 @@ fn ten_bilingual_chapters_show_chip_counts_and_flag_the_short_one() {
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
     let pattern = ChapterPattern::literal("CHUONG");
 
-    let preview =
-        preview_bilingual_import(&shape, "en", &[], Some(&pattern), 0, 1, false, &[], None)
-            .expect("xem truoc phai thanh cong");
+    let preview = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        Some(&pattern),
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc phai thanh cong");
     let selected = preview
         .candidates
         .iter()
@@ -2391,6 +2643,7 @@ fn cleanup_matches_only_in_the_target_column_still_flags_the_chapter() {
         false,
         &[],
         None,
+        BilingualUnit::Sentence,
     )
     .expect("xem truoc phai thanh cong");
     let selected = preview
@@ -2449,9 +2702,19 @@ fn joined_lines_only_in_the_target_column_still_flags_the_chapter() {
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
     let pattern = ChapterPattern::literal("CHUONG");
 
-    let preview =
-        preview_bilingual_import(&shape, "en", &[], Some(&pattern), 0, 1, false, &[], None)
-            .expect("xem truoc phai thanh cong");
+    let preview = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        Some(&pattern),
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc phai thanh cong");
     let selected = preview
         .candidates
         .iter()
@@ -2523,6 +2786,7 @@ fn a_chapter_missing_the_target_column_entirely_is_not_measured_never_clean() {
         false,
         &[],
         None,
+        BilingualUnit::Sentence,
     )
     .expect("xem truoc phai thanh cong");
     let selected = preview
@@ -2580,9 +2844,19 @@ fn fewer_than_four_bilingual_chapters_makes_no_signal_participate() {
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
     let pattern = ChapterPattern::literal("CHUONG");
 
-    let preview =
-        preview_bilingual_import(&shape, "en", &[], Some(&pattern), 0, 1, false, &[], None)
-            .expect("xem truoc phai thanh cong");
+    let preview = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        Some(&pattern),
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc phai thanh cong");
     let selected = preview
         .candidates
         .iter()
@@ -2624,9 +2898,19 @@ fn broken_item_count_is_always_zero_on_the_bilingual_path() {
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
     let pattern = ChapterPattern::literal("CHUONG");
 
-    let preview =
-        preview_bilingual_import(&shape, "en", &[], Some(&pattern), 0, 1, false, &[], None)
-            .expect("xem truoc phai thanh cong");
+    let preview = preview_bilingual_import(
+        &shape,
+        "en",
+        &[],
+        Some(&pattern),
+        0,
+        1,
+        false,
+        &[],
+        None,
+        BilingualUnit::Sentence,
+    )
+    .expect("xem truoc phai thanh cong");
     let selected = preview
         .candidates
         .iter()
@@ -2732,8 +3016,19 @@ mod docx_source {
         let csv_path = write_file(&root, "mot-bang.csv", csv.as_bytes());
 
         let shape = import_bilingual_file(&docx_path).expect("docx mot bang phai doc duoc");
-        let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-            .expect("xem truoc");
+        let preview = preview_bilingual_import(
+            &shape,
+            "en",
+            &[],
+            None,
+            0,
+            1,
+            false,
+            &[],
+            None,
+            BilingualUnit::Sentence,
+        )
+        .expect("xem truoc");
         assert_eq!(preview.source_tables.len(), 1);
         assert_eq!(preview.table_index, Some(0));
         assert!(!preview.table_choice_required);
@@ -2789,8 +3084,19 @@ mod docx_source {
         let path = write_file(&root, "hai-bang.docx", &bytes);
         let shape = import_bilingual_file(&path).expect("doc");
 
-        let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-            .expect("khong phai loi");
+        let preview = preview_bilingual_import(
+            &shape,
+            "en",
+            &[],
+            None,
+            0,
+            1,
+            false,
+            &[],
+            None,
+            BilingualUnit::Sentence,
+        )
+        .expect("khong phai loi");
         assert!(preview.table_choice_required);
         assert_eq!(preview.table_index, None);
         assert_eq!(preview.source_tables.len(), 2);
@@ -2827,8 +3133,19 @@ mod docx_source {
         let path = write_file(&root, "chon-bang.docx", &bytes);
         let shape = import_bilingual_file(&path).expect("doc");
 
-        let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], Some(1))
-            .expect("xem truoc");
+        let preview = preview_bilingual_import(
+            &shape,
+            "en",
+            &[],
+            None,
+            0,
+            1,
+            false,
+            &[],
+            Some(1),
+            BilingualUnit::Sentence,
+        )
+        .expect("xem truoc");
         assert_eq!(preview.table_index, Some(1));
         assert!(!preview.table_choice_required);
         assert_eq!(preview.row_count, 2);
@@ -2859,8 +3176,19 @@ mod docx_source {
         let path = write_file(&root, "ngoai-khoang.docx", &bytes);
         let shape = import_bilingual_file(&path).expect("doc");
 
-        let err = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], Some(2))
-            .expect_err("chi so ngoai khoang phai bi tu choi o man xem truoc");
+        let err = preview_bilingual_import(
+            &shape,
+            "en",
+            &[],
+            None,
+            0,
+            1,
+            false,
+            &[],
+            Some(2),
+            BilingualUnit::Sentence,
+        )
+        .expect_err("chi so ngoai khoang phai bi tu choi o man xem truoc");
         assert_eq!(
             err.message_key(),
             MessageKey::ImportBilingualTableOutOfRange
@@ -2882,9 +3210,19 @@ mod docx_source {
         let single = pack(Docx::new().add_table(table(&[&["A nguon.", "A dich."]])));
         let single_shape =
             import_bilingual_file(&write_file(&root, "mot.docx", &single)).expect("doc");
-        let err =
-            preview_bilingual_import(&single_shape, "en", &[], None, 0, 1, false, &[], Some(1))
-                .expect_err("mot bang: chi so 1 van ngoai khoang");
+        let err = preview_bilingual_import(
+            &single_shape,
+            "en",
+            &[],
+            None,
+            0,
+            1,
+            false,
+            &[],
+            Some(1),
+            BilingualUnit::Sentence,
+        )
+        .expect_err("mot bang: chi so 1 van ngoai khoang");
         assert_eq!(
             err.message_key(),
             MessageKey::ImportBilingualTableOutOfRange
@@ -2956,8 +3294,19 @@ mod docx_source {
             &pack(Docx::new().add_table(outer)),
         ))
         .expect("doc");
-        let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-            .expect("xem truoc");
+        let preview = preview_bilingual_import(
+            &shape,
+            "en",
+            &[],
+            None,
+            0,
+            1,
+            false,
+            &[],
+            None,
+            BilingualUnit::Sentence,
+        )
+        .expect("xem truoc");
         assert_eq!(
             preview.source_tables.len(),
             1,
@@ -2976,8 +3325,19 @@ mod docx_source {
                 .add_table(table(&[&["Nguon.", "Dich."]])),
         );
         let shape = import_bilingual_file(&write_file(&root, "mot-hai.docx", &bytes)).expect("doc");
-        let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-            .expect("xem truoc");
+        let preview = preview_bilingual_import(
+            &shape,
+            "en",
+            &[],
+            None,
+            0,
+            1,
+            false,
+            &[],
+            None,
+            BilingualUnit::Sentence,
+        )
+        .expect("xem truoc");
         assert_eq!(preview.source_tables.len(), 1);
         assert_eq!(preview.table_index, Some(0));
         assert_eq!(
@@ -3004,8 +3364,19 @@ mod docx_source {
         ))
         .expect("doc");
 
-        let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-            .expect("xem truoc");
+        let preview = preview_bilingual_import(
+            &shape,
+            "en",
+            &[],
+            None,
+            0,
+            1,
+            false,
+            &[],
+            None,
+            BilingualUnit::Sentence,
+        )
+        .expect("xem truoc");
         assert_eq!(preview.sample_rows[0][0], "Doan mot.\nDoan hai.");
         let selected = &preview.candidates[0];
         assert_eq!(
@@ -3032,10 +3403,32 @@ mod docx_source {
         ])));
         let shape = import_bilingual_file(&write_file(&root, "tieu-de.docx", &bytes)).expect("doc");
 
-        let off = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-            .expect("xem truoc");
-        let on = preview_bilingual_import(&shape, "en", &[], None, 0, 1, true, &[], None)
-            .expect("xem truoc");
+        let off = preview_bilingual_import(
+            &shape,
+            "en",
+            &[],
+            None,
+            0,
+            1,
+            false,
+            &[],
+            None,
+            BilingualUnit::Sentence,
+        )
+        .expect("xem truoc");
+        let on = preview_bilingual_import(
+            &shape,
+            "en",
+            &[],
+            None,
+            0,
+            1,
+            true,
+            &[],
+            None,
+            BilingualUnit::Sentence,
+        )
+        .expect("xem truoc");
         assert_eq!(off.row_count, 2, "hang rong khong tinh");
         assert_eq!(on.row_count, 1);
         assert_eq!(on.sample_rows[0][0], "Mot nguon.");
@@ -3047,8 +3440,19 @@ mod docx_source {
         let root = temp_dir("docx-csv-no-tables");
         let path = write_file(&root, "x.csv", b"Nguon.,Dich.\n");
         let shape = import_bilingual_file(&path).expect("csv");
-        let preview = preview_bilingual_import(&shape, "en", &[], None, 0, 1, false, &[], None)
-            .expect("xem truoc");
+        let preview = preview_bilingual_import(
+            &shape,
+            "en",
+            &[],
+            None,
+            0,
+            1,
+            false,
+            &[],
+            None,
+            BilingualUnit::Sentence,
+        )
+        .expect("xem truoc");
         assert!(preview.source_tables.is_empty());
         assert_eq!(preview.table_index, None);
         assert!(!preview.table_choice_required);
@@ -3130,6 +3534,7 @@ fn append_bilingual(
         Vec::new(),
         None,
         policy,
+        BilingualUnit::Sentence,
     )
 }
 
@@ -3310,5 +3715,422 @@ fn the_destination_stashed_at_preview_time_is_read_back_and_the_new_work_path_st
     assert_eq!(read_chapters(&opened.store).len(), 1);
 
     drop(opened);
+    cleanup(&root);
+}
+
+fn block_preview(
+    shape: &auratranslate_lib::core::segment::pipeline::PipelineShape,
+    regroupings: &[BilingualRegrouping],
+    unit: BilingualUnit,
+) -> auratranslate_lib::commands::project::BilingualImportEncodingPreview {
+    preview_bilingual_import(shape, "en", &[], None, 0, 1, false, regroupings, None, unit)
+        .expect("xem truoc phai thanh cong")
+}
+
+fn selected_candidate(
+    preview: &auratranslate_lib::commands::project::BilingualImportEncodingPreview,
+) -> &auratranslate_lib::commands::project::BilingualEncodingCandidateWire {
+    preview
+        .candidates
+        .iter()
+        .find(|c| c.encoding == preview.selected_encoding)
+        .expect("ung vien dang chon")
+}
+
+fn confirm_block(
+    root: &Path,
+    shape: auratranslate_lib::core::segment::pipeline::PipelineShape,
+    regroupings: Vec<BilingualRegrouping>,
+    unit: BilingualUnit,
+) -> Result<auratranslate_lib::commands::project::OpenWork, auratranslate_lib::core::i18n::IpcError>
+{
+    let state = pending_state();
+    stash_pending_import_source_for(&state, shape, None, None);
+    auratranslate_lib::commands::project::confirm_bilingual_import_with_policy(
+        root,
+        &state,
+        "Khoi Doan",
+        "en",
+        "",
+        "UTF-8",
+        Vec::new(),
+        None,
+        0,
+        1,
+        false,
+        regroupings,
+        None,
+        auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        unit,
+    )
+}
+
+#[test]
+fn block_mode_with_one_paragraph_per_row_writes_each_whole_cell_as_one_segment() {
+    let root = temp_dir("block-one-per-row");
+    let csv = "A one. A two.,D mot. D hai.\nB one.,D ba.\nC one. C two. C three.,D bon.\n";
+    let path = write_file(&root, "mot-doan.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+
+    let sentence = block_preview(&shape, &[], BilingualUnit::Sentence);
+    assert!(
+        !selected_candidate(&sentence).mismatches.is_empty(),
+        "che do cau: hang 1 (2 vs 2 cau) cap duoc nhung hang 3 (3 vs 1) lech"
+    );
+    let block = block_preview(&shape, &[], BilingualUnit::Paragraph);
+    assert!(selected_candidate(&block).mismatches.is_empty());
+    assert_eq!(selected_candidate(&block).pair_count, 3);
+
+    let opened = confirm_block(&root, shape, Vec::new(), BilingualUnit::Paragraph)
+        .expect("xac nhan che do khoi phai thanh cong");
+    let chapters = read_chapters(&opened.store);
+    let segments = read_segments(&opened.store, chapters[0].id);
+    assert_eq!(segments.len(), 3);
+    assert_eq!(segments[0].source_text, "A one. A two.");
+    assert_eq!(segments[0].target_text, "D mot. D hai.");
+    assert_eq!(segments[2].source_text, "C one. C two. C three.");
+    assert!(
+        segments
+            .iter()
+            .all(|s| s.translation_origin == "bilingual_import")
+    );
+    cleanup(&root);
+}
+
+#[test]
+fn block_mode_with_an_empty_target_cell_writes_one_untranslated_segment() {
+    let root = temp_dir("block-empty-target");
+    let csv = "Only source here. And more.,\nTwo.,Hai.\n";
+    let path = write_file(&root, "rong-dich.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    assert!(
+        !selected_candidate(&block_preview(&shape, &[], BilingualUnit::Sentence))
+            .mismatches
+            .is_empty(),
+        "che do cau van coi o dich rong la hang lech"
+    );
+    assert!(
+        selected_candidate(&block_preview(&shape, &[], BilingualUnit::Paragraph))
+            .mismatches
+            .is_empty()
+    );
+    let opened = confirm_block(&root, shape, Vec::new(), BilingualUnit::Paragraph)
+        .expect("xac nhan phai thanh cong");
+    let chapters = read_chapters(&opened.store);
+    let segments = read_segments(&opened.store, chapters[0].id);
+    assert_eq!(segments.len(), 2);
+    assert_eq!(segments[0].target_text, "");
+    assert_eq!(segments[0].translation_origin, "");
+    assert_eq!(segments[1].translation_origin, "bilingual_import");
+    cleanup(&root);
+}
+
+#[test]
+fn block_mode_with_an_empty_source_cell_is_refused_like_sentence_mode() {
+    let root = temp_dir("block-empty-source");
+    let csv = ",Chi co ban dich.\n";
+    let path = write_file(&root, "rong-nguon.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    let preview = block_preview(&shape, &[], BilingualUnit::Paragraph);
+    let mismatches = &selected_candidate(&preview).mismatches;
+    assert_eq!(mismatches.len(), 1);
+    assert!(mismatches[0].source_sentences.is_empty());
+    assert!(confirm_block(&root, shape, Vec::new(), BilingualUnit::Paragraph).is_err());
+    cleanup(&root);
+}
+
+#[test]
+fn block_mode_pairs_equal_paragraph_counts_in_order_and_flags_the_row_end() {
+    let root = temp_dir("block-equal");
+    let csv = "\"P1 a. P1 b.\nP2.\nP3 a. P3 b.\",\"Q1.\nQ2 a. Q2 b.\nQ3.\"\nLast.,Cuoi.\n";
+    let path = write_file(&root, "ba-doan.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    let opened = confirm_block(&root, shape, Vec::new(), BilingualUnit::Paragraph)
+        .expect("xac nhan phai thanh cong");
+    let chapters = read_chapters(&opened.store);
+    let segments = read_segments(&opened.store, chapters[0].id);
+    let pairs: Vec<(&str, &str)> = segments
+        .iter()
+        .map(|s| (s.source_text.as_str(), s.target_text.as_str()))
+        .collect();
+    assert_eq!(
+        pairs,
+        vec![
+            ("P1 a. P1 b.", "Q1."),
+            ("P2.", "Q2 a. Q2 b."),
+            ("P3 a. P3 b.", "Q3."),
+            ("Last.", "Cuoi.")
+        ]
+    );
+    let flags: Vec<bool> = segments.iter().map(|s| s.is_paragraph_end).collect();
+    assert_eq!(flags, vec![true, true, true, false]);
+    let target_flags: Vec<bool> = segments.iter().map(|s| s.is_target_paragraph_end).collect();
+    assert_eq!(target_flags, flags);
+    assert!(
+        segments
+            .iter()
+            .all(|s| !s.source_text.contains('\n') && !s.target_text.contains('\n'))
+    );
+    cleanup(&root);
+}
+
+#[test]
+fn block_mode_lists_a_mismatched_row_and_a_proposal_resolves_it_to_paragraph_segments() {
+    let root = temp_dir("block-mismatch");
+    let csv = "\"Para one. Extra.\nPara two.\",\"Muc mot dich.\nMuc hai dich.\nMuc ba dich.\"\n";
+    let path = write_file(&root, "lech-doan.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+
+    let preview = block_preview(&shape, &[], BilingualUnit::Paragraph);
+    let mismatches = &selected_candidate(&preview).mismatches;
+    assert_eq!(mismatches.len(), 1);
+    let m = &mismatches[0];
+    assert_eq!(m.source_sentences.len(), 2);
+    assert_eq!(m.target_sentence_count, 3);
+    assert_eq!(m.proposed_cuts.len(), 1);
+    assert!(
+        m.proposed_cuts.iter().all(|c| m.initial_cuts.contains(c)),
+        "de xuat o che do khoi chi cat tai ranh gioi doan"
+    );
+
+    assert!(
+        confirm_block(&root, shape.clone(), Vec::new(), BilingualUnit::Paragraph).is_err(),
+        "hang lech doan van khoa xac nhan"
+    );
+
+    let regrouping = cuts_regrouping(m, m.proposed_cuts.clone());
+    let rebuilt = block_preview(
+        &shape,
+        std::slice::from_ref(&regrouping),
+        BilingualUnit::Paragraph,
+    );
+    assert!(selected_candidate(&rebuilt).mismatches.is_empty());
+    assert_eq!(selected_candidate(&rebuilt).pair_count, 2);
+
+    let opened = confirm_block(&root, shape, vec![regrouping], BilingualUnit::Paragraph)
+        .expect("xac nhan voi de xuat phai thanh cong");
+    let chapters = read_chapters(&opened.store);
+    let segments = read_segments(&opened.store, chapters[0].id);
+    assert_eq!(segments.len(), 2);
+    assert!(segments.iter().all(|s| !s.target_text.contains('\n')));
+    assert!(
+        segments
+            .iter()
+            .all(|s| s.translation_origin == "bilingual_import")
+    );
+    cleanup(&root);
+}
+
+#[test]
+fn a_sentence_regrouping_is_stale_in_block_mode_and_the_row_stays_listed() {
+    let root = temp_dir("block-stale-regroup");
+    let csv = "\"He left. She smiled.\nNext.\",\"Mot.\nHai.\nBa.\nBon.\"\n";
+    let path = write_file(&root, "cu.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    let sentence = block_preview(&shape, &[], BilingualUnit::Sentence);
+    let sm = selected_candidate(&sentence).mismatches[0].clone();
+    let stale = cuts_regrouping(&sm, sm.proposed_cuts.clone());
+    let block = block_preview(
+        &shape,
+        std::slice::from_ref(&stale),
+        BilingualUnit::Paragraph,
+    );
+    assert_eq!(
+        selected_candidate(&block).mismatches.len(),
+        1,
+        "anh chup theo cau khong the ap len don vi doan"
+    );
+    cleanup(&root);
+}
+
+#[test]
+fn switching_back_to_sentence_mode_gives_the_same_preview_as_a_fresh_sentence_open() {
+    let root = temp_dir("block-switch-back");
+    let csv = "One. Two.,Mot. Hai.\nThree. Four.,Ba bon\n";
+    let path = write_file(&root, "doi-che-do.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    let fresh = block_preview(&shape, &[], BilingualUnit::Sentence);
+    let _ = block_preview(&shape, &[], BilingualUnit::Paragraph);
+    let back = block_preview(&shape, &[], BilingualUnit::Sentence);
+    let (a, b) = (selected_candidate(&fresh), selected_candidate(&back));
+    assert_eq!(a.pair_count, b.pair_count);
+    assert_eq!(a.mismatches.len(), b.mismatches.len());
+    assert_eq!(
+        a.mismatches[0].source_sentences,
+        b.mismatches[0].source_sentences
+    );
+    cleanup(&root);
+}
+
+#[test]
+fn block_mode_append_writes_the_paragraph_segments_the_preview_showed() {
+    use auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy;
+    let root = temp_dir("block-append");
+    let csv = "A one. A two.,D mot.\nB.,D ba.\n";
+    let path = write_file(&root, "noi-them.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    let shown =
+        selected_candidate(&block_preview(&shape, &[], BilingualUnit::Paragraph)).pair_count;
+    let state = pending_state();
+    stash_pending_import_source_for(&state, shape, None, None);
+    let mut open = existing_work(&root, 1);
+    auratranslate_lib::commands::project::confirm_bilingual_append_import_with_policy(
+        &mut open,
+        &state,
+        "en",
+        "UTF-8",
+        Vec::new(),
+        None,
+        0,
+        1,
+        false,
+        Vec::new(),
+        None,
+        MismatchedRowPolicy::Refuse,
+        BilingualUnit::Paragraph,
+    )
+    .expect("noi them che do khoi phai thanh cong");
+    let chapters = read_chapters(&open.store);
+    let last = chapters.last().expect("co chuong moi");
+    assert_eq!(read_segments(&open.store, last.id).len(), shown);
+    cleanup(&root);
+}
+
+#[test]
+fn block_mode_keeps_an_unpunctuated_line_as_its_own_unit_while_sentence_mode_joins_it() {
+    let root = temp_dir("block-unpunctuated");
+    let csv = "\"Title\nBody.\",\"Tieu de\nNoi dung.\"\nTail.,Duoi.\n";
+    let path = write_file(&root, "dong-tran.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    let sentence = block_preview(&shape, &[], BilingualUnit::Sentence);
+    assert_eq!(selected_candidate(&sentence).pair_count, 2);
+    let block = block_preview(&shape, &[], BilingualUnit::Paragraph);
+    assert!(selected_candidate(&block).mismatches.is_empty());
+    assert_eq!(selected_candidate(&block).pair_count, 3);
+    let opened = confirm_block(&root, shape, Vec::new(), BilingualUnit::Paragraph)
+        .expect("xac nhan phai thanh cong");
+    let chapters = read_chapters(&opened.store);
+    let segments = read_segments(&opened.store, chapters[0].id);
+    let pairs: Vec<(&str, &str)> = segments
+        .iter()
+        .map(|s| (s.source_text.as_str(), s.target_text.as_str()))
+        .collect();
+    assert_eq!(
+        pairs,
+        vec![
+            ("Title", "Tieu de"),
+            ("Body.", "Noi dung."),
+            ("Tail.", "Duoi.")
+        ]
+    );
+    cleanup(&root);
+}
+
+#[test]
+fn block_mode_flags_every_resolved_and_untranslated_block_but_not_the_chapters_last() {
+    let root = temp_dir("block-flags-resolved");
+    let csv = "\"Para one. Extra.\nPara two.\",\"Muc mot dich.\nMuc hai dich.\nMuc ba dich.\"\nOnly source here. And more.,\nLast.,Cuoi.\n";
+    let path = write_file(&root, "co-khoi.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    let preview = block_preview(&shape, &[], BilingualUnit::Paragraph);
+    let m = selected_candidate(&preview).mismatches[0].clone();
+    let regrouping = cuts_regrouping(&m, m.proposed_cuts.clone());
+    let opened = confirm_block(&root, shape, vec![regrouping], BilingualUnit::Paragraph)
+        .expect("xac nhan phai thanh cong");
+    let chapters = read_chapters(&opened.store);
+    let segments = read_segments(&opened.store, chapters[0].id);
+    let flags: Vec<(bool, bool)> = segments
+        .iter()
+        .map(|s| (s.is_paragraph_end, s.is_target_paragraph_end))
+        .collect();
+    assert_eq!(
+        flags,
+        vec![(true, true), (true, true), (true, true), (false, false)]
+    );
+    cleanup(&root);
+}
+
+#[test]
+fn block_mode_does_not_count_a_line_of_invisible_characters_as_a_paragraph() {
+    let root = temp_dir("block-invisible-line");
+    let csv = "\"\u{FEFF}A para.\n\u{FEFF}\n\u{200B} \nB para.\u{200B}\",\"A dich.\nB dich.\"\nTail.,Duoi.\n";
+    let path = write_file(&root, "dong-vo-hinh.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    let block = block_preview(&shape, &[], BilingualUnit::Paragraph);
+    assert!(selected_candidate(&block).mismatches.is_empty());
+    assert_eq!(selected_candidate(&block).pair_count, 3);
+    let opened = confirm_block(&root, shape, Vec::new(), BilingualUnit::Paragraph)
+        .expect("xac nhan phai thanh cong");
+    let chapters = read_chapters(&opened.store);
+    let segments = read_segments(&opened.store, chapters[0].id);
+    let pairs: Vec<(&str, &str)> = segments
+        .iter()
+        .map(|s| (s.source_text.as_str(), s.target_text.as_str()))
+        .collect();
+    assert_eq!(
+        pairs,
+        vec![
+            ("A para.", "A dich."),
+            ("B para.", "B dich."),
+            ("Tail.", "Duoi.")
+        ]
+    );
+    cleanup(&root);
+}
+
+#[test]
+fn block_mode_proposal_never_cuts_inside_a_paragraph() {
+    let root = temp_dir("block-proposal-boundary");
+    let csv = "\"Para one.\nPara two.\",\"Aaa bbb ccc ddd eee fff ggg.\nXx.\nYy.\"\n";
+    let path = write_file(&root, "de-xuat.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    let preview = block_preview(&shape, &[], BilingualUnit::Paragraph);
+    let m = &selected_candidate(&preview).mismatches[0];
+    assert_eq!(m.proposed_cuts.len(), 1);
+    assert!(m.proposed_cuts.iter().all(|c| m.initial_cuts.contains(c)));
+    cleanup(&root);
+}
+
+#[test]
+fn block_mode_with_several_source_paragraphs_and_an_empty_target_imports_each_untranslated() {
+    let root = temp_dir("block-empty-target-many");
+    let csv = "\"One.\nTwo.\nThree.\",\nTail.,Duoi.\n";
+    let path = write_file(&root, "rong-dich-nhieu.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    assert!(
+        selected_candidate(&block_preview(&shape, &[], BilingualUnit::Paragraph))
+            .mismatches
+            .is_empty()
+    );
+    let opened = confirm_block(&root, shape, Vec::new(), BilingualUnit::Paragraph)
+        .expect("xac nhan phai thanh cong");
+    let chapters = read_chapters(&opened.store);
+    let segments = read_segments(&opened.store, chapters[0].id);
+    assert_eq!(segments.len(), 4);
+    assert!(segments[..3].iter().all(|s| s.target_text.is_empty()));
+    assert!(
+        segments[..3]
+            .iter()
+            .all(|s| s.is_paragraph_end && s.is_target_paragraph_end)
+    );
+    cleanup(&root);
+}
+
+#[test]
+fn block_mode_proposal_resolves_a_row_with_more_source_paragraphs_than_target() {
+    let root = temp_dir("block-more-source");
+    let csv = "\"One.\nTwo.\nThree.\",\"Aaa bbb ccc ddd eee fff.\nGgg hhh iii jjj kkk lll.\"\n";
+    let path = write_file(&root, "nhieu-nguon.csv", csv.as_bytes());
+    let shape = import_bilingual_file(&path).expect("tep hop le");
+    let preview = block_preview(&shape, &[], BilingualUnit::Paragraph);
+    let m = selected_candidate(&preview).mismatches[0].clone();
+    assert_eq!(m.proposed_cuts.len(), 2);
+    let regrouping = cuts_regrouping(&m, m.proposed_cuts.clone());
+    let rebuilt = block_preview(
+        &shape,
+        std::slice::from_ref(&regrouping),
+        BilingualUnit::Paragraph,
+    );
+    assert!(selected_candidate(&rebuilt).mismatches.is_empty());
     cleanup(&root);
 }

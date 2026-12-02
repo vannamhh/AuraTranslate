@@ -910,6 +910,8 @@ function isBilingualImportEncodingPreview(value: unknown): value is BilingualImp
   )
 }
 
+export const BILINGUAL_PARAGRAPH_BLOCKS_DEFAULT = true
+
 /** Nhánh TỆP của màn xem trước song ngữ (Story 6.16, FR115) — chỉ lượt MỞ. Mọi lượt đổi
  * cột/tiêu đề/mẫu sau đó đi qua `rebuildBilingualImportPreview`, không gửi lại `path`. */
 export async function previewBilingualImportFromFile(
@@ -921,6 +923,7 @@ export async function previewBilingualImportFromFile(
   hasHeader: boolean,
   tableIndex: number | null,
   destinationWorkId: string | null = null,
+  paragraphBlocks: boolean = BILINGUAL_PARAGRAPH_BLOCKS_DEFAULT,
 ): Promise<BilingualImportEncodingPreviewResult> {
   try {
     const preview = await invoke<BilingualImportEncodingPreview>(CMD_PREVIEW_BILINGUAL_FROM_FILE, {
@@ -932,6 +935,7 @@ export async function previewBilingualImportFromFile(
       hasHeader,
       tableIndex,
       destination: destinationWorkId,
+      paragraphBlocks,
     })
     if (!isBilingualImportEncodingPreview(preview)) {
       console.error(
@@ -1000,12 +1004,14 @@ export async function previewDocxImport(
   sourceLang: string,
   chapterPattern: ChapterPatternInput | null,
   destinationWorkId: string | null,
+  paragraphBlocks: boolean = BILINGUAL_PARAGRAPH_BLOCKS_DEFAULT,
 ): Promise<DocxImportPreviewResult> {
   return callDocxImport(CMD_PREVIEW_DOCX_IMPORT, {
     path,
     sourceLang,
     chapterPattern,
     destination: destinationWorkId,
+    paragraphBlocks,
   })
 }
 
@@ -1014,8 +1020,9 @@ export async function switchDocxImportShape(
   shape: DocxImportShape,
   sourceLang: string,
   chapterPattern: ChapterPatternInput | null,
+  paragraphBlocks: boolean = BILINGUAL_PARAGRAPH_BLOCKS_DEFAULT,
 ): Promise<DocxImportPreviewResult> {
-  return callDocxImport(CMD_SWITCH_DOCX_IMPORT_SHAPE, { shape, sourceLang, chapterPattern })
+  return callDocxImport(CMD_SWITCH_DOCX_IMPORT_SHAPE, { shape, sourceLang, chapterPattern, paragraphBlocks })
 }
 
 /** Dựng lại màn xem trước song ngữ trên nguồn ĐANG CHỜ phía Rust (Story 6.16) — cho mọi lượt
@@ -1030,6 +1037,7 @@ export async function rebuildBilingualImportPreview(
   hasHeader: boolean,
   regroupings: BilingualRegroupingInput[],
   tableIndex: number | null,
+  paragraphBlocks: boolean,
 ): Promise<BilingualImportEncodingPreviewResult> {
   try {
     const preview = await invoke<BilingualImportEncodingPreview>(CMD_REBUILD_BILINGUAL_PREVIEW, {
@@ -1040,6 +1048,7 @@ export async function rebuildBilingualImportPreview(
       hasHeader,
       regroupings,
       tableIndex,
+      paragraphBlocks,
     })
     if (!isBilingualImportEncodingPreview(preview)) {
       console.error(
@@ -1075,6 +1084,7 @@ export async function confirmBilingualImport(
   regroupings: BilingualRegroupingInput[],
   tableIndex: number | null,
   importMismatchedRows = false,
+  paragraphBlocks: boolean = BILINGUAL_PARAGRAPH_BLOCKS_DEFAULT,
 ): Promise<CreateWorkResult> {
   return callCreateWork(CMD_CONFIRM_BILINGUAL_IMPORT, {
     name,
@@ -1088,6 +1098,7 @@ export async function confirmBilingualImport(
     regroupings,
     tableIndex,
     importMismatchedRows,
+    paragraphBlocks,
   })
 }
 

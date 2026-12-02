@@ -1954,6 +1954,7 @@ fn create_work_with_progress_calls_on_image_progress_once_per_image_in_order() {
         None,
         &[],
         auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        auratranslate_lib::core::segment::bilingual::BilingualUnit::Sentence,
         &mut |completed, total| calls.push((completed, total)),
         &|| false,
     )
@@ -2015,6 +2016,7 @@ fn cancelling_mid_loop_keeps_the_chapter_and_already_downloaded_images_and_opens
         None,
         &[],
         auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        auratranslate_lib::core::segment::bilingual::BilingualUnit::Sentence,
         &mut |_, _| {},
         &|| cancel_after_first.fetch_add(1, Ordering::SeqCst) >= 1,
     )

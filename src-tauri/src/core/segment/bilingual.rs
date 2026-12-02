@@ -227,20 +227,46 @@ pub fn join_target_line(target_sentences: &[String]) -> String {
     target_sentences.join(" ")
 }
 
+/// What one cell is cut into before source and target units pair inside a row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum BilingualUnit {
+    #[default]
+    Sentence,
+    /// One non-empty line of the normalized cell.
+    Paragraph,
+}
+
+fn is_blank_or_invisible(c: char) -> bool {
+    c.is_whitespace() || matches!(c, '\u{FEFF}' | '\u{200B}'..='\u{200D}' | '\u{2060}')
+}
+
+fn cut_cell(cell: &str, lang: &str, unit: BilingualUnit) -> Vec<String> {
+    match unit {
+        BilingualUnit::Sentence => super::split::split_source_text(cell, lang)
+            .into_iter()
+            .map(|s| s.text)
+            .collect(),
+        BilingualUnit::Paragraph => cell
+            .split(['\n', '\r'])
+            .map(|line| line.trim_matches(is_blank_or_invisible))
+            .filter(|line| !line.is_empty())
+            .map(str::to_owned)
+            .collect(),
+    }
+}
+
 /// Tách lại CẢ HAI ô của một hàng — nguồn theo `source_lang` (AD-18: trường bất biến của Tác
 /// phẩm), đích luôn tiếng Việt (cùng nhánh `NATIVE_LANG` mà `pipeline::split_segments_step`
 /// đã dùng cho hàng cặp được). Đo trước khi tin — không nhớ lại kết quả cũ.
 #[must_use]
-pub fn derive_row(source_cell: &str, target_cell: &str, source_lang: &str) -> DerivedRow {
-    let source_sentences: Vec<String> = super::split::split_source_text(source_cell, source_lang)
-        .into_iter()
-        .map(|s| s.text)
-        .collect();
-    let target_sentences: Vec<String> =
-        super::split::split_source_text(target_cell, crate::core::dict::NATIVE_LANG)
-            .into_iter()
-            .map(|s| s.text)
-            .collect();
+pub fn derive_row(
+    source_cell: &str,
+    target_cell: &str,
+    source_lang: &str,
+    unit: BilingualUnit,
+) -> DerivedRow {
+    let source_sentences = cut_cell(source_cell, source_lang, unit);
+    let target_sentences = cut_cell(target_cell, crate::core::dict::NATIVE_LANG, unit);
     let target_line = join_target_line(&target_sentences);
     DerivedRow {
         source_sentences,
@@ -317,7 +343,11 @@ pub fn candidate_positions(target_sentences: &[String], target_line: &str) -> Ve
 /// explicit act"). Khi `target_line` không đủ điểm ứng viên (câu tiếng Việt không dấu cách nào,
 /// hiếm nhưng có thể), kết quả có thể NGẮN HƠN số cắt cần — người dùng tự bù nốt bằng caret.
 #[must_use]
-pub fn propose_cuts(source_sentences: &[String], target_sentences: &[String]) -> Vec<usize> {
+pub fn propose_cuts(
+    source_sentences: &[String],
+    target_sentences: &[String],
+    unit: BilingualUnit,
+) -> Vec<usize> {
     let needed = source_sentences.len().saturating_sub(1);
     if needed == 0 {
         return Vec::new();
@@ -334,9 +364,11 @@ pub fn propose_cuts(source_sentences: &[String], target_sentences: &[String]) ->
         .max(1);
 
     let mut candidates: Vec<usize> = machine_boundaries(target_sentences);
-    for wb in word_boundaries(&target_line) {
-        if !candidates.contains(&wb) {
-            candidates.push(wb);
+    if unit == BilingualUnit::Sentence || candidates.len() < needed {
+        for wb in word_boundaries(&target_line) {
+            if !candidates.contains(&wb) {
+                candidates.push(wb);
+            }
         }
     }
 
@@ -455,9 +487,10 @@ pub fn resolve(
     source_cell: &str,
     target_cell: &str,
     source_lang: &str,
+    unit: BilingualUnit,
     regrouping: &BilingualRegrouping,
 ) -> Result<Option<RegroupResolution>, BilingualSkipNotAllowed> {
-    let derived = derive_row(source_cell, target_cell, source_lang);
+    let derived = derive_row(source_cell, target_cell, source_lang, unit);
     if derived.source_sentences != regrouping.source_sentences
         || derived.target_line != regrouping.target_line
     {
@@ -574,7 +607,14 @@ mod tests {
             "He left she smiled",
             BilingualRegroupingAction::Cuts(vec![8]),
         );
-        let out = resolve("He left. She smiled.", "He left she smiled", "en", &r).unwrap();
+        let out = resolve(
+            "He left. She smiled.",
+            "He left she smiled",
+            "en",
+            BilingualUnit::Sentence,
+            &r,
+        )
+        .unwrap();
         assert_eq!(
             out,
             Some(RegroupResolution::Paired(vec![
@@ -589,7 +629,7 @@ mod tests {
         // Source 2, target 3; boundary t1/t2 removed -> first target "t1 t2".
         let source_cell = "One. Two.";
         let target_cell = "Mot. Hai. Ba.";
-        let derived = derive_row(source_cell, target_cell, "en");
+        let derived = derive_row(source_cell, target_cell, "en", BilingualUnit::Sentence);
         assert_eq!(derived.target_sentences, vec!["Mot.", "Hai.", "Ba."]);
         let boundaries = machine_boundaries(&derived.target_sentences);
         assert_eq!(boundaries.len(), 2);
@@ -600,7 +640,7 @@ mod tests {
             &derived.target_line,
             BilingualRegroupingAction::Cuts(vec![boundaries[1]]),
         );
-        let out = resolve(source_cell, target_cell, "en", &r).unwrap();
+        let out = resolve(source_cell, target_cell, "en", BilingualUnit::Sentence, &r).unwrap();
         assert_eq!(
             out,
             Some(RegroupResolution::Paired(vec![
@@ -613,20 +653,27 @@ mod tests {
     #[test]
     fn still_unequal_after_edits_stays_a_mismatch() {
         // Source 2, target pieces 3 after edits -> Ok(None), row still listed.
-        let derived = derive_row("One. Two.", "Mot. Hai. Ba.", "en");
+        let derived = derive_row("One. Two.", "Mot. Hai. Ba.", "en", BilingualUnit::Sentence);
         let r = reg(
             1,
             &["One.", "Two."],
             &derived.target_line,
             BilingualRegroupingAction::Cuts(vec![3, 8]),
         );
-        let out = resolve("One. Two.", "Mot. Hai. Ba.", "en", &r).unwrap();
+        let out = resolve(
+            "One. Two.",
+            "Mot. Hai. Ba.",
+            "en",
+            BilingualUnit::Sentence,
+            &r,
+        )
+        .unwrap();
         assert_eq!(out, None);
     }
 
     #[test]
     fn a_bad_cut_on_the_wire_never_panics_and_leaves_the_row_unresolved() {
-        let derived = derive_row("One. Two.", "Mot hai", "en");
+        let derived = derive_row("One. Two.", "Mot hai", "en", BilingualUnit::Sentence);
         for bad in [vec![0usize], vec![100usize], vec![3, 3]] {
             let r = reg(
                 1,
@@ -634,7 +681,10 @@ mod tests {
                 &derived.target_line,
                 BilingualRegroupingAction::Cuts(bad),
             );
-            assert_eq!(resolve("One. Two.", "Mot hai", "en", &r).unwrap(), None);
+            assert_eq!(
+                resolve("One. Two.", "Mot hai", "en", BilingualUnit::Sentence, &r).unwrap(),
+                None
+            );
         }
     }
 
@@ -644,7 +694,7 @@ mod tests {
         // mot ky tu se lam `str::split_at` panic (`panic = "abort"` giet ca tien trinh). Test
         // nay khoa rang KHONG panic voi moi chi so hop le/khong hop le, vi `apply_cuts` luon
         // gom ky tu qua `chars()` truoc khi cat.
-        let derived = derive_row("One. Two.", "你好嗎再見", "en");
+        let derived = derive_row("One. Two.", "你好嗎再見", "en", BilingualUnit::Sentence);
         for cut in 0..=10usize {
             let r = reg(
                 1,
@@ -652,13 +702,13 @@ mod tests {
                 &derived.target_line,
                 BilingualRegroupingAction::Cuts(vec![cut]),
             );
-            let _ = resolve("One. Two.", "你好嗎再見", "en", &r);
+            let _ = resolve("One. Two.", "你好嗎再見", "en", BilingualUnit::Sentence, &r);
         }
     }
 
     #[test]
     fn a_stale_regrouping_after_a_column_swap_is_dropped_and_the_row_stays_listed() {
-        let derived = derive_row("One. Two.", "Mot hai", "en");
+        let derived = derive_row("One. Two.", "Mot hai", "en", BilingualUnit::Sentence);
         let r = reg(
             1,
             &["One.", "Two."],
@@ -666,7 +716,14 @@ mod tests {
             BilingualRegroupingAction::Cuts(vec![3]),
         );
         // Encoding/column change alters the row underneath the snapshot.
-        let out = resolve("One. Two. Three.", "Mot hai ba", "en", &r).unwrap();
+        let out = resolve(
+            "One. Two. Three.",
+            "Mot hai ba",
+            "en",
+            BilingualUnit::Sentence,
+            &r,
+        )
+        .unwrap();
         assert_eq!(
             out, None,
             "anh chup cu phai bi tha, khong ap oan len hang da doi"
@@ -685,7 +742,7 @@ mod tests {
             "Mot hai",
             BilingualRegroupingAction::Cuts(vec![3]),
         );
-        let derived = derive_row("Aaa. Bbb.", "Xyz qwe", "en");
+        let derived = derive_row("Aaa. Bbb.", "Xyz qwe", "en", BilingualUnit::Sentence);
         assert_eq!(
             derived.source_sentences.len(),
             2,
@@ -697,7 +754,7 @@ mod tests {
             "cho cat cu van cho 2 manh"
         );
 
-        let out = resolve("Aaa. Bbb.", "Xyz qwe", "en", &r).unwrap();
+        let out = resolve("Aaa. Bbb.", "Xyz qwe", "en", BilingualUnit::Sentence, &r).unwrap();
         assert_eq!(
             out, None,
             "van ban da doi thi quy nhom cu phai bi tha, du so manh van khop"
@@ -706,7 +763,7 @@ mod tests {
 
     #[test]
     fn an_unaffected_regrouping_still_resolves_after_an_unrelated_header_toggle() {
-        let derived = derive_row("One. Two.", "Mot hai", "en");
+        let derived = derive_row("One. Two.", "Mot hai", "en", BilingualUnit::Sentence);
         let r = reg(
             1,
             &["One.", "Two."],
@@ -714,14 +771,23 @@ mod tests {
             BilingualRegroupingAction::Cuts(vec![3]),
         );
         // Cung hai o dau vao -- mot header toggle o hang KHAC khong lam anh chup cu.
-        let out = resolve("One. Two.", "Mot hai", "en", &r).unwrap();
+        let out = resolve("One. Two.", "Mot hai", "en", BilingualUnit::Sentence, &r).unwrap();
         assert!(out.is_some());
     }
 
     #[test]
     fn a_proposal_is_shown_for_a_2_vs_1_row_and_nothing_pairs_until_accepted() {
-        let derived = derive_row("He left. She smiled.", "He left she smiled", "en");
-        let proposal = propose_cuts(&derived.source_sentences, &derived.target_sentences);
+        let derived = derive_row(
+            "He left. She smiled.",
+            "He left she smiled",
+            "en",
+            BilingualUnit::Sentence,
+        );
+        let proposal = propose_cuts(
+            &derived.source_sentences,
+            &derived.target_sentences,
+            BilingualUnit::Sentence,
+        );
         assert_eq!(
             proposal.len(),
             1,
@@ -739,9 +805,15 @@ mod tests {
             BilingualRegroupingAction::Cuts(proposal),
         );
         assert!(
-            resolve("He left. She smiled.", "He left she smiled", "en", &r)
-                .unwrap()
-                .is_some()
+            resolve(
+                "He left. She smiled.",
+                "He left she smiled",
+                "en",
+                BilingualUnit::Sentence,
+                &r
+            )
+            .unwrap()
+            .is_some()
         );
     }
 
@@ -749,7 +821,7 @@ mod tests {
     fn skip_blank_target_yields_one_untranslated_segment_per_source_sentence() {
         // Heading row 1-vs-0, skipped.
         let r = reg(1, &["Chuong Mot"], "", BilingualRegroupingAction::Skip);
-        let out = resolve("Chuong Mot", "", "en", &r).unwrap();
+        let out = resolve("Chuong Mot", "", "en", BilingualUnit::Sentence, &r).unwrap();
         assert_eq!(
             out,
             Some(RegroupResolution::Paired(vec![(
@@ -765,7 +837,7 @@ mod tests {
     #[test]
     fn skip_blank_target_with_a_two_sentence_source_fans_out_two_untranslated_pairs() {
         let r = reg(1, &["One.", "Two."], "", BilingualRegroupingAction::Skip);
-        let out = resolve("One. Two.", "", "en", &r).unwrap();
+        let out = resolve("One. Two.", "", "en", BilingualUnit::Sentence, &r).unwrap();
         assert_eq!(
             out,
             Some(RegroupResolution::Paired(vec![
@@ -779,14 +851,14 @@ mod tests {
     #[test]
     fn skip_blank_source_drops_the_translation_entirely() {
         // 0-vs-2 row, skipped -> 0 segments from the row.
-        let derived = derive_row("", "Mot. Hai.", "en");
+        let derived = derive_row("", "Mot. Hai.", "en", BilingualUnit::Sentence);
         let r = reg(
             1,
             &[],
             &derived.target_line,
             BilingualRegroupingAction::Skip,
         );
-        let out = resolve("", "Mot. Hai.", "en", &r).unwrap();
+        let out = resolve("", "Mot. Hai.", "en", BilingualUnit::Sentence, &r).unwrap();
         assert_eq!(out, Some(RegroupResolution::Skipped));
     }
 
@@ -798,7 +870,7 @@ mod tests {
             "Mot.",
             BilingualRegroupingAction::Skip,
         );
-        let err = resolve("One. Two.", "Mot.", "en", &r).unwrap_err();
+        let err = resolve("One. Two.", "Mot.", "en", BilingualUnit::Sentence, &r).unwrap_err();
         assert_eq!(err, BilingualSkipNotAllowed { row_number: 1 });
     }
 
@@ -823,7 +895,11 @@ mod tests {
         let source_sentences = vec!["A.".to_owned(), format!("B{}.", "b".repeat(21))];
         let target_sentences = vec![format!("aa {long_b}")];
 
-        let cuts = propose_cuts(&source_sentences, &target_sentences);
+        let cuts = propose_cuts(
+            &source_sentences,
+            &target_sentences,
+            BilingualUnit::Sentence,
+        );
         assert_eq!(
             cuts,
             vec![2],

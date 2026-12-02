@@ -10,6 +10,7 @@ use auratranslate_lib::commands::project::{
     PendingImportSourceState, confirm_import_with_encoding, preview_docx_import_shape,
     switch_docx_import_shape,
 };
+use auratranslate_lib::core::segment::bilingual::BilingualUnit;
 use auratranslate_lib::core::segment::import::{
     DocxShape, docx_source_from_bytes, read_docx_source,
 };
@@ -94,7 +95,16 @@ fn open(
 > {
     let source = read_docx_source(path).expect("read docx");
     let shape = source.detected;
-    preview_docx_import_shape(state, source, shape, source_lang, &[], None, None)
+    preview_docx_import_shape(
+        state,
+        source,
+        shape,
+        source_lang,
+        &[],
+        None,
+        None,
+        BilingualUnit::Sentence,
+    )
 }
 
 fn switch(
@@ -105,7 +115,14 @@ fn switch(
     auratranslate_lib::commands::project::DocxImportPreviewWire,
     auratranslate_lib::core::i18n::IpcError,
 > {
-    switch_docx_import_shape(state, shape, source_lang, &|_| Vec::new(), None)
+    switch_docx_import_shape(
+        state,
+        shape,
+        source_lang,
+        &|_| Vec::new(),
+        None,
+        BilingualUnit::Sentence,
+    )
 }
 
 #[test]

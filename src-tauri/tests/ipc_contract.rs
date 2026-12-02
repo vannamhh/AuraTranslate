@@ -1318,6 +1318,22 @@ fn the_three_bilingual_import_wires_are_registered_read_cleanup_rules_and_rebuil
              byte DA CAT luc mo, khong doc lai tep (Quyet dinh Ice 2026-09-11)"
         );
     }
+
+    for wire in wires {
+        let lines = code_lines_of(wire);
+        assert!(
+            lines
+                .iter()
+                .any(|l| l.starts_with("paragraph_blocks: bool")),
+            "vo `{wire}` phai nhan doi so `paragraph_blocks: bool` (che do giu khoi doan)"
+        );
+        assert!(
+            lines
+                .iter()
+                .any(|l| l.contains("bilingual_unit(paragraph_blocks)")),
+            "vo `{wire}` phai chuyen `paragraph_blocks` xuong loi qua `bilingual_unit(paragraph_blocks)`"
+        );
+    }
 }
 
 /// **THÊM Story 6.3 (FR126).** Ba vỏ của màn xem trước bảng mã phải CÓ MẶT trong
@@ -3488,6 +3504,24 @@ fn the_docx_import_wires_are_registered_and_the_switch_never_reads_the_file() {
         "commands/project/wire.rs",
         "pub fn switch_docx_import_shape(",
     );
+    let wire_preview = code_lines("commands/project/wire.rs", "pub fn preview_docx_import(");
+    for (name, lines) in [
+        ("preview_docx_import", &wire_preview),
+        ("switch_docx_import_shape", &wire_switch),
+    ] {
+        assert!(
+            lines
+                .iter()
+                .any(|l| l.starts_with("paragraph_blocks: bool")),
+            "`{name}` must take `paragraph_blocks: bool`"
+        );
+        assert!(
+            lines
+                .iter()
+                .any(|l| l.contains("bilingual_unit(paragraph_blocks)")),
+            "`{name}` must pass the unit down"
+        );
+    }
     let core_switch = code_lines(
         "commands/project/docx_shape.rs",
         "pub fn switch_docx_import_shape(",

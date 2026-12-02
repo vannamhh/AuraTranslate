@@ -25,6 +25,7 @@
 import { computed, readonly, ref } from 'vue'
 import type { DeepReadonly, Ref } from 'vue'
 import {
+  BILINGUAL_PARAGRAPH_BLOCKS_DEFAULT,
   confirmBilingualImport,
   previewBilingualImportFromFile,
   rebuildBilingualImportPreview,
@@ -70,6 +71,7 @@ const pendingDestinationWorkId = ref<string | null>(null)
 const sourceColumn = ref(0)
 const targetColumn = ref(1)
 const hasHeader = ref(false)
+const paragraphBlocks = ref(BILINGUAL_PARAGRAPH_BLOCKS_DEFAULT)
 const tableIndex = ref<number | null>(null)
 
 /** Mẫu phân tách Chương — cùng cơ chế FR14 mà đường văn xuôi dùng, áp lên CỘT NGUỒN của từng
@@ -126,6 +128,7 @@ export const bilingualImportPreviewConfirmError: DeepReadonly<Ref<IpcError | nul
 export const bilingualImportPreviewSourceColumn: DeepReadonly<Ref<number>> = readonly(sourceColumn)
 export const bilingualImportPreviewTargetColumn: DeepReadonly<Ref<number>> = readonly(targetColumn)
 export const bilingualImportPreviewHasHeader: DeepReadonly<Ref<boolean>> = readonly(hasHeader)
+export const bilingualImportPreviewParagraphBlocks: DeepReadonly<Ref<boolean>> = readonly(paragraphBlocks)
 export const bilingualImportPreviewTableIndex: DeepReadonly<Ref<number | null>> = readonly(tableIndex)
 export const bilingualImportPreviewChapterPatternText: DeepReadonly<Ref<string>> = readonly(chapterPatternText)
 export const bilingualImportPreviewChapterPatternKind: DeepReadonly<Ref<ChapterPatternKindWire>> =
@@ -337,6 +340,7 @@ async function refresh(holdRow: BilingualMismatchWire | null = null): Promise<vo
     hasHeader.value,
     Array.from(regroupings.value.values()),
     tableIndex.value,
+    paragraphBlocks.value,
   )
   if (mySequence !== sequence) return // một lượt mở/huỷ/sửa MỚI đã vượt mặt lượt này
 
@@ -394,7 +398,17 @@ export async function openBilingualImportPreview(
   destinationWorkId: string | null = null,
 ): Promise<void> {
   await openBilingualPreview(name, sourceLang, genre, path, destinationWorkId, false, null, () =>
-    previewBilingualImportFromFile(path, sourceLang, null, 0, 1, false, null, destinationWorkId),
+    previewBilingualImportFromFile(
+      path,
+      sourceLang,
+      null,
+      0,
+      1,
+      false,
+      null,
+      destinationWorkId,
+      BILINGUAL_PARAGRAPH_BLOCKS_DEFAULT,
+    ),
   )
 }
 
@@ -440,6 +454,7 @@ async function openBilingualPreview(
   sourceColumn.value = 0
   targetColumn.value = 1
   hasHeader.value = false
+  paragraphBlocks.value = BILINGUAL_PARAGRAPH_BLOCKS_DEFAULT
   tableIndex.value = null
   chapterPatternText.value = carriedChapterPattern?.pattern ?? ''
   chapterPatternKind.value = carriedChapterPattern?.kind ?? 'literal'
@@ -553,6 +568,17 @@ export async function swapBilingualColumns(): Promise<void> {
 export async function setBilingualHasHeader(value: boolean): Promise<void> {
   if (hasHeader.value === value) return
   hasHeader.value = value
+  await refresh()
+}
+
+export async function setBilingualParagraphBlocks(value: boolean): Promise<void> {
+  if (paragraphBlocks.value === value) return
+  paragraphBlocks.value = value
+  regroupings.value = new Map()
+  activeMismatchRow.value = null
+  caretPosition.value = 0
+  heldRow.value = null
+  holdArmed.value = false
   await refresh()
 }
 
@@ -753,6 +779,7 @@ export async function confirmBilingualImportPreview(importMismatchedRows = false
     Array.from(regroupings.value.values()),
     tableIndex.value,
     importMismatchedRows,
+    paragraphBlocks.value,
   )
   if (mySequence !== sequence) return { created: null, error: null }
 
@@ -792,6 +819,7 @@ export function resetBilingualImportPreview(): void {
   sourceColumn.value = 0
   targetColumn.value = 1
   hasHeader.value = false
+  paragraphBlocks.value = BILINGUAL_PARAGRAPH_BLOCKS_DEFAULT
   tableIndex.value = null
   chapterPatternText.value = ''
   chapterPatternKind.value = 'literal'

@@ -36,6 +36,7 @@ import {
   bilingualImportPreviewConfirming,
   bilingualImportPreviewDestinationMode,
   bilingualImportPreviewHasHeader,
+  bilingualImportPreviewParagraphBlocks,
   bilingualImportPreviewIsOpen,
   bilingualImportPreviewLoadError,
   bilingualImportPreviewMismatches,
@@ -53,6 +54,7 @@ import {
   setBilingualTableIndex,
   setBilingualChapterPattern,
   setBilingualHasHeader,
+  setBilingualParagraphBlocks,
   setBilingualImportPreviewPendingGenre,
   setBilingualImportPreviewPendingName,
   setBilingualImportPreviewSourceLang,
@@ -204,6 +206,11 @@ function onTargetColumnChange(value: string): void {
 
 function onHasHeaderChange(event: Event): void {
   void setBilingualHasHeader((event.target as HTMLInputElement).checked)
+}
+
+function onParagraphBlocksChange(value: boolean, event: Event): void {
+  if (!(event.target as HTMLInputElement).checked) return
+  void setBilingualParagraphBlocks(value)
 }
 
 function onTableChange(raw: string): void {
@@ -584,6 +591,29 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
             <span>{{ t('mode.library.preview.bilingual_has_header') }}</span>
           </label>
 
+          <div class="bip-unit-field" role="radiogroup" :aria-label="t('mode.library.preview.bilingual_unit_label')">
+            <label class="bip-checkbox-field ui-check">
+              <input
+                id="bip-unit-sentence"
+                type="radio"
+                name="bip-unit"
+                :checked="!bilingualImportPreviewParagraphBlocks"
+                @change="onParagraphBlocksChange(false, $event)"
+              />
+              <span>{{ t('mode.library.preview.bilingual_unit_sentence') }}</span>
+            </label>
+            <label class="bip-checkbox-field ui-check">
+              <input
+                id="bip-unit-paragraph"
+                type="radio"
+                name="bip-unit"
+                :checked="bilingualImportPreviewParagraphBlocks"
+                @change="onParagraphBlocksChange(true, $event)"
+              />
+              <span>{{ t('mode.library.preview.bilingual_unit_paragraph') }}</span>
+            </label>
+          </div>
+
           <form class="bip-chapters-pattern-row" @submit.prevent>
             <label class="bip-field">
               <span>{{ t('mode.library.preview.chapters_pattern_label') }}</span>
@@ -659,7 +689,7 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
               ·
               {{ t('mode.library.preview.bilingual_chapter_count', { count: String(bilingualImportPreviewSelectedCandidate.chapter_count) }) }}
               ·
-              {{ t('mode.library.preview.bilingual_pair_count', { count: String(bilingualImportPreviewSelectedCandidate.pair_count) }) }}
+              {{ t(bilingualImportPreviewParagraphBlocks ? 'mode.library.preview.bilingual_block_count' : 'mode.library.preview.bilingual_pair_count', { count: String(bilingualImportPreviewSelectedCandidate.pair_count) }) }}
             </p>
 
             <!--
@@ -1141,6 +1171,12 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
   display: flex;
   align-items: flex-end;
   gap: calc(var(--space-unit) * 1);
+}
+
+.bip-unit-field {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--space-unit) * 2);
 }
 
 .bip-checkbox-field {
