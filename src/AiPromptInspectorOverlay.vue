@@ -724,7 +724,6 @@ const resultUsage = computed(() => {
                 {{ t('command.ai.prompt_inspector.open_work_prompts') }}
               </button>
             </div>
-            <p class="aip-note aip-exact">{{ t('ai.prompt_inspector.exact_note') }}</p>
           </aside>
         </div>
       </div>
@@ -1161,9 +1160,4 @@ const resultUsage = computed(() => {
   margin-top: calc(var(--space-unit) * 2);
 }
 
-.aip-exact {
-  margin-top: calc(var(--space-unit) * 2);
-  padding-top: 6px; /* aura-allow-spacing: 1px top border sits inside the 7px inset */
-  border-top: 1px solid var(--color-outline);
-}
 </style>

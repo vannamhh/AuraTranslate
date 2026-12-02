@@ -90,7 +90,6 @@ function onDaysCommit(): void {
         {{ t('command.settings.data.open_report') }}
       </button>
     </div>
-    <p class="sd-note">{{ t('settings.data.report_note') }}</p>
 
     <div class="sd-row">
       <span class="sd-label">{{ t('settings.data.index_label') }}</span>
@@ -101,7 +100,6 @@ function onDaysCommit(): void {
         {{ t('mode.library.rebuilt_at', { when: libraryRebuiltAtLabel }) }}
       </span>
     </div>
-    <p class="sd-note">{{ t('mode.library.rebuild_index_note') }}</p>
 
     <div class="sd-row" data-settings-quick-data>
       <span class="sd-label">{{ t('settings.data.quick_label') }}</span>

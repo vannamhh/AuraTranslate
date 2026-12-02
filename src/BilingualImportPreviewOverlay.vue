@@ -46,7 +46,6 @@ import {
   bilingualImportPreviewSelectedCandidate,
   bilingualImportPreviewSelectedEncoding,
   bilingualImportPreviewSkippedTargetSentenceCount,
-  bilingualImportPreviewChapterPatternKind,
   bilingualImportPreviewSourceColumn,
   bilingualImportPreviewStatus,
   bilingualImportPreviewTableIndex,
@@ -55,7 +54,6 @@ import {
   disarmBilingualCutHold,
   selectBilingualEncoding,
   setBilingualTableIndex,
-  setBilingualChapterPattern,
   setBilingualHasHeader,
   setBilingualParagraphBlocks,
   setBilingualImportPreviewPendingGenre,
@@ -66,7 +64,6 @@ import {
 } from './bilingualImportPreviewState'
 import type {
   BilingualMismatchWire,
-  ChapterPatternKindWire,
   ChapterSplitPreviewEntryWire,
   ReviewCauseWire,
 } from './config/project'
@@ -93,6 +90,46 @@ function activeTargetPieces(): string[] {
   const active = bilingualImportPreviewActiveMismatch.value
   if (active === null) return []
   return piecesFor(active.target_line, bilingualImportPreviewActiveCuts.value)
+}
+
+interface AlignedRow {
+  key: string
+  source: { index: number; text: string } | null
+  target: { index: number; text: string } | null
+  untranslated: boolean
+  dropped: boolean
+}
+
+/** Mirrors the pairing `resolve` applies in Rust so each pair sits on one row; display only. */
+function alignedRows(): AlignedRow[] {
+  const active = bilingualImportPreviewActiveMismatch.value
+  if (active === null) return []
+  const pieces = activeTargetPieces()
+  const untranslated = new Set(bilingualImportPreviewActiveUntranslated.value)
+  const dropped = new Set(bilingualImportPreviewActiveDropped.value)
+  const rows: AlignedRow[] = []
+  let next = 0
+  const targetRow = (index: number): AlignedRow => ({
+    key: `t${index}`,
+    source: null,
+    target: { index, text: pieces[index] },
+    untranslated: false,
+    dropped: dropped.has(index),
+  })
+  const flushDropped = () => {
+    while (next < pieces.length && dropped.has(next)) rows.push(targetRow(next++))
+  }
+  active.source_sentences.forEach((text, index) => {
+    if (untranslated.has(index)) {
+      rows.push({ key: `s${index}`, source: { index, text }, target: null, untranslated: true, dropped: false })
+      return
+    }
+    flushDropped()
+    const target = next < pieces.length ? { index: next, text: pieces[next++] } : null
+    rows.push({ key: `s${index}`, source: { index, text }, target, untranslated: false, dropped: false })
+  })
+  while (next < pieces.length) rows.push(targetRow(next++))
+  return rows
 }
 
 /** Mảnh đích ĐỀ XUẤT của hàng đang lấy tiêu điểm — dùng cho dòng xem trước đề xuất, KHÔNG
@@ -194,11 +231,6 @@ const columnOptions = computed(() =>
   })),
 )
 
-const patternKindOptions = computed(() => [
-  { value: 'literal', label: t('mode.library.preview.cleanup_kind_literal') },
-  { value: 'regex', label: t('mode.library.preview.cleanup_kind_regex') },
-])
-
 function onSourceColumnChange(value: string): void {
   void setBilingualSourceColumn(Number(value))
 }
@@ -224,26 +256,6 @@ function onTableChange(raw: string): void {
 function onCandidateChange(encoding: string, event: Event): void {
   if (!(event.target as HTMLInputElement).checked) return
   selectBilingualEncoding(encoding)
-}
-
-const chapterPatternKinds: ChapterPatternKindWire[] = ['literal', 'regex']
-
-function onChapterPatternTextChange(event: Event): void {
-  const text = (event.target as HTMLInputElement).value
-  void setBilingualChapterPattern(text, bilingualImportPreview.value === null ? 'literal' : chapterPatternKindValue())
-}
-
-function chapterPatternKindValue(): ChapterPatternKindWire {
-  const value = bilingualImportPreviewChapterPatternKind.value
-  return chapterPatternKinds.includes(value) ? value : 'literal'
-}
-
-function onChapterPatternKindChange(value: string): void {
-  const kind: ChapterPatternKindWire = chapterPatternKinds.includes(value as ChapterPatternKindWire)
-    ? (value as ChapterPatternKindWire)
-    : 'literal'
-  const textEl = document.getElementById('bip-chapter-pattern-text') as HTMLInputElement | null
-  void setBilingualChapterPattern(textEl?.value ?? '', kind)
 }
 
 function onEscapeCancel(): void {
@@ -285,14 +297,17 @@ function onMismatchKeydown(event: KeyboardEvent): void {
       dispatch('import.preview.bilingual_previous_mismatch')
       return
     case 'ArrowLeft':
+      if (bilingualImportPreviewParagraphBlocks.value) return
       event.preventDefault()
       dispatch('import.preview.bilingual_caret_left')
       return
     case 'ArrowRight':
+      if (bilingualImportPreviewParagraphBlocks.value) return
       event.preventDefault()
       dispatch('import.preview.bilingual_caret_right')
       return
     case 'Enter':
+      if (bilingualImportPreviewParagraphBlocks.value) return
       event.preventDefault()
       dispatch('import.preview.bilingual_toggle_cut')
       return
@@ -434,7 +449,6 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
     <section ref="panel" class="bip-panel" tabindex="-1" aria-labelledby="bip-title">
       <header class="bip-head">
         <h2 id="bip-title" class="bip-title">{{ t('mode.library.preview.bilingual_title') }}</h2>
-        <p class="bip-head-note">{{ t('mode.library.preview.bilingual_screen_subtitle') }}</p>
         <DocxShapeSwitch
           v-if="bilingualImportPreviewIsDocx"
           current="bilingual"
@@ -463,72 +477,61 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
       <template v-else-if="bilingualImportPreviewStatus === 'loaded' && bilingualImportPreview !== null">
         <div class="bip-two">
         <aside class="bip-config" :aria-label="t('mode.library.preview.config_label')">
-          <p class="bip-destination" role="status" data-bip-destination>
-            <span v-if="isNewWork">{{ t('mode.library.preview.destination_new_work') }}</span>
-            <span v-else>
-              {{ t('mode.library.preview.destination_existing_work', { name: bilingualImportPreviewPendingName }) }}
-            </span>
-          </p>
-          <dl class="bip-summary">
-            <div v-if="isNewWork" class="bip-summary-line bip-field-line">
-              <dt>
-                <label for="bip-work-name">{{ t('mode.library.preview.summary_work_name') }}</label>
-              </dt>
-              <dd>
-                <input
-                  id="bip-work-name"
-                  class="ui-field ui-field--full"
-                  type="text"
-                  autocomplete="off"
-                  :value="bilingualImportPreviewPendingName"
-                  :disabled="bilingualImportPreviewConfirming"
-                  data-bip-work-name
-                  @input="onNameInput"
-                  @keydown.enter.prevent
-                />
-              </dd>
+          <section class="bip-tier" aria-labelledby="bip-tier-work-title" data-bip-destination>
+            <div class="bip-tier-head">
+              <h3 id="bip-tier-work-title" class="bip-tier-title">{{ t('mode.library.preview.work_section_title') }}</h3>
+              <span class="bip-tier-tag" role="status">
+                {{ t(isNewWork ? 'mode.library.preview.destination_tag_new' : 'mode.library.preview.destination_tag_existing') }}
+              </span>
             </div>
-            <div v-else class="bip-summary-line">
-              <dt>{{ t('mode.library.preview.summary_work_name') }}</dt>
+            <div class="bip-field">
+              <label v-if="isNewWork" for="bip-work-name">{{ t('mode.library.preview.summary_work_name') }}</label>
+              <span v-else>{{ t('mode.library.preview.summary_work_name') }}</span>
+              <input
+                v-if="isNewWork"
+                id="bip-work-name"
+                class="ui-field ui-field--full"
+                type="text"
+                autocomplete="off"
+                :value="bilingualImportPreviewPendingName"
+                :disabled="bilingualImportPreviewConfirming"
+                data-bip-work-name
+                @input="onNameInput"
+                @keydown.enter.prevent
+              />
               <!-- aura-allow-text: DỮ LIỆU (tên Tác phẩm người dùng tự đặt). -->
-              <dd>{{ bilingualImportPreviewPendingName }}</dd>
+              <span v-else class="bip-field-value">{{ bilingualImportPreviewPendingName }}</span>
             </div>
-            <div class="bip-summary-line" :class="{ 'bip-field-line': isNewWork }">
-              <dt>{{ t('mode.library.preview.summary_source_lang') }}</dt>
-              <dd v-if="isNewWork">
-                <SourceLangChips
-                  :model-value="bilingualImportPreviewPendingSourceLang"
-                  name="bilingual-import-preview-source-lang"
-                  :include-auto="false"
-                  data-bip-source-lang
-                  @update:model-value="onSourceLangChange"
-                />
-              </dd>
+            <div class="bip-field">
+              <span>{{ t('mode.library.preview.summary_source_lang') }}</span>
+              <SourceLangChips
+                v-if="isNewWork"
+                :model-value="bilingualImportPreviewPendingSourceLang"
+                name="bilingual-import-preview-source-lang"
+                :include-auto="false"
+                data-bip-source-lang
+                @update:model-value="onSourceLangChange"
+              />
               <!-- aura-allow-text: KẾT QUẢ của `t()`, nhãn ngôn ngữ nguồn. -->
-              <dd v-else>{{ sourceLangLabel }}</dd>
+              <span v-else class="bip-field-value">{{ sourceLangLabel }}</span>
             </div>
-            <div class="bip-summary-line" :class="{ 'bip-field-line': isNewWork }">
-              <dt>{{ t('mode.library.preview.summary_genre') }}</dt>
-              <dd v-if="isNewWork">
-                <SelectMenu
-                  :model-value="bilingualImportPreviewPendingGenre"
-                  variant="field"
-                  :columns="3"
-                  :options="genreOptions"
-                  :label="t('mode.library.preview.summary_genre')"
-                  :disabled="bilingualImportPreviewConfirming"
-                  data-bip-genre
-                  @update:model-value="setBilingualImportPreviewPendingGenre"
-                />
-              </dd>
+            <div class="bip-field">
+              <span>{{ t('mode.library.preview.summary_genre') }}</span>
+              <SelectMenu
+                v-if="isNewWork"
+                :model-value="bilingualImportPreviewPendingGenre"
+                variant="field"
+                :columns="3"
+                :options="genreOptions"
+                :label="t('mode.library.preview.summary_genre')"
+                :disabled="bilingualImportPreviewConfirming"
+                data-bip-genre
+                @update:model-value="setBilingualImportPreviewPendingGenre"
+              />
               <!-- aura-allow-text: KẾT QUẢ của `genreLabel()`. -->
-              <dd v-else>{{ genreLabel(bilingualImportPreviewPendingGenre) ?? t('mode.library.genre_unset') }}</dd>
+              <span v-else class="bip-field-value">{{ genreLabel(bilingualImportPreviewPendingGenre) ?? t('mode.library.genre_unset') }}</span>
             </div>
-            <div class="bip-summary-line">
-              <dt>{{ t('mode.library.preview.summary_initial_status') }}</dt>
-              <dd>{{ t('lifecycle.not_started') }}</dd>
-            </div>
-          </dl>
+          </section>
         <section v-if="bilingualImportPreview.source_tables.length > 0" class="bip-tier" aria-labelledby="bip-tier-table-title">
           <h3 id="bip-tier-table-title" class="bip-tier-title">
             {{ t('mode.library.preview.bilingual_table_title') }}
@@ -599,7 +602,9 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
             <span>{{ t('mode.library.preview.bilingual_has_header') }}</span>
           </label>
 
-          <div class="bip-unit-field" role="radiogroup" :aria-label="t('mode.library.preview.bilingual_unit_label')">
+          <div class="bip-field">
+          <span id="bip-unit-label">{{ t('mode.library.preview.bilingual_unit_label') }}</span>
+          <div class="bip-unit-field" role="radiogroup" aria-labelledby="bip-unit-label">
             <label class="bip-checkbox-field ui-check">
               <input
                 id="bip-unit-sentence"
@@ -621,28 +626,8 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
               <span>{{ t('mode.library.preview.bilingual_unit_paragraph') }}</span>
             </label>
           </div>
+          </div>
 
-          <form class="bip-chapters-pattern-row" @submit.prevent>
-            <label class="bip-field">
-              <span>{{ t('mode.library.preview.chapters_pattern_label') }}</span>
-              <input
-                id="bip-chapter-pattern-text"
-                class="ui-field ui-field--full"
-                type="text"
-                autocomplete="off"
-                :placeholder="t('mode.library.preview.chapters_pattern_placeholder')"
-                @change="onChapterPatternTextChange"
-              />
-            </label>
-            <SelectMenu
-              id="bip-chapter-pattern-kind"
-              variant="field"
-              :model-value="bilingualImportPreviewChapterPatternKind"
-              :options="patternKindOptions"
-              :label="t('mode.library.preview.chapters_pattern_label')"
-              @change="onChapterPatternKindChange"
-            />
-          </form>
         </section>
 
         </aside>
@@ -685,20 +670,20 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
         </section>
 
         <!-- ═══════════════════ Số đếm + hàng lệch cặp ═══════════════════ -->
-        <section v-if="!bilingualImportPreview.table_choice_required" class="bip-tier" aria-labelledby="bip-tier-counts-title">
-          <h3 id="bip-tier-counts-title" class="bip-tier-title">
-            {{ t('mode.library.preview.bilingual_counts_title') }}
-          </h3>
-
+        <section
+          v-if="!bilingualImportPreview.table_choice_required"
+          class="bip-review"
+          :aria-label="t('mode.library.preview.bilingual_counts_title')"
+        >
           <template v-if="bilingualImportPreviewSelectedCandidate !== null">
-            <p class="bip-counts">
+            <ul class="bip-stats">
               <!-- aura-allow-text: KẾT QUẢ của `t()`, tham số là DỮ LIỆU (số đếm từ Rust). -->
-              {{ t('mode.library.preview.bilingual_row_count', { count: String(bilingualImportPreviewSelectedCandidate.row_count) }) }}
-              ·
-              {{ t('mode.library.preview.bilingual_chapter_count', { count: String(bilingualImportPreviewSelectedCandidate.chapter_count) }) }}
-              ·
-              {{ t(bilingualImportPreviewParagraphBlocks ? 'mode.library.preview.bilingual_block_count' : 'mode.library.preview.bilingual_pair_count', { count: String(bilingualImportPreviewSelectedCandidate.pair_count) }) }}
-            </p>
+              <li>{{ t('mode.library.preview.bilingual_row_count', { count: String(bilingualImportPreviewSelectedCandidate.row_count) }) }}</li>
+              <!-- aura-allow-text: KẾT QUẢ của `t()`, tham số là DỮ LIỆU (số đếm từ Rust). -->
+              <li>{{ t('mode.library.preview.bilingual_chapter_count', { count: String(bilingualImportPreviewSelectedCandidate.chapter_count) }) }}</li>
+              <!-- aura-allow-text: KẾT QUẢ của `t()`, tham số là DỮ LIỆU (số đếm từ Rust). -->
+              <li>{{ t(bilingualImportPreviewParagraphBlocks ? 'mode.library.preview.bilingual_block_count' : 'mode.library.preview.bilingual_pair_count', { count: String(bilingualImportPreviewSelectedCandidate.pair_count) }) }}</li>
+            </ul>
 
             <!--
               ═══════ Bộ lọc "cần xem" của tầng tách Chương (Story 6.16b, FR132) ═══════
@@ -706,7 +691,7 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
               `needs_review_count`/`clean_count` đọc THẲNG từ dây, không tính lại ở đây (AD-1).
               Cùng khuôn `ImportPreviewOverlay.vue` §chip "cần xem"/"sạch".
             -->
-            <div v-if="bilingualChaptersWire !== null" class="bip-chapter-filter-bar">
+            <div v-if="bilingualChaptersWire !== null && bilingualChaptersWire.any_signal_participated" class="bip-chapter-filter-bar">
               <template v-if="bilingualChaptersWire.any_signal_participated">
                 <button
                   type="button"
@@ -736,9 +721,6 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
                   {{ t('mode.library.preview.chapter_filter_none_needs_review') }}
                 </p>
               </template>
-              <p v-else class="bip-chapter-filter-note" role="status">
-                {{ t('mode.library.preview.chapter_filter_insufficient_data') }}
-              </p>
             </div>
 
             <!-- Cờ bảng mã tin cậy thấp — NGOÀI hai con số cần xem/sạch, đọc độ tin cậy CỦA CẢ
@@ -747,7 +729,7 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
               {{ t('mode.library.preview.chapter_filter_low_confidence_warning') }}
             </p>
 
-            <ul v-if="bilingualChaptersWire !== null" class="bip-chapters-list" :aria-label="t('mode.library.preview.tier4_title')">
+            <ul v-if="bilingualChaptersWire !== null && bilingualChaptersWire.chapters.length > 1" class="bip-chapters-list" :aria-label="t('mode.library.preview.tier4_title')">
               <li
                 v-for="entry in bilingualChapterEntriesRendered"
                 :key="entry.ord"
@@ -792,21 +774,24 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
               tabindex="-1"
             >
               <div class="bip-mismatch-heading-row">
-                <p class="bip-mismatch-heading" role="status">
+                <p class="bip-mismatch-heading" :class="{ 'bip-mismatch-heading--held': bilingualImportPreviewActiveMismatchHeld }" role="status">
                   <!-- aura-allow-text: KẾT QUẢ của `t()`, mọi tham số là DỮ LIỆU (chỉ số/số đếm). -->
                   {{
                     bilingualImportPreviewActiveMismatchHeld
-                      ? t('mode.library.preview.bilingual_matched_heading', {
-                          row: String(bilingualImportPreviewActiveMismatch.row_number),
-                          chapter: String(bilingualImportPreviewActiveMismatch.chapter_index + 1),
-                        })
+                      ? t('mode.library.preview.bilingual_matched_heading')
                       : t('mode.library.preview.bilingual_mismatch_heading', {
                           index: String(bilingualImportPreviewActiveMismatchIndex + 1),
                           total: String(bilingualImportPreviewMismatches.length),
-                          row: String(bilingualImportPreviewActiveMismatch.row_number),
-                          chapter: String(bilingualImportPreviewActiveMismatch.chapter_index + 1),
                         })
                   }}
+                  <span class="bip-mismatch-location">
+                    {{
+                      t('mode.library.preview.bilingual_mismatch_location', {
+                        row: String(bilingualImportPreviewActiveMismatch.row_number),
+                        chapter: String(bilingualImportPreviewActiveMismatch.chapter_index + 1),
+                      })
+                    }}
+                  </span>
                 </p>
                 <template v-if="bilingualImportPreviewCanMoveBetweenMismatches">
                   <button
@@ -832,53 +817,67 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
                 </template>
               </div>
 
-              <div class="bip-mismatch-columns">
-                <div class="bip-mismatch-column">
-                  <h4 class="bip-mismatch-column-title">{{ t('mode.library.preview.bilingual_source_column') }}</h4>
-                  <ol class="bip-sentence-list">
-                    <li v-for="(s, i) in bilingualImportPreviewActiveMismatch.source_sentences" :key="i">
+              <div class="bip-pairs" role="table">
+                <div class="bip-pair bip-pair--head" role="row">
+                  <span class="bip-cell" role="columnheader">{{ t('mode.library.preview.bilingual_source_column') }}</span>
+                  <span class="bip-cell" role="columnheader">{{ t('mode.library.preview.bilingual_target_column') }}</span>
+                </div>
+                <div
+                  v-for="row in alignedRows()"
+                  :key="row.key"
+                  class="bip-pair"
+                  :class="{ 'bip-pair--dropped': row.dropped }"
+                  role="row"
+                  data-bip-pair
+                >
+                  <div class="bip-cell bip-cell--source" role="cell">
+                    <template v-if="row.source !== null">
+                      <!-- aura-allow-text: DỮ LIỆU (số thứ tự đoạn). -->
+                      <span class="bip-cell-num">{{ row.source.index + 1 }}</span>
                       <!-- aura-allow-text: DỮ LIỆU (câu nguồn thật từ Rust). -->
-                      {{ s }}
+                      <span class="bip-cell-text" v-text="row.source.text" />
                       <button
                         v-if="bilingualImportPreviewParagraphBlocks && bilingualImportPreviewActiveMismatch.target_line !== ''"
                         type="button"
-                        class="bip-mark ui-btn"
+                        class="bip-mark"
                         data-bip-mark="untranslated"
                         :disabled="bilingualImportPreviewConfirming"
-                        @mousedown.left.prevent="onAimMark('untranslated', i)"
-                        @focus="onAimMark('untranslated', i)"
+                        @mousedown.left.prevent="onAimMark('untranslated', row.source.index)"
+                        @focus="onAimMark('untranslated', row.source.index)"
                         @click="dispatch('import.preview.bilingual_toggle_untranslated')"
                       >
-                        {{ t(bilingualImportPreviewActiveUntranslated.includes(i) ? 'mode.library.preview.bilingual_mark_untranslated_off' : 'mode.library.preview.bilingual_mark_untranslated') }}
+                        {{ t(row.untranslated ? 'mode.library.preview.bilingual_mark_untranslated_off' : 'mode.library.preview.bilingual_mark_untranslated') }}
                       </button>
-                    </li>
-                  </ol>
-                </div>
-                <div class="bip-mismatch-column">
-                  <h4 class="bip-mismatch-column-title">{{ t('mode.library.preview.bilingual_target_column') }}</h4>
-                  <ol class="bip-sentence-list">
-                    <li v-for="(piece, i) in activeTargetPieces()" :key="i">
+                    </template>
+                  </div>
+                  <div class="bip-cell bip-cell--target" role="cell">
+                    <template v-if="row.target !== null">
+                      <!-- aura-allow-text: DỮ LIỆU (số thứ tự đoạn). -->
+                      <span class="bip-cell-num">{{ row.target.index + 1 }}</span>
                       <!-- aura-allow-text: DỮ LIỆU (mảnh đích, hiện tính từ tập cắt hiện hành). -->
-                      {{ piece === '' ? t('mode.library.preview.bilingual_empty_piece') : piece }}
+                      <span class="bip-cell-text" v-text="row.target.text === '' ? t('mode.library.preview.bilingual_empty_piece') : row.target.text" />
                       <button
                         v-if="bilingualImportPreviewParagraphBlocks"
                         type="button"
-                        class="bip-mark ui-btn"
+                        class="bip-mark"
                         data-bip-mark="dropped"
                         :disabled="bilingualImportPreviewConfirming"
-                        @mousedown.left.prevent="onAimMark('dropped', i)"
-                        @focus="onAimMark('dropped', i)"
+                        @mousedown.left.prevent="onAimMark('dropped', row.target.index)"
+                        @focus="onAimMark('dropped', row.target.index)"
                         @click="dispatch('import.preview.bilingual_toggle_dropped')"
                       >
-                        {{ t(bilingualImportPreviewActiveDropped.includes(i) ? 'mode.library.preview.bilingual_mark_dropped_off' : 'mode.library.preview.bilingual_mark_dropped') }}
+                        {{ t(row.dropped ? 'mode.library.preview.bilingual_mark_dropped_off' : 'mode.library.preview.bilingual_mark_dropped') }}
                       </button>
-                    </li>
-                  </ol>
+                    </template>
+                    <span v-else-if="row.untranslated" class="bip-cell-text bip-cell-empty">
+                      {{ t('mode.library.preview.bilingual_empty_piece') }}
+                    </span>
+                  </div>
                 </div>
               </div>
 
               <p
-                v-if="bilingualImportPreviewActiveMismatch.source_sentences.length > 0 && bilingualImportPreviewActiveMismatch.target_line !== ''"
+                v-if="!bilingualImportPreviewParagraphBlocks && bilingualImportPreviewActiveMismatch.source_sentences.length > 0 && bilingualImportPreviewActiveMismatch.target_line !== ''"
                 class="bip-mismatch-caret-line"
               >
                 {{ t('mode.library.preview.bilingual_caret_line_label') }}
@@ -934,7 +933,7 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
                 </button>
               </div>
 
-              <p class="bip-mismatch-hint">{{ t(bilingualImportPreviewParagraphBlocks ? 'mode.library.preview.bilingual_block_keyboard_hint' : 'mode.library.preview.bilingual_keyboard_hint') }}</p>
+              <p v-if="!bilingualImportPreviewParagraphBlocks" class="bip-mismatch-hint">{{ t('mode.library.preview.bilingual_keyboard_hint') }}</p>
             </div>
           </template>
         </section>
@@ -1016,7 +1015,6 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
         <p v-else-if="bilingualImportPreviewCanImportUnlinked" class="bip-tier-empty-reason" role="status">
           {{ t('mode.library.preview.bilingual_unlinked_hint') }}
         </p>
-        <p class="bip-hint">{{ t('mode.library.preview.hint_no_write_before_confirm_bilingual') }}</p>
       </div>
     </section>
   </div>
@@ -1031,22 +1029,6 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
   width: 100%;
 }
 
-.bip-head-note,
-.bip-hint {
-  margin: 0;
-  font-family: var(--face-ui-sm);
-  font-size: var(--font-ui-sm);
-  line-height: var(--leading-ui-sm);
-  color: var(--color-on-surface-variant);
-}
-
-.bip-destination {
-  margin: 0 0 var(--space-panel-block) 0;
-  font-family: var(--face-ui-sm);
-  font-size: var(--font-ui-sm);
-  line-height: var(--leading-ui-sm);
-  color: var(--color-on-surface-variant);
-}
 
 .bip-two {
   display: grid;
@@ -1060,38 +1042,11 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
   min-width: 0;
 }
 
-.bip-summary {
-  margin: 0 0 var(--space-panel-block) 0;
-}
 
-.bip-summary-line {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-panel-inline);
-  padding: 6px 0 calc(var(--space-unit) * 1); /* aura-allow-spacing: top border sits inside the 7px inset */
-  border-top: 1px solid var(--color-outline);
-  font-family: var(--face-ui-sm);
-  font-size: var(--font-ui-sm);
-  line-height: var(--leading-ui-sm);
-  color: var(--color-on-surface);
-}
 
-.bip-summary-line dt {
-  color: var(--color-on-surface-variant);
-}
 
-.bip-summary-line dd {
-  margin: 0;
-  text-align: right;
-}
 
-.bip-field-line {
-  flex-direction: column;
-}
 
-.bip-field-line dd {
-  text-align: left;
-}
 
 .bip-head {
   display: flex;
@@ -1137,7 +1092,7 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
 }
 
 .bip-tier-title {
-  margin: 0 0 calc(var(--space-unit) * 1) 0;
+  margin: 0;
   font-family: var(--face-ui-md);
   font-size: var(--font-ui-md);
   font-weight: var(--weight-ui-md-strong, var(--weight-ui-md));
@@ -1182,28 +1137,59 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
   color: var(--color-error);
 }
 
+.bip-config .bip-tier {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-unit) * 2);
+}
+
+.bip-config .bip-tier:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.bip-tier-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-panel-inline);
+}
+
+.bip-tier-tag {
+  font-family: var(--face-ui-sm);
+  font-size: var(--font-ui-sm);
+  line-height: var(--leading-ui-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.bip-field-value {
+  color: var(--color-on-surface);
+}
+
 .bip-columns {
   display: flex;
-  align-items: flex-end;
-  gap: calc(var(--space-unit) * 1);
-  margin-bottom: calc(var(--space-unit) * 1);
+  flex-direction: column;
+  align-items: stretch;
+  gap: calc(var(--space-unit) * 2);
+}
+
+.bip-columns > .bip-field {
+  min-width: 0;
+}
+
+.bip-swap {
+  align-self: flex-start;
 }
 
 .bip-field {
   display: flex;
   flex-direction: column;
   gap: calc(var(--space-unit) * 1);
-  margin-bottom: calc(var(--space-unit) * 1);
+  min-width: 0;
   font-family: var(--face-ui-sm);
   font-size: var(--font-ui-sm);
   line-height: var(--leading-ui-sm);
-  color: var(--color-on-surface);
-}
-
-.bip-chapters-pattern-row {
-  display: flex;
-  align-items: flex-end;
-  gap: calc(var(--space-unit) * 1);
+  color: var(--color-on-surface-variant);
 }
 
 .bip-unit-field {
@@ -1223,16 +1209,28 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
   color: var(--color-on-surface);
 }
 
-.bip-counts {
-  margin: 0 0 calc(var(--space-unit) * 1) 0;
-  font-family: var(--face-ui-sm);
-  font-size: var(--font-ui-sm);
-  line-height: var(--leading-ui-sm);
-  color: var(--color-on-surface-variant);
-}
 
 /* Story 6.16b — chip "N cần xem · M sạch" + cờ tin cậy thấp, cùng khuôn
    `ImportPreviewOverlay.vue` §`.ip-chapter-filter-*`. */
+.bip-stats {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 var(--space-panel-block) 0;
+  padding: 0 0 13px 0; /* aura-allow-spacing: 1px bottom border sits inside the 14px inset */
+  border-bottom: 1px solid var(--color-outline);
+  list-style: none;
+  font-family: var(--face-ui-md);
+  font-size: var(--font-ui-md);
+  line-height: var(--leading-ui-md);
+  color: var(--color-on-surface);
+}
+
+.bip-stats li + li {
+  margin-left: var(--space-panel-inline);
+  padding-left: 13px; /* aura-allow-spacing: 1px left rule sits inside the 14px inset */
+  border-left: 1px solid var(--color-outline);
+}
+
 .bip-chapter-filter-bar {
   display: flex;
   flex-wrap: wrap;
@@ -1341,8 +1339,8 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
 }
 
 .bip-mismatch-focus {
-  padding: 6px; /* aura-allow-spacing: 1px border sits inside the 7px inset */
-  border: 1px solid var(--color-error);
+  border: 1px solid var(--color-outline);
+  background: var(--color-surface);
 }
 
 .bip-mismatch-focus:focus-visible {
@@ -1351,43 +1349,117 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
 }
 
 .bip-mismatch-heading {
-  margin: 0 0 calc(var(--space-unit) * 1) 0;
-  font-family: var(--face-ui-sm);
-  font-size: var(--font-ui-sm);
-  line-height: var(--leading-ui-sm);
+  margin: 0;
+  font-family: var(--face-ui-md);
+  font-size: var(--font-ui-md);
+  font-weight: var(--weight-ui-md-strong);
+  line-height: var(--leading-ui-md);
   color: var(--color-error);
 }
 
-.bip-mismatch-columns {
-  display: flex;
-  gap: calc(var(--space-unit) * 2);
-  margin-bottom: calc(var(--space-unit) * 1);
+.bip-mismatch-heading--held {
+  color: var(--color-on-surface);
 }
 
-.bip-mismatch-column {
-  flex: 1;
-  min-width: 0;
-}
-
-.bip-mismatch-column-title {
-  margin: 0 0 calc(var(--space-unit) * 1) 0;
-  font-family: var(--face-ui-sm);
-  font-size: var(--font-ui-sm);
-  font-weight: var(--weight-ui-md-strong, var(--weight-ui-md));
+.bip-mismatch-location {
+  margin-left: var(--space-panel-inline);
+  font-weight: var(--weight-ui-md);
   color: var(--color-on-surface-variant);
 }
 
-.bip-sentence-list {
-  margin: 0;
-  padding: 0 0 0 calc(var(--space-unit) * 2);
+.bip-pairs {
+  padding: 0 13px; /* aura-allow-spacing: 1px frame border sits inside the 14px inset */
   font-family: var(--face-ui-sm);
   font-size: var(--font-ui-sm);
   line-height: var(--leading-ui-sm);
   color: var(--color-on-surface);
 }
 
+.bip-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: calc(var(--space-unit) * 2);
+  padding: calc(var(--space-unit) * 1) 0;
+  border-top: 1px solid var(--color-outline);
+}
+
+/* LibraryMode's `.mode` scroller pads its top by --space-panel-block; WebKit sticks below that padding. */
+.bip-pair--head {
+  position: sticky;
+  top: calc(-1 * var(--space-panel-block));
+  border-top: none;
+  border-bottom: 1px solid var(--color-outline);
+  background: var(--color-surface);
+  color: var(--color-on-surface-variant);
+}
+
+.bip-pair--head + .bip-pair {
+  border-top: none;
+}
+
+.bip-cell {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--space-unit) * 1);
+  min-width: 0;
+}
+
+.bip-cell-num {
+  flex: none;
+  min-width: calc(var(--space-unit) * 3);
+  text-align: right;
+  color: var(--color-on-surface-variant);
+}
+
+.bip-cell-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bip-cell-empty,
+.bip-pair--dropped .bip-cell--target .bip-cell-text {
+  color: var(--color-on-surface-variant);
+}
+
+.bip-pair--dropped .bip-cell--target .bip-cell-text {
+  text-decoration: line-through;
+}
+
+.bip-mark {
+  flex: none;
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 0;
+  border-bottom: 1px solid var(--color-outline);
+  cursor: pointer;
+  font-family: var(--face-ui-sm);
+  font-size: var(--font-ui-sm);
+  line-height: var(--leading-ui-sm);
+  color: var(--color-on-surface-variant);
+  white-space: nowrap;
+}
+
+.bip-mark:hover {
+  color: var(--color-on-surface);
+  border-bottom-color: var(--color-on-surface-variant);
+}
+
+.bip-mark:focus-visible {
+  outline: none;
+  color: var(--color-on-surface);
+  border-bottom-color: var(--color-primary);
+}
+
+.bip-mark:disabled {
+  cursor: default;
+  color: var(--color-outline);
+}
+
 .bip-mismatch-caret-line {
-  margin: 0 0 calc(var(--space-unit) * 1) 0;
+  margin: 0;
+  padding: calc(var(--space-unit) * 1) 13px 0; /* aura-allow-spacing: 1px frame border sits inside the 14px inset */
   font-family: var(--face-ui-sm);
   font-size: var(--font-ui-sm);
   line-height: var(--leading-ui-sm);
@@ -1405,7 +1477,10 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
   display: flex;
   align-items: center;
   gap: calc(var(--space-unit) * 1);
-  margin-bottom: calc(var(--space-unit) * 1);
+  min-height: calc(var(--space-unit) * 6);
+  padding: 0 13px; /* aura-allow-spacing: 1px frame border sits inside the 14px inset */
+  border-bottom: 1px solid var(--color-outline);
+  background: var(--color-background);
 }
 
 .bip-mismatch-heading-row .bip-mismatch-heading {
@@ -1457,7 +1532,8 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
 }
 
 .bip-mismatch-proposal {
-  margin: 0 0 calc(var(--space-unit) * 1) 0;
+  margin: 0;
+  padding: calc(var(--space-unit) * 1) 13px 0; /* aura-allow-spacing: 1px frame border sits inside the 14px inset */
   font-family: var(--face-ui-sm);
   font-size: var(--font-ui-sm);
   line-height: var(--leading-ui-sm);
@@ -1467,11 +1543,17 @@ watch(bilingualImportPreviewMismatchFocusSignal, () => {
 .bip-mismatch-row-actions {
   display: flex;
   gap: calc(var(--space-unit) * 1);
-  margin-bottom: calc(var(--space-unit) * 1);
+  padding: calc(var(--space-unit) * 1) 13px; /* aura-allow-spacing: 1px frame border sits inside the 14px inset */
+  border-top: 1px solid var(--color-outline);
+}
+
+.bip-mismatch-row-actions:empty {
+  display: none;
 }
 
 .bip-mismatch-hint {
   margin: 0;
+  padding: 0 13px calc(var(--space-unit) * 1); /* aura-allow-spacing: 1px frame border sits inside the 14px inset */
   font-family: var(--face-ui-sm);
   font-size: var(--font-ui-sm);
   line-height: var(--leading-ui-sm);

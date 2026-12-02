@@ -623,7 +623,6 @@ function onKeydown(event: KeyboardEvent): void {
             </li>
           </ul>
         </div>
-        <p class="tm-hnote">{{ t('tm.manage.health_note') }}</p>
       </section>
 
       <p v-if="tmManageStatus === 'loaded' && !tmManageTmEmpty && othersOutweighMine" class="tm-box tm-box-warn" role="status">
@@ -756,8 +755,6 @@ function onKeydown(event: KeyboardEvent): void {
               </li>
             </template>
           </ul>
-          <p class="tm-box tm-box-ok">{{ t('tm.manage.multi_note') }}</p>
-          <p class="tm-box tm-box-info">{{ t('tm.manage.origin_note') }}</p>
         </template>
       </template>
 
@@ -929,7 +926,6 @@ function onKeydown(event: KeyboardEvent): void {
         <p v-else-if="tmManageExchangeTier === 'global'" class="tm-status" role="status">
           {{ t('tm.exchange.global_note') }}
         </p>
-        <p class="tm-status">{{ t('tm.exchange.keeps_all_note') }}</p>
 
         <div class="tm-exchange-actions">
           <button
@@ -1099,16 +1095,6 @@ function onKeydown(event: KeyboardEvent): void {
   height: calc(var(--space-unit) * 1);
 }
 
-.tm-hnote {
-  flex: 1;
-  min-width: 224px;
-  margin: 0;
-  font-family: var(--face-ui-sm);
-  font-size: var(--font-ui-sm);
-  line-height: var(--leading-ui-sm);
-  color: var(--color-on-surface-variant);
-}
-
 .tm-box {
   margin: 0 0 var(--space-panel-block) 0;
   padding: calc(var(--space-unit) * 1) var(--space-panel-inline) calc(var(--space-unit) * 1) 12px; /* aura-allow-spacing: left border sits inside the 14px inset */
@@ -1124,11 +1110,6 @@ function onKeydown(event: KeyboardEvent): void {
   border-left-color: var(--color-tm-rule);
   background: var(--color-surface-tm);
   color: var(--color-tm-text);
-}
-
-.tm-box-ok {
-  border-left-color: var(--color-confirmed);
-  background: var(--color-surface-sunken);
 }
 
 .tm-toolbar {

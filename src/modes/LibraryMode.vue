@@ -920,7 +920,6 @@ const importScreenIsOpen = computed<boolean>(
       >
         {{ t('mode.library.rebuild_index') }}
       </button>
-      <p class="notice">{{ t('mode.library.rebuild_index_note') }}</p>
       <!-- aura-allow-text: mốc dựng là DỮ LIỆU; câu bao quanh đi qua t(). -->
       <p v-if="libraryRebuiltAt !== null" class="notice" data-library-rebuilt-at :data-rebuilt-at="libraryRebuiltAt">
         {{ t('mode.library.rebuilt_at', { when: libraryRebuiltAtLabel ?? '' }) }}

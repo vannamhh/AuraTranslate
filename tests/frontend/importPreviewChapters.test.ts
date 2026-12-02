@@ -658,7 +658,7 @@ describe('ImportPreviewOverlay.vue — tầng 4 dựng đúng danh sách, sắp 
   // `needs_review_count` an toàn hiện dù `any_signal_participated
   // === false` (nó CỘNG cả link hỏng, không riêng hàng rào so-tương-đối); chỉ `clean_count`
   // ("M sạch") cần gác bằng cờ đó. Bản trước ẩn CẢ HAI chip sau một `v-if` duy nhất.
-  it('any_signal_participated === false — chip "cần xem" vẫn hiện (disabled), chip "sạch" ẩn, dòng "chưa đủ Chương để so" hiện thêm', async () => {
+  it('any_signal_participated === false — chip "cần xem" vẫn hiện (disabled), chip "sạch" ẩn, không thêm dòng "chưa đủ Chương để so"', async () => {
     const { state, ImportPreviewOverlay } = await freshOverlay()
     previewTextMock.mockResolvedValue({
       preview: preview({
@@ -685,7 +685,7 @@ describe('ImportPreviewOverlay.vue — tầng 4 dựng đúng danh sách, sắp 
 
     const wrapper = mount(ImportPreviewOverlay, { attachTo: document.body })
     const notes = wrapper.findAll('.ip-chapter-filter-note').map((n) => n.text())
-    expect(notes).toContain('Chưa đủ Chương để so')
+    expect(notes).toEqual(['Không có Chương nào cần xem'])
     expect(notes).toContain('Không có Chương nào cần xem')
     expect(wrapper.find('.ip-chapter-filter-chip-needs-review').exists()).toBe(true)
     expect((wrapper.get('.ip-chapter-filter-chip-needs-review').element as HTMLButtonElement).disabled).toBe(true)

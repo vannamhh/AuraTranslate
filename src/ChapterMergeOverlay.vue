@@ -90,7 +90,6 @@ function trapTab(event: KeyboardEvent): void {
       </div>
 
       <div class="cm-scroll ui-overlay__body">
-      <p class="cm-note">{{ t('library.chapter_merge.intro') }}</p>
 
       <section class="cm-card">
         <h3 class="cm-card-title">{{ t('library.chapter_merge.order_heading') }}</h3>

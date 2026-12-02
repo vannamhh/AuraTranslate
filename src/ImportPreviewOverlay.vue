@@ -1136,7 +1136,6 @@ watch(importPreviewJumpToCleanupRulesSignal, () => {
     <section ref="panel" class="ip-panel" tabindex="-1" aria-labelledby="ip-title">
       <header class="ip-head">
         <h2 id="ip-title" class="ip-title">{{ t('mode.library.preview.title') }}</h2>
-        <p class="ip-head-note">{{ t('mode.library.preview.screen_subtitle') }}</p>
         <DocxShapeSwitch
           v-if="importPreviewIsDocx"
           current="text"
@@ -1667,7 +1666,6 @@ watch(importPreviewJumpToCleanupRulesSignal, () => {
 
           <!-- Tầng 4 (đường URL) — xuất xứ tài liệu của Chương con trỏ, ở cuối (FR128/AD-43). -->
           <section v-if="importPreviewLastSubmittedFrom === 'urls'" class="ip-tier ip-tier-origin">
-            <p class="ip-normalized-window-note">{{ t('mode.library.preview.tier_origin_note') }}</p>
             <!-- `@commit` writes the draft + `ChapterOriginOverridesState` only; nothing hits disk before confirm. -->
             <ChapterOrigin
               :author="importPreviewCurrentChapterOrigin.author"
@@ -1780,9 +1778,6 @@ watch(importPreviewJumpToCleanupRulesSignal, () => {
               <kbd class="ip-chapter-filter-key ui-kbd" aria-hidden="true">⌥W</kbd>
               <p v-if="importPreviewSelectedChapters.needs_review_count === 0" class="ip-chapter-filter-note">
                 {{ t('mode.library.preview.chapter_filter_none_needs_review') }}
-              </p>
-              <p v-if="!importPreviewSelectedChapters.any_signal_participated" class="ip-chapter-filter-note" role="status">
-                {{ t('mode.library.preview.chapter_filter_insufficient_data') }}
               </p>
 
               <p class="ip-chapter-filter-breakdown">
@@ -1897,12 +1892,6 @@ watch(importPreviewJumpToCleanupRulesSignal, () => {
               {{ tError(importPreviewChapterDetailError) }}
             </p>
             <template v-if="importPreviewLastSubmittedFrom === 'urls'">
-              <p
-                v-if="importPreviewSelectedChapters !== null && importPreviewSelectedChapters.chapter_count > 1"
-                class="ip-normalized-window-note"
-              >
-                {{ t('mode.library.preview.tier2_current_chapter_note') }}
-              </p>
               <p
                 v-if="importPreviewBlockRangeMissingStartNotice"
                 class="ip-tier2-range-notice"
@@ -2268,7 +2257,6 @@ watch(importPreviewJumpToCleanupRulesSignal, () => {
               </span>
               <span>{{ t('mode.library.preview.summary_initial_status') }} {{ t('lifecycle.not_started') }}</span>
             </p>
-            <p class="ip-hint">{{ t('mode.library.preview.hint_no_write_before_confirm') }}</p>
           </div>
           <div class="ip-actions">
             <button
@@ -2309,14 +2297,6 @@ watch(importPreviewJumpToCleanupRulesSignal, () => {
 
 .ip-panel {
   width: 100%;
-}
-
-.ip-head-note {
-  margin: 0;
-  font-family: var(--face-ui-sm);
-  font-size: var(--font-ui-sm);
-  line-height: var(--leading-ui-sm);
-  color: var(--color-on-surface-variant);
 }
 
 .ip-two {
@@ -2591,11 +2571,7 @@ watch(importPreviewJumpToCleanupRulesSignal, () => {
   color: var(--color-on-surface-variant);
 }
 
-/* Vá vòng rà 1, mục 7 — hai luật trùng nguyên văn (`.ip-normalized-counts` ·
-   `.ip-normalized-window-note`) gộp làm một; `.ip-normalized-window-note` còn dùng lại cho
-   nhánh "text rỗng" (cùng cỡ chữ, cùng vai trò: một dòng chú thích phụ dưới hai số đếm). */
-.ip-normalized-counts,
-.ip-normalized-window-note {
+.ip-normalized-counts {
   margin: 0 0 calc(var(--space-unit) * 1) 0;
   font-family: var(--face-ui-sm);
   font-size: var(--font-ui-sm);
@@ -3319,14 +3295,6 @@ watch(importPreviewJumpToCleanupRulesSignal, () => {
 
 .ip-url-locked-reason {
   color: var(--color-error);
-}
-
-.ip-hint {
-  margin: 0;
-  font-family: var(--face-ui-sm);
-  font-size: var(--font-ui-sm);
-  line-height: var(--leading-ui-sm);
-  color: var(--color-on-surface-variant);
 }
 
 .ip-domain-log-summary {

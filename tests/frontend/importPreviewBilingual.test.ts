@@ -1043,7 +1043,7 @@ describe('BilingualImportPreviewOverlay.vue — chip "cần xem"/"sạch" + danh
     state.resetBilingualImportPreview()
   })
 
-  it('dưới bốn Chương (any_signal_participated === false) hiện dòng "chưa đủ Chương để so", không chip', async () => {
+  it('dưới bốn Chương (any_signal_participated === false) không hiện chip lẫn dòng giải thích', async () => {
     const { state, BilingualImportPreviewOverlay } = await freshOverlay()
     const wire = chaptersWire({
       chapter_count: 3,
@@ -1059,7 +1059,7 @@ describe('BilingualImportPreviewOverlay.vue — chip "cần xem"/"sạch" + danh
     const wrapper = mount(BilingualImportPreviewOverlay, { attachTo: document.body })
 
     expect(wrapper.find('.bip-chapter-filter-chip-needs-review').exists()).toBe(false)
-    expect(wrapper.find('.bip-chapter-filter-note').exists()).toBe(true)
+    expect(wrapper.find('.bip-chapter-filter-note').exists()).toBe(false)
 
     wrapper.unmount()
     state.resetBilingualImportPreview()
@@ -1577,9 +1577,9 @@ describe('BilingualImportPreviewOverlay.vue — đích bấm trên dòng đích 
     state.resetBilingualImportPreview()
   })
 
-  it('tiêu điểm đang ở ô nhập mẫu Chương thì cú nhấn trên đích đưa nó về panel', async () => {
+  it('tiêu điểm đang ở một ô cấu hình thì cú nhấn trên đích đưa nó về panel', async () => {
     const { wrapper } = await mountCutOverlay([spaced()])
-    const input = wrapper.get<HTMLInputElement>('#bip-chapter-pattern-text')
+    const input = wrapper.get<HTMLInputElement>('.bip-checkbox-field input[type="checkbox"]')
     input.element.focus()
     expect(document.activeElement).toBe(input.element)
     await wrapper.findAll('.bip-cut-target')[0]!.trigger('mousedown', { button: 0 })
@@ -1646,7 +1646,7 @@ describe('bilingualImportPreviewState — hàng vừa khớp bằng chuột ở 
     const target = wrapper.findAll('.bip-cut-target')[0]!
     expect(target.text()).toBe('‖')
     expect(target.attributes('aria-pressed')).toBe('true')
-    expect(wrapper.findAll('.bip-sentence-list')[1]!.findAll('li').map((li) => li.text())).toEqual(['Mot', 'hai'])
+    expect(wrapper.findAll('.bip-cell--target .bip-cell-text').map((cell) => cell.text())).toEqual(['Mot', 'hai'])
     expect(state.bilingualImportPreviewCanConfirm.value).toBe(true)
     expect(wrapper.findAll('.bip-mismatch-heading-row button')).toHaveLength(0)
 
@@ -1679,7 +1679,7 @@ describe('bilingualImportPreviewState — hàng vừa khớp bằng chuột ở 
   it('cắt còn lệch rồi bấm lại: cột mảnh đổi theo và chỗ cắt mất', async () => {
     const row = spaced({ source_sentences: ['A.', 'B.', 'C.'] })
     const { state, wrapper } = await mountCutOverlay([row], {}, true)
-    const pieces = () => wrapper.findAll('.bip-sentence-list')[1]!.findAll('li').map((li) => li.text())
+    const pieces = () => wrapper.findAll('.bip-cell--target .bip-cell-text').map((cell) => cell.text())
     expect(pieces()).toEqual(['Mot hai'])
     rebuildReturns([row])
     await wrapper.findAll('.bip-cut-target')[0]!.trigger('mousedown', { button: 0 })
@@ -1978,12 +1978,42 @@ describe('Giữ khối đoạn — Chưa dịch / Bỏ thay cho đề xuất má
     expect(state.bilingualImportPreviewActiveUntranslated.value).toEqual([1])
     expect(state.bilingualImportPreviewActiveDropped.value).toEqual([2])
 
-    await press(wrapper, '.bip-cut-target', 0)
+    state.aimBilingualCaret(2)
+    await state.toggleBilingualCutAtCaret()
+    await settle(wrapper)
     expect(last().untranslated_sources).toEqual([1])
     expect(last().dropped_targets).toBeUndefined()
 
     await press(wrapper, '[data-bip-mark="untranslated"]', 1)
     expect(last().untranslated_sources).toBeUndefined()
+    wrapper.unmount()
+    state.resetBilingualImportPreview()
+  })
+
+  it('block mode lists each pair on one row and hides the target cut line and its keys', async () => {
+    const { state, wrapper } = await mountBlock()
+    expect(wrapper.find('.bip-cut-target').exists()).toBe(false)
+    expect(wrapper.find('.bip-mismatch-caret-line').exists()).toBe(false)
+    expect(wrapper.find('.bip-mismatch-hint').exists()).toBe(false)
+    const cell = (row: ReturnType<typeof wrapper.find>, side: 'source' | 'target') => {
+      const text = row.find(`.bip-cell--${side} .bip-cell-text`)
+      return text.exists() ? text.text() : ''
+    }
+    const rows = () => wrapper.findAll('[data-bip-pair]').map((row) => [cell(row, 'source'), cell(row, 'target')])
+    expect(rows()).toEqual([['S0', 'p0'], ['S1', 'p1'], ['', 'p2']])
+
+    state.aimBilingualCaret(2)
+    await wrapper.get('.bip-screen').trigger('keydown', { key: 'ArrowRight' })
+    await wrapper.get('.bip-screen').trigger('keydown', { key: 'Enter' })
+    await settle(wrapper)
+    expect(state.bilingualImportPreviewCaretPosition.value).toBe(2)
+    expect(state.bilingualImportPreviewActiveCuts.value).toEqual([2, 5])
+
+    rebuildReturns([blockRow()])
+    await press(wrapper, '[data-bip-mark="untranslated"]', 0)
+    await press(wrapper, '[data-bip-mark="dropped"]', 1)
+    expect(rows()).toEqual([['S0', '(để trống)'], ['S1', 'p0'], ['', 'p1'], ['', 'p2']])
+    expect(wrapper.findAll('[data-bip-pair]').map((row) => row.classes('bip-pair--dropped'))).toEqual([false, false, true, false])
     wrapper.unmount()
     state.resetBilingualImportPreview()
   })

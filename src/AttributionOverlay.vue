@@ -206,7 +206,6 @@ function trapTab(event: KeyboardEvent): void {
         </button>
       </header>
 
-      <p class="attr-intro">{{ t('attribution.intro') }}</p>
 
       <!--
         🔴 **LỖI TẢI ĐỨNG TRƯỚC RỖNG, và thứ tự hai nhánh này là cả điểm** (Ice chốt ở code
@@ -416,7 +415,6 @@ function trapTab(event: KeyboardEvent): void {
   color: var(--color-on-surface);
 }
 
-.attr-intro,
 .attr-note,
 .attr-empty,
 .attr-partial {

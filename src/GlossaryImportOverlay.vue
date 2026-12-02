@@ -235,7 +235,6 @@ function onDecisionChange(sourceTerm: string, decision: GlossaryConflictDecision
       </div>
 
       <footer v-if="importStatus === 'loaded' && importPreview !== null" class="ui-overlay__foot">
-        <p class="gi-hint">{{ t('glossary.import.hint_no_write_before_confirm') }}</p>
 
         <div class="gi-actions">
           <button
@@ -391,15 +390,6 @@ function onDecisionChange(sourceTerm: string, decision: GlossaryConflictDecision
   display: flex;
   gap: calc(var(--space-unit) * 2);
   margin-left: auto;
-}
-
-.gi-hint {
-  flex: 1;
-  margin: 0;
-  font-family: var(--face-ui-sm);
-  font-size: var(--font-ui-sm);
-  line-height: var(--leading-ui-sm);
-  color: var(--color-on-surface-variant);
 }
 
 .gi-actions {

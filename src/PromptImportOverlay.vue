@@ -242,7 +242,6 @@ function onDecisionChange(decision: PromptSetConflictDecision, event: Event): vo
       </div>
 
       <footer v-if="promptImportStatus === 'loaded' && promptImportPreview !== null" class="ui-overlay__foot">
-        <p class="pi-hint">{{ t('prompt.import.hint_no_write_before_confirm') }}</p>
 
         <div class="pi-actions">
           <button
@@ -405,15 +404,6 @@ function onDecisionChange(decision: PromptSetConflictDecision, event: Event): vo
   display: flex;
   gap: calc(var(--space-unit) * 2);
   margin: 0 0 var(--space-panel-block) 0;
-}
-
-.pi-hint {
-  flex: 1;
-  margin: 0;
-  font-family: var(--face-ui-sm);
-  font-size: var(--font-ui-sm);
-  line-height: var(--leading-ui-sm);
-  color: var(--color-on-surface-variant);
 }
 
 .pi-actions {

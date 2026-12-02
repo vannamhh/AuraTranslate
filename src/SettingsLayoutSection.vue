@@ -128,7 +128,6 @@ function onRenameInput(name: string, event: Event): void {
     <p v-if="layoutPresetErrorKey !== null" class="sl-alert" role="alert" data-layout-error>
       {{ t(layoutPresetErrorKey) }}
     </p>
-    <p class="sl-note">{{ t('settings.layout.autosave_note') }}</p>
   </div>
 </template>
 

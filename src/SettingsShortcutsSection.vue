@@ -130,7 +130,6 @@ function onKeyCellKeydown(event: KeyboardEvent): void {
 
 <template>
   <div class="sc-body">
-      <p class="sc-note">{{ t('shortcuts.scope_note') }}</p>
 
       <!--
         🔴 AC13 — hợp âm trên đĩa bị từ chối phải NÓI RA. Cho tới story này chẩn đoán chỉ đi
@@ -334,17 +333,6 @@ function onKeyCellKeydown(event: KeyboardEvent): void {
   font-size: var(--font-ui-md-wrap);
   line-height: var(--leading-ui-md-wrap);
   color: var(--color-on-surface-variant);
-}
-
-/* Câu "một tầng" là một mệnh đề kiến trúc, không một chú thích — nó mang một nét dẫn. */
-.sc-note {
-  margin: 0 0 var(--space-panel-block) 0;
-  padding-left: 12px; /* aura-allow-spacing: 2px left border sits inside the 14px inset */
-  border-left: 2px solid var(--color-tm-rule);
-  font-family: var(--face-ui-md-wrap);
-  font-size: var(--font-ui-md-wrap);
-  line-height: var(--leading-ui-md-wrap);
-  color: var(--color-tm-text);
 }
 
 /*

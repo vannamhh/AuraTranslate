@@ -241,7 +241,6 @@ function onKeydown(event: KeyboardEvent): void {
             {{ t('glossary.harvest.leave') }}
           </button>
         </div>
-        <p class="gh-hint">{{ t('glossary.harvest.hint') }}</p>
       </footer>
     </section>
   </div>
@@ -387,15 +386,6 @@ function onKeydown(event: KeyboardEvent): void {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-unit);
-}
-
-.gh-hint {
-  flex: 1;
-  margin: 0;
-  font-family: var(--face-ui-md-wrap);
-  font-size: var(--font-ui-md-wrap);
-  line-height: var(--leading-ui-md-wrap);
-  color: var(--color-on-surface-variant);
 }
 
 .gh-sr-only {

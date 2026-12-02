@@ -40,6 +40,7 @@ const NOT_A_CONTROL: Record<string, string> = {
   'src/SettingsReadingSection.vue .sr-range': 'native range slider; DESIGN §Điều khiển has no slider control',
   'src/GlossaryConfirmStrip.vue .gcs-option': 'multi-part suggestion row with key hint, source label and a left-edge mark; precedent pfmem-row and pl-row, ui-btn is nowrap and would clip the text',
   'src/panels/LookupPanel.vue .lookup-char': 'inline link inside a sentence; DESIGN §Điều khiển has no link control',
+  'src/BilingualImportPreviewOverlay.vue .bip-mark': 'quiet inline action beside a paragraph, precedent lookup-concordance-pointer; ui-btn is a fixed-height bordered box that draws the eye away from the text being paired',
   'src/panels/LookupPanel.vue .lookup-concordance-pointer': 'inline link inside a sentence; DESIGN §Điều khiển has no link control',
   'src/modes/ReadingLookupPopup.vue .rl-char': 'inline link inside a sentence; DESIGN §Điều khiển has no link control',
   'src/modes/ReadingLookupPopup.vue .rl-concordance': 'inline link inside a sentence; DESIGN §Điều khiển has no link control',

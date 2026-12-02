@@ -13,8 +13,6 @@ import {
   setReadingMarksCursor,
 } from './readingState'
 
-const props = withDefaults(defineProps<{ showHint?: boolean }>(), { showHint: true })
-
 const body = useTemplateRef<HTMLElement>('body')
 
 const marksWalkText = computed(() => t('mode.reading.marks_walk', { mark_count: String(readingMarks.value.length) }))
@@ -43,7 +41,6 @@ defineExpose({
 
 <template>
   <div ref="body" class="marks-body" tabindex="-1" @keydown="onMarksKeydown($event)">
-    <p v-if="props.showHint" class="marks-hint">{{ t('mode.reading.marks_hint') }}</p>
     <!-- aura-allow-text: nhánh có chữ đi qua t(); nhánh còn lại là chuỗi rỗng. -->
     <p role="status">{{ readingMarksBusy ? t('mode.reading.marks_loading') : '' }}</p>
     <!-- aura-allow-text: lỗi dây đi qua tError()/chuỗi rỗng. -->

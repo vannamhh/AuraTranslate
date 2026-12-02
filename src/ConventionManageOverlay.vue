@@ -525,7 +525,6 @@ function trapTab(event: KeyboardEvent): void {
               </tr>
             </tbody>
           </table>
-          <p class="cvm-note">{{ t('convention.manage.shadowed_hint') }}</p>
           <p class="cvm-note">{{ t('convention.manage.hint') }}</p>
         </template>
       </template>

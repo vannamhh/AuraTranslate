@@ -69,7 +69,6 @@ function onCloseTemplates(): void {
 <template>
   <div class="pt-root" data-prompt-template-picker>
     <h3 class="pt-h2">{{ t('prompt.library.template_title') }}</h3>
-    <p class="pt-hint">{{ t('prompt.library.template_hint') }}</p>
 
     <fieldset v-if="promptSetWorkTierAvailable" class="pt-tier" role="radiogroup" :aria-label="t('prompt.library.tier_label')">
       <legend class="pt-label">{{ t('prompt.library.tier_label') }}</legend>
@@ -156,7 +155,6 @@ function onCloseTemplates(): void {
   color: var(--color-on-surface);
 }
 
-.pt-hint,
 .pt-status {
   margin: 0;
   font-family: var(--face-ui-sm);

@@ -139,7 +139,6 @@ function trapTab(event: KeyboardEvent): void {
       </div>
 
       <footer v-if="tmImportStatus === 'loaded' && tmImportPreview !== null" class="ui-overlay__foot">
-        <p class="ti-hint">{{ t('tm.import.hint_no_write_before_confirm') }}</p>
 
         <div class="ti-actions">
           <button
@@ -255,15 +254,6 @@ function trapTab(event: KeyboardEvent): void {
   font-size: var(--font-ui-md);
   line-height: var(--leading-ui-md);
   color: var(--color-on-surface);
-}
-
-.ti-hint {
-  flex: 1;
-  margin: 0;
-  font-family: var(--face-ui-sm);
-  font-size: var(--font-ui-sm);
-  line-height: var(--leading-ui-sm);
-  color: var(--color-on-surface-variant);
 }
 
 .ti-actions {

@@ -454,7 +454,6 @@ function trapTab(event: KeyboardEvent): void {
               })
             }}
           </p>
-          <p class="li-note">{{ t('mode.library.url_screen_promise', { count: String(pastedUrlCount) }) }}</p>
         </div>
       </form>
       </div>

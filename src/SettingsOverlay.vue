@@ -428,7 +428,6 @@ function onDeleteAiConfigKey(): void {
         <div class="set-main ui-overlay__body">
           <template v-if="settingsActiveSection === 'ai_and_model'">
             <h3 class="set-h2">{{ t('settings.nav.ai_and_model') }}</h3>
-            <p class="set-h2s">{{ t('settings.ai_config.intro') }}</p>
 
             <p v-if="aiConfigLoadError !== null" class="set-empty" role="alert">
               <!-- aura-allow-text: KẾT QUẢ của `tError()`. -->
@@ -709,7 +708,6 @@ function onDeleteAiConfigKey(): void {
                     {{ t(aiConfigKeyStatusKey()) }}
                   </span>
                 </p>
-                <p class="ai-field-status">{{ t('settings.ai_config.key_note') }}</p>
 
                 <p
                   v-if="aiConfigKeyDraft() !== '' && !isAiConfigKeyValueValid(aiConfigKeyDraft())"
@@ -819,7 +817,6 @@ function onDeleteAiConfigKey(): void {
           </template>
           <template v-else-if="settingsActiveSection === 'genre'">
             <h3 class="set-h2">{{ t('settings.nav.genre') }}</h3>
-            <p class="set-h2s">{{ t('settings.genre.intro') }}</p>
             <SettingsGenreSection />
           </template>
           <template v-else-if="settingsActiveSection === 'glossary'">
@@ -834,27 +831,22 @@ function onDeleteAiConfigKey(): void {
           </template>
           <template v-else-if="settingsActiveSection === 'export'">
             <h3 class="set-h2">{{ t('export.settings.title') }}</h3>
-            <p class="set-h2s">{{ t('export.settings.intro') }}</p>
             <SettingsExportSection />
           </template>
           <template v-else-if="settingsActiveSection === 'shortcuts'">
             <h3 class="set-h2">{{ t('shortcuts.title') }}</h3>
-            <p class="set-h2s">{{ t('shortcuts.intro') }}</p>
             <SettingsShortcutsSection />
           </template>
           <template v-else-if="settingsActiveSection === 'layout'">
             <h3 class="set-h2">{{ t('settings.nav.layout') }}</h3>
-            <p class="set-h2s">{{ t('settings.layout.intro') }}</p>
             <SettingsLayoutSection />
           </template>
           <template v-else-if="settingsActiveSection === 'reading'">
             <h3 class="set-h2">{{ t('settings.nav.reading') }}</h3>
-            <p class="set-h2s">{{ t('settings.reading.intro') }}</p>
             <SettingsReadingSection />
           </template>
           <template v-else-if="settingsActiveSection === 'data'">
             <h3 class="set-h2">{{ t('settings.nav.data') }}</h3>
-            <p class="set-h2s">{{ t('settings.data.intro') }}</p>
             <SettingsDataSection />
           </template>
           <template v-else-if="settingsActiveSection === 'update'">
@@ -921,7 +913,6 @@ function onDeleteAiConfigKey(): void {
                   </tr>
                 </tbody>
               </table>
-              <p class="set-note">{{ t('settings.privacy.session_only_note') }}</p>
             </template>
           </template>
         </div>
@@ -1052,13 +1043,6 @@ function onDeleteAiConfigKey(): void {
   color: var(--color-on-surface-variant);
   border: 1px solid var(--color-outline);
   padding: 0 6px; /* aura-allow-spacing: right/left border sits inside the 7px inset */
-}
-
-.set-note {
-  margin: calc(var(--space-unit) * 1) 0 0 0;
-  font-family: var(--face-ui-sm);
-  font-size: var(--font-ui-sm);
-  color: var(--color-on-surface-variant);
 }
 
 .set-scope {

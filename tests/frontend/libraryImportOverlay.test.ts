@@ -295,7 +295,7 @@ describe('Library import overlay', { timeout: 30_000 }, () => {
     expect(overlay.libraryImportOverlayIsOpen.value).toBe(false)
   })
 
-  it('no separate website button or screen exists, and the URL tab shows the counter, the promise and "Tải N link"', async () => {
+  it('no separate website button or screen exists, and the URL tab shows the counter and "Tải N link"', async () => {
     const { commands, imp, Overlay } = await setup()
     const wrapper = mount(Overlay, { attachTo: document.body })
     pages.push(wrapper)
@@ -309,7 +309,6 @@ describe('Library import overlay', { timeout: 30_000 }, () => {
     imp.pastedUrls.value = 'https://a.example/1\nhttps://a.example/2\nhttps://b.example/3'
     await flush()
     expect(wrapper.get('[data-import-url-count]').text()).toBe('3 link · sẽ tạo 3 Chương · 2 domain')
-    expect(wrapper.get('[data-import-tabpanel="urls"]').text()).toContain('Chỉ tải đúng 3 link này.')
     const primary = wrapper.get('[data-import-preview-open]')
     expect(primary.text()).toContain('Tải 3 link')
     expect((primary.element as HTMLButtonElement).disabled).toBe(false)

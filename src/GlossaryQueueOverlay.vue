@@ -644,7 +644,6 @@ function onKeydown(event: KeyboardEvent): void {
             <!-- aura-allow-text: tên phím. --><kbd class="ui-kbd">↓</kbd>{{ t('glossary.queue.next') }}
           </button>
         </div>
-        <p class="gq-hint gq-footer">{{ t('glossary.queue.footer') }}</p>
       </footer>
     </section>
   </div>

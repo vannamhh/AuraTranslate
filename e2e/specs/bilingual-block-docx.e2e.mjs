@@ -67,12 +67,23 @@ async function ipc(command, args = {}) {
   return out.value
 }
 
-async function markButton(column, kind, startsWith) {
-  const items = await $$(`${SCREEN} .bip-mismatch-column:nth-child(${column}) .bip-sentence-list li`)
-  for (const item of items) {
-    if ((await item.getText()).trim().startsWith(startsWith)) return item.$(`[data-bip-mark="${kind}"]`)
+async function markButton(side, kind, startsWith) {
+  const cells = await $$(`${SCREEN} [data-bip-pair] .bip-cell--${side}`)
+  for (const cell of cells) {
+    const text = await cell.$('.bip-cell-text')
+    if ((await text.isExisting()) && (await text.getText()).trim().startsWith(startsWith)) return cell.$(`[data-bip-mark="${kind}"]`)
   }
-  throw new Error(`no ${kind} mark on a paragraph starting with ${startsWith}`)
+  throw new Error(`no ${kind} mark on a ${side} paragraph starting with ${startsWith}`)
+}
+
+async function pairRowOf(sourceStart) {
+  for (const row of await $$(`${SCREEN} [data-bip-pair]`)) {
+    const source = await row.$('.bip-cell--source .bip-cell-text')
+    if (!(await source.isExisting()) || !(await source.getText()).trim().startsWith(sourceStart)) continue
+    const target = await row.$('.bip-cell--target .bip-cell-text')
+    return (await target.isExisting()) ? (await target.getText()).trim() : ''
+  }
+  throw new Error(`no row whose source starts with ${sourceStart}`)
 }
 
 describe('Giữ khối đoạn: one-row bilingual .docx with the real file\'s traits', () => {
@@ -100,9 +111,14 @@ describe('Giữ khối đoạn: one-row bilingual .docx with the real file\'s tr
     expect(await $(`${SCREEN} .bip-mismatch-action`).isExisting()).toBe(false)
     expect(await $(`${SCREEN} .bip-mismatch-proposal`).isExisting()).toBe(false)
 
-    await realClick(await markButton(1, 'untranslated', '……'))
-    await realClick(await markButton(2, 'dropped', 'Dịch từ:'))
-    await realClick(await markButton(2, 'dropped', '(Còn tiếp)'))
+    expect(await $(`${SCREEN} .bip-cut-target`).isExisting()).toBe(false)
+    expect(await pairRowOf('……')).toBe('Mưa tuyết táp vào mắt.')
+
+    await realClick(await markButton('source', 'untranslated', '……'))
+    await realClick(await markButton('target', 'dropped', 'Dịch từ:'))
+    await realClick(await markButton('target', 'dropped', '(Còn tiếp)'))
+    expect(await pairRowOf('……')).toBe('(để trống)')
+    expect(await pairRowOf('雨雪')).toBe('Mưa tuyết táp vào mắt.')
     const primary = await $(`${SCREEN} .bip-act-primary`)
     await browser.waitUntil(async () => primary.isEnabled(), { timeout: 15_000 })
     expect(await $(SCREEN).getText()).toContain('2 đoạn dịch sẽ bị bỏ')

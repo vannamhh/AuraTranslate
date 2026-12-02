@@ -27,7 +27,7 @@ useSelectionSurface(surface, 'display')
 <template>
   <PanelFrame owner="panel.reading_marks" status-key="panel.reading_marks.title" :show-status="false">
     <div ref="surface" class="marks-surface">
-      <ReadingMarksList ref="list" :show-hint="false">
+      <ReadingMarksList ref="list">
         <template #close>
           <button type="button" class="btn ui-btn" @click="dispatch('reading.marks_panel_close')">{{ t('mode.reading.marks_close') }}</button>
         </template>
