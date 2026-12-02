@@ -1287,6 +1287,10 @@ function paragraphRuns(
   border-radius: var(--radius-default);
 }
 
+.segment-text {
+  white-space: pre-line;
+}
+
 .reading-segment:focus,
 .reading-segment:hover {
   background: var(--color-surface-accent);
