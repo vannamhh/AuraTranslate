@@ -4082,6 +4082,7 @@ chưa có ai phán.
   → ✅ ĐÃ ĐÓNG 2026-12-03 (`plan-xoa-tac-pham.md`): mục "Xoá Tác phẩm…" trong menu "⋯" của thẻ Library gọi `delete_work`.
 - Chưa ai xoá một Tác phẩm thật từ menu "⋯" trên `npm run tauri dev`, cả lúc đang đóng lẫn lúc đang mở.
   Quan trọng vì test Rust và vitest không đi qua WKWebView, và đường xoá đang mở đụng `OpenWorkState`, scope `asset://` và các panel. Chủ: Ice. Trỏ: `plan-xoa-tac-pham.md` §Verification.
+  → ✅ ĐÃ ĐÓNG 2026-12-03 (`plan-xoa-tac-pham.md`): Ice xoá thử một Tác phẩm thật trên `tauri dev`, xoá thành công.
 
 ## Deferred from: tắt kiểm chính tả của webview trên mọi ô nhập (2026-11-14)
 
