@@ -143,7 +143,10 @@ import {
 // ⚠️ Cùng lý do và cùng cửa với `libraryImport.ts`: `libraryRescan.ts` là một module Vue
 // thật (`ref`) và gọi `@tauri-apps/api` xuyên qua `config/library.ts`.
 import {
+  beginLibraryWorkDelete,
+  cancelLibraryWorkDelete,
   chooseLibraryRootFolder,
+  confirmLibraryWorkDelete,
   forgetCurrentLibraryOrphan,
   nextLibraryOrphan,
   openCurrentLibraryWorkFolder,
@@ -728,6 +731,9 @@ async function boot(): Promise<void> {
       relocateCurrentLibraryOrphan,
       rebuildLibraryIndexFolder,
       openCurrentLibraryWorkFolder,
+      beginLibraryWorkDelete,
+      confirmLibraryWorkDelete,
+      cancelLibraryWorkDelete,
       nextLibraryOrphan,
       prevLibraryOrphan,
       // Story 5.4 — "Bốn trạng thái vòng đời" (FR5/FR6).

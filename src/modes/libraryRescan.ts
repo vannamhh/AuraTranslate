@@ -34,6 +34,7 @@ import { computed, readonly, ref } from 'vue'
 import type { DeepReadonly, Ref } from 'vue'
 import {
   chooseLibraryRoot,
+  deleteLibraryWork,
   forgetLibraryOrphan,
   listOrphans,
   openWorkFolder,
@@ -43,13 +44,22 @@ import {
   rescanLibrary,
 } from '../config/library'
 import type { AppearedEntry, ConflictEntry, MovedEntry, OrphanEntry, TextSkippedEntry } from '../config/library'
-import { currentLibraryWork, libraryWorksHaveLoaded } from './libraryWorks'
+import { currentLibraryWork, libraryWorksHaveLoaded, loadWorks } from './libraryWorks'
+import { leaveVanishedWork } from './libraryChapters'
+import { rerunLibrarySearch } from './librarySearch'
+import { openWorkId } from '../openWorkIdentity'
 import type { IpcError } from '../i18n'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // State module-level — singleton của cả tiến trình, cùng khuôn glossaryManageState.ts. Mỗi
 // khai báo NẰM TRÊN MỘT DÒNG (`check:panel-refs` Kiểm 5 — cú pháp ngoài tập con cho ĐỎ).
 // ─────────────────────────────────────────────────────────────────────────────
+/** The question of the two-step Work delete: which card, asked about. */
+export interface WorkDeleteAsk {
+  workId: string
+  name: string
+  chapterCount: number
+}
 const libraryRoot = ref<string | null>(null)
 // 🔵 THÊM (2026-08-27, vòng rà bốn lớp P1) — phân biệt "gốc không còn ở đó" với "gốc rỗng
 // thật". Xem doc-comment của `RescanReport::root_missing` (Rust) và `applyReport` ngay dưới.
@@ -76,6 +86,8 @@ const rescanBusy = ref(false)
 const libraryScanHasLoaded = ref(false)
 const rescanResultHasLoaded = ref(false)
 const lastError = ref<IpcError | null>(null)
+const workDeleteAsk = ref<WorkDeleteAsk | null>(null)
+const workDeleteBusy = ref(false)
 
 /** Bumped when a write starts and by `resetLibraryRescan()`. `rescanBusy` keeps the writes
  * mutually exclusive, so only a reset can invalidate an in-flight write. */
@@ -85,6 +97,8 @@ let sequence = 0
  * sees it change between start and return drops its result. */
 let writeEpoch = 0
 
+export const libraryWorkDeleteAsk: DeepReadonly<Ref<WorkDeleteAsk | null>> = readonly(workDeleteAsk)
+export const libraryWorkDeleteBusy: DeepReadonly<Ref<boolean>> = readonly(workDeleteBusy)
 export const currentLibraryRoot: DeepReadonly<Ref<string | null>> = readonly(libraryRoot)
 export const libraryRootMissing: DeepReadonly<Ref<boolean>> = readonly(rootMissing)
 export const libraryOrphans: DeepReadonly<Ref<OrphanEntry[]>> = readonly(orphans)
@@ -277,6 +291,43 @@ export async function openCurrentLibraryWorkFolder(): Promise<void> {
   if (result.error !== null) lastError.value = result.error
 }
 
+export function beginLibraryWorkDelete(): void {
+  if (!libraryWorksHaveLoaded.value || workDeleteBusy.value) return
+  const work = currentLibraryWork.value
+  if (work === null) return
+
+  lastError.value = null
+  workDeleteAsk.value = { workId: work.work_id, name: work.name, chapterCount: work.chapter_count }
+}
+
+export function cancelLibraryWorkDelete(): void {
+  if (workDeleteBusy.value) return
+  workDeleteAsk.value = null
+}
+
+/**
+ * Second step: deletes the Work the question was asked about. When it was the open Work, Rust
+ * has already closed it (also when the folder could not be deleted), so the webview drops its
+ * identity too.
+ */
+export async function confirmLibraryWorkDelete(): Promise<void> {
+  const ask = workDeleteAsk.value
+  if (ask === null || workDeleteBusy.value) return
+
+  workDeleteBusy.value = true
+  lastError.value = null
+  const wasOpen = openWorkId.value === ask.workId
+  const result = await deleteLibraryWork(ask.workId)
+  workDeleteAsk.value = null
+  workDeleteBusy.value = false
+
+  if (result.error !== null) lastError.value = result.error
+  const closed = wasOpen && (result.error === null || result.error.code === 'work.delete_failed')
+  if (closed) await leaveVanishedWork()
+  else await loadWorks()
+  await Promise.all([rerunLibrarySearch(), loadLibraryOrphans()])
+}
+
 /** Gỡ mục mồ côi ĐANG CHỌN khỏi chỉ mục — lệnh `library.forget_orphan`. */
 export async function forgetCurrentLibraryOrphan(): Promise<void> {
   if (rescanBusy.value) return
@@ -381,4 +432,6 @@ export function resetLibraryRescan(): void {
   libraryScanHasLoaded.value = false
   rescanResultHasLoaded.value = false
   lastError.value = null
+  workDeleteAsk.value = null
+  workDeleteBusy.value = false
 }

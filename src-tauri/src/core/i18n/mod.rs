@@ -549,9 +549,11 @@ message_keys! {
     /// Mở lại một `.atproj` đã có trên đĩa thất bại vì một lý do KHÁC `meta.json` quá mới
     /// (thư mục biến mất, quyền đọc, …) — [`crate::core::library::WorkError::OpenFailed`].
     WorkOpenFailed => "err.work.open_failed" ["name"],
-    /// Deleting the `.atproj` folder of a Work whose last Chapter was just deleted failed; the
-    /// Work stays closed and on disk.
+    /// Deleting a Work's `.atproj` folder failed, after its last Chapter was deleted or from the
+    /// Library; the Work stays on disk and, if it was open, is already closed.
     WorkDeleteFailed => "err.work.delete_failed" ["name"],
+    /// Deleting a Work was refused because a Chapter append is still writing into it.
+    WorkDeleteAppendInProgress => "err.work.delete_append_in_progress" ["name"],
     /// `open_work` nhận một `work_id` không có hàng trong `library-index.db`
     /// (`Indexer::find_work` trả `None`). `OpenWorkState` không đổi.
     LibraryWorkNotIndexed => "err.library.work_not_indexed" ["work_id"],

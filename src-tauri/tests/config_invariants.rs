@@ -1759,6 +1759,11 @@ fn blocking_wire_cases() -> &'static [BlockingWireCase] {
         ),
         (
             "src/commands/library.rs",
+            "pub fn library_delete_work(app: tauri::AppHandle",
+            "dong Store roi `remove_dir_all` mot thu muc `.atproj` va dung lai chi muc -- I/O dong bo",
+        ),
+        (
+            "src/commands/library.rs",
             "pub fn library_search(\n        app: tauri::AppHandle",
             "chay CA HAI chi muc FTS5 (unicode61 + trigram) roi HOP ket qua, va nhanh trigram \
              con qua mot buoc xac minh chuoi con o Rust tren toan bo ung vien -- Story 5.9, \
@@ -2427,7 +2432,7 @@ const COMMAND_FILE_CENSUS: [CommandFileCensusRow; 23] = [
     ),
     ("src/commands/export.rs", 8, 8, 8, ""),
     ("src/commands/glossary.rs", 9, 11, 11, ""),
-    ("src/commands/library.rs", 4, 8, 8, ""),
+    ("src/commands/library.rs", 4, 9, 9, ""),
     ("src/commands/lifecycle.rs", 1, 4, 4, ""),
     (
         "src/commands/update.rs",
@@ -2628,9 +2633,9 @@ fn every_command_bearing_file_is_classified_with_measured_attribute_counts() {
     );
     assert_eq!(
         (tree_plain, tree_async),
-        (141, 89),
+        (141, 90),
         "dem tren TOAN `src-tauri/src/**` duoc {tree_plain} plain / {tree_async} (async), khai \
-         141/89.\n\n\
+         141/90.\n\n\
          Con so nay dem doc lap voi bang tren. Lech o day trong khi tung hang o tren van khop \
          nghia la co lenh nam ngoai mui khai -- nhung mot tep MOI thi assert `unclassified` \
          ngay tren da bat roi, nen truong hop con lai la mot tep DA khai bi doi ten hoac doi \

@@ -1203,6 +1203,132 @@ describe('modes/LibraryMode.vue — nút Nhập bản reviewer trên ô Tác ph�
   })
 })
 
+describe('modes/LibraryMode.vue — xoá Tác phẩm từ menu ⋯ (mount thật)', () => {
+  let wrapper: ReturnType<typeof mount> | null = null
+
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = null
+  })
+
+  async function mountWithDeleteCommands(
+    initial: unknown[],
+    rejectWith: unknown = null,
+  ): Promise<{ state: typeof import('../../src/modes/libraryWorks') }> {
+    vi.resetModules()
+    let remaining = initial
+    mockInvoke.mockImplementation((cmd: string) => {
+      if (cmd === 'library_list_works') {
+        return Promise.resolve({ total: remaining.length, matched: remaining.length, works: remaining, genres: [], source_langs: [] })
+      }
+      if (cmd === 'library_delete_work') {
+        if (rejectWith !== null) return Promise.reject(rejectWith)
+        remaining = remaining.slice(1)
+        return Promise.resolve(null)
+      }
+      if (cmd === 'library_list_orphans') return Promise.resolve([])
+      return Promise.reject({ code: 'work.none_open', message_key: 'err.work.none_open', params: {}, retryable: false })
+    })
+    const { default: LibraryMode } = await import('../../src/modes/LibraryMode.vue')
+    const state = await import('../../src/modes/libraryWorks')
+    const rescan = await import('../../src/modes/libraryRescan')
+    const { installCommands } = await import('../../src/commands')
+    installCommands({
+      beginLibraryWorkDelete: rescan.beginLibraryWorkDelete,
+      confirmLibraryWorkDelete: rescan.confirmLibraryWorkDelete,
+      cancelLibraryWorkDelete: rescan.cancelLibraryWorkDelete,
+    } as unknown as CommandDeps)
+    wrapper = mount(LibraryMode)
+    await state.loadWorks()
+    await wrapper.vm.$nextTick()
+    return { state }
+  }
+
+  const deleteCalls = (): unknown[][] => mockInvoke.mock.calls.filter((call) => call[0] === 'library_delete_work')
+
+  it('Huỷ không gọi lệnh nào, xác nhận gọi `library_delete_work` với `workId` và thẻ rời lưới', async () => {
+    await mountWithDeleteCommands([WORK_ROW_A, WORK_ROW_B])
+    const w = wrapper!
+    expect(w.findAll('.work-cell')).toHaveLength(2)
+
+    await w.find('[data-library-work-delete-begin]').trigger('click')
+    expect(w.find('[data-library-work-delete-question]').text()).toContain('"A"')
+    expect(w.find('[data-library-work-delete-question]').text()).toContain('không hoàn tác được')
+    await w.find('[data-library-work-delete-cancel]').trigger('click')
+    expect(w.find('[data-library-work-delete-dialog]').exists()).toBe(false)
+    expect(deleteCalls()).toHaveLength(0)
+
+    await w.find('[data-library-work-delete-begin]').trigger('click')
+    await w.find('[data-library-work-delete-dialog]').trigger('keydown', { key: 'Escape' })
+    expect(w.find('[data-library-work-delete-dialog]').exists()).toBe(false)
+    expect(deleteCalls()).toHaveLength(0)
+
+    await w.find('[data-library-work-delete-begin]').trigger('click')
+    await w.find('[data-library-work-delete-confirm]').trigger('click')
+    await vi.waitFor(() => expect(w.findAll('.work-cell')).toHaveLength(1))
+    expect(deleteCalls()).toEqual([['library_delete_work', { workId: 'id-a' }]])
+    expect(w.find('.work-name').text()).toBe('B')
+    expect(w.find('[data-library-work-delete-dialog]').exists()).toBe(false)
+  })
+  const ipcError = (code: string): unknown => ({ code, message_key: `err.${code}`, params: { name: 'A' }, retryable: false })
+  const errorText = (): string => wrapper!.findAll('.error[role="status"]').map((e) => e.text()).join(' ')
+  const listCalls = (): number => mockInvoke.mock.calls.filter((call) => call[0] === 'library_list_works').length
+
+  async function deleteFirstCard(): Promise<void> {
+    const w = wrapper!
+    await w.find('[data-library-work-delete-begin]').trigger('click')
+    await w.find('[data-library-work-delete-confirm]').trigger('click')
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    await w.vm.$nextTick()
+  }
+
+  it('xoá Tác phẩm đang mở: bỏ danh tính, về Library, thẻ rời lưới', async () => {
+    await mountWithDeleteCommands([WORK_ROW_A, WORK_ROW_B])
+    const identity = await import('../../src/openWorkIdentity')
+    const modes = await import('../../src/modes/modeState')
+    identity.setOpenWork('id-a', 'A')
+    modes.setMode('workspace')
+
+    await deleteFirstCard()
+
+    expect(identity.openWorkId.value).toBeNull()
+    expect(modes.currentMode.value).toBe('library')
+    expect(wrapper!.findAll('.work-cell')).toHaveLength(1)
+  })
+
+  it('`work.delete_failed` trên Tác phẩm đang mở: vẫn bỏ danh tính, hiện lỗi, thẻ còn', async () => {
+    await mountWithDeleteCommands([WORK_ROW_A, WORK_ROW_B], ipcError('work.delete_failed'))
+    const identity = await import('../../src/openWorkIdentity')
+    const modes = await import('../../src/modes/modeState')
+    identity.setOpenWork('id-a', 'A')
+    modes.setMode('workspace')
+
+    await deleteFirstCard()
+
+    expect(identity.openWorkId.value).toBeNull()
+    expect(modes.currentMode.value).toBe('library')
+    expect(errorText()).toContain('Tác phẩm')
+    expect(wrapper!.findAll('.work-cell')).toHaveLength(2)
+  })
+
+  it.each(['work.delete_append_in_progress', 'library.work_not_found'])(
+    '`%s` trên Tác phẩm không mở: hiện lỗi, danh tính nguyên, lưới tải lại',
+    async (code) => {
+      await mountWithDeleteCommands([WORK_ROW_A, WORK_ROW_B], ipcError(code))
+      const identity = await import('../../src/openWorkIdentity')
+      identity.setOpenWork('id-b', 'B')
+      const before = listCalls()
+
+      await deleteFirstCard()
+
+      expect(identity.openWorkId.value).toBe('id-b')
+      expect(errorText()).toContain('Tác phẩm')
+      expect(listCalls()).toBeGreaterThan(before)
+      expect(wrapper!.findAll('.work-cell')).toHaveLength(2)
+    },
+  )
+})
+
 describe('config adapters: chapter_started refresh', () => {
   const LIFECYCLE = { status: 'in_progress', status_is_override: false, derived_status: 'in_progress' }
   const PROMOTE = {

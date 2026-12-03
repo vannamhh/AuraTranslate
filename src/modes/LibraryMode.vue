@@ -38,6 +38,8 @@ import {
   libraryConflictCount,
   librarySkippedCount,
   libraryTextSkippedCount,
+  libraryWorkDeleteAsk,
+  libraryWorkDeleteBusy,
   loadLibraryOrphans,
   loadLibraryRebuiltAt,
 } from './libraryRescan'
@@ -368,6 +370,15 @@ watch(libraryWorkPageIsOpen, (open, wasOpen) => {
     else root.value?.focus()
   })
 })
+const workDeletePanel = useTemplateRef<HTMLElement>('workDeletePanel')
+watch(libraryWorkDeleteAsk, (ask, previous) => {
+  if (ask !== null) {
+    void nextTick(() => workDeletePanel.value?.focus())
+    return
+  }
+  if (previous !== null) void nextTick(focusCurrentCard)
+})
+
 const importScreenIsOpen = computed<boolean>(
   () => importPreviewIsOpen.value || bilingualImportPreviewIsOpen.value,
 )
@@ -378,6 +389,42 @@ const importScreenIsOpen = computed<boolean>(
   <section ref="root" class="mode" tabindex="-1">
     <ImportPreviewOverlay />
     <BilingualImportPreviewOverlay />
+    <div
+      v-if="libraryWorkDeleteAsk !== null"
+      class="wd-scrim ui-overlay-scrim"
+      data-library-work-delete-dialog
+      @mousedown.self.prevent
+      @keydown.esc.stop="dispatch('library.work_delete.cancel')"
+    >
+      <section ref="workDeletePanel" class="ui-overlay" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="wd-question">
+        <div class="ui-overlay__body">
+          <!-- aura-allow-text: KẾT QUẢ của t() với tên Tác phẩm là dữ liệu. -->
+          <p id="wd-question" data-library-work-delete-question>
+            {{ t('library.work_delete.question', { name: libraryWorkDeleteAsk.name, count: String(libraryWorkDeleteAsk.chapterCount) }) }}
+          </p>
+        </div>
+        <div class="ui-overlay__foot">
+          <button
+            type="button"
+            class="ui-btn ui-btn--danger"
+            data-library-work-delete-confirm
+            :disabled="libraryWorkDeleteBusy"
+            @click="dispatch('library.work_delete.confirm')"
+          >
+            {{ t('command.library.work_delete.confirm') }}
+          </button>
+          <button
+            type="button"
+            class="ui-btn"
+            data-library-work-delete-cancel
+            :disabled="libraryWorkDeleteBusy"
+            @click="dispatch('library.work_delete.cancel')"
+          >
+            {{ t('command.library.work_delete.cancel') }}
+          </button>
+        </div>
+      </section>
+    </div>
     <LibraryWorkPage v-if="!importScreenIsOpen && libraryWorkPageIsOpen" />
     <template v-else-if="!importScreenIsOpen">
     <div class="top-bar">
@@ -656,6 +703,16 @@ const importScreenIsOpen = computed<boolean>(
                   @click="dispatch('library.open_work_reviewer_import')"
                 >
                   {{ t('command.export.reviewer_import.open') }}
+                </button>
+                <button
+                  type="button"
+                  class="menu-item ui-menu-item"
+                  data-library-work-delete-begin
+                  data-menu-close
+                  :disabled="libraryWorkDeleteBusy"
+                  @click="dispatch('library.work_delete.begin')"
+                >
+                  {{ t('command.library.work_delete.begin') }}
                 </button>
               </DropdownMenu>
             </div>
@@ -943,6 +1000,10 @@ const importScreenIsOpen = computed<boolean>(
 </template>
 
 <style scoped>
+.wd-scrim {
+  z-index: 10; /* aura-allow-z-index: above the shell like the other overlays. */
+}
+
 .mode {
   height: 100%;
   padding: var(--space-panel-block) var(--space-screen-inline);

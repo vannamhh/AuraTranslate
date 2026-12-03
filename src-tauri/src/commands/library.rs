@@ -507,6 +507,120 @@ pub fn open_work_folder(
     })
 }
 
+/// Deletes a Work's `.atproj` folder. `open` is the Work taken out of `OpenWorkState` when it was
+/// the open one (the caller has already cleared its per-Work state); its `Store` is closed here.
+/// Rust resolves the folder itself, the webview never sends a path.
+///
+/// # Errors
+/// - `work_id` in neither the index nor `open` => `library.work_not_found`;
+/// - folder not deletable => `work.delete_failed` (an open Work is already closed by then).
+pub fn delete_work(
+    work_id: &str,
+    open: Option<crate::commands::project::OpenWork>,
+    indexer: Option<&Indexer>,
+    global: Option<&Store>,
+    root: Option<&Path>,
+) -> Result<(), IpcError> {
+    if let Some(open) = open {
+        return crate::commands::chapter::remove_closed_work(open, indexer, global, root);
+    }
+    let indexer = indexer.ok_or_else(indexer_is_missing)?;
+    let work = indexer
+        .find_work(work_id)?
+        .ok_or_else(|| work_not_found(work_id))?;
+    crate::commands::chapter::remove_work_folder_and_index(
+        &work.atproj_path,
+        work_id,
+        &work.name,
+        Some(indexer),
+        global,
+        root,
+    )
+}
+
+fn work_not_found(work_id: &str) -> IpcError {
+    let mut params = BTreeMap::new();
+    params.insert("work_id".to_owned(), work_id.to_owned());
+    IpcError::new(
+        "library.work_not_found",
+        MessageKey::LibraryWorkNotFound,
+        params,
+        false,
+    )
+}
+
+/// [`delete_work`] against the managed states of a running app. The `AppendInProgressState` lock
+/// is held for the whole call, so no append can start into the Work being deleted.
+pub fn delete_work_in_app<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    work_id: &str,
+) -> Result<(), IpcError> {
+    use tauri::Manager as _;
+
+    let store = app.try_state::<Store>();
+    let indexer = app.try_state::<Indexer>();
+    let root = crate::commands::project::resolve_library_root(app, store.as_deref())?;
+    let append = app.try_state::<crate::commands::project::AppendInProgressState>();
+    let append_guard = append.as_ref().map(|state| {
+        state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    });
+    if let Some(guard) = &append_guard
+        && guard.contains(work_id)
+    {
+        let name = indexer
+            .as_ref()
+            .and_then(|indexer| indexer.find_work(work_id).ok().flatten())
+            .map_or_else(|| work_id.to_owned(), |work| work.name);
+        let mut params = BTreeMap::new();
+        params.insert("name".to_owned(), name);
+        return Err(IpcError::new(
+            "work.delete_append_in_progress",
+            MessageKey::WorkDeleteAppendInProgress,
+            params,
+            false,
+        ));
+    }
+
+    let open = app
+        .try_state::<crate::commands::project::OpenWorkState>()
+        .and_then(|state| {
+            let mut guard = state
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if guard
+                .as_ref()
+                .is_some_and(|open| open.meta.work_id == work_id)
+            {
+                guard.take()
+            } else {
+                None
+            }
+        });
+    if let Some(open) = &open {
+        crate::commands::project::clear_closed_work_state(app);
+        let assets_dir = open.dir.join("assets");
+        if let Err(err) = app
+            .asset_protocol_scope()
+            .forbid_directory(&assets_dir, true)
+        {
+            eprintln!(
+                "work[delete] khong thu hoi duoc asset_protocol_scope cho {}: {err}",
+                assets_dir.display()
+            );
+        }
+    }
+
+    delete_work(
+        work_id,
+        open,
+        indexer.as_deref(),
+        store.as_deref(),
+        Some(&root),
+    )
+}
+
 // ═════════════════════════════════════════════════════════════════════════════════
 // Story 5.4 — đường ĐỌC "bốn trạng thái vòng đời": danh sách Tác phẩm + bộ lọc.
 // ═════════════════════════════════════════════════════════════════════════════════
@@ -1101,6 +1215,12 @@ pub mod wire {
             path.as_deref(),
             &root,
         )
+    }
+
+    /// IPC shell of [`super::delete_work`]. Wire parameter: `workId`.
+    #[tauri::command(async)]
+    pub fn library_delete_work(app: tauri::AppHandle, work_id: String) -> Result<(), IpcError> {
+        super::delete_work_in_app(&app, &work_id)
     }
 
     #[tauri::command(async)]

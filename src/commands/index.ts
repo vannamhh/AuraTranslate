@@ -390,6 +390,10 @@ export type CommandDeps = {
   rebuildLibraryIndexFolder?: () => void
   /** Mở thư mục của Tác phẩm đang chọn. Handler của `library.open_work_folder`. */
   openCurrentLibraryWorkFolder?: () => void
+  /** Hỏi trước khi xoá Tác phẩm đang chọn. Handler của `library.work_delete.begin`. */
+  beginLibraryWorkDelete?: () => void
+  confirmLibraryWorkDelete?: () => void
+  cancelLibraryWorkDelete?: () => void
   /** Chuyển con trỏ xuống mục mồ côi kế tiếp. Handler của `library.orphan_next`. */
   nextLibraryOrphan?: () => void
   /** Chuyển con trỏ lên mục mồ côi trước. Handler của `library.orphan_prev`. */
@@ -2239,6 +2243,33 @@ function registerAll(target: Registry, deps: CommandDeps): void {
         return portMissing('library.open_work_folder', 'openCurrentLibraryWorkFolder')
       }
       deps.openCurrentLibraryWorkFolder()
+    },
+  })
+  target.register({
+    id: 'library.work_delete.begin',
+    labelKey: 'command.library.work_delete.begin',
+    keys: undefined,
+    run: () => {
+      if (deps.beginLibraryWorkDelete === undefined) return portMissing('library.work_delete.begin', 'beginLibraryWorkDelete')
+      deps.beginLibraryWorkDelete()
+    },
+  })
+  target.register({
+    id: 'library.work_delete.confirm',
+    labelKey: 'command.library.work_delete.confirm',
+    keys: undefined,
+    run: () => {
+      if (deps.confirmLibraryWorkDelete === undefined) return portMissing('library.work_delete.confirm', 'confirmLibraryWorkDelete')
+      deps.confirmLibraryWorkDelete()
+    },
+  })
+  target.register({
+    id: 'library.work_delete.cancel',
+    labelKey: 'command.library.work_delete.cancel',
+    keys: undefined,
+    run: () => {
+      if (deps.cancelLibraryWorkDelete === undefined) return portMissing('library.work_delete.cancel', 'cancelLibraryWorkDelete')
+      deps.cancelLibraryWorkDelete()
     },
   })
   target.register({

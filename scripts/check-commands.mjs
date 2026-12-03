@@ -248,7 +248,7 @@ const COMMAND_FLOOR = 340
  * (lỗ `vueRegions`: vùng `<style>` giả nuốt mọi `@click` phía sau, cổng vẫn in `OK`).
  * `ceil(0.85 × live)`, qua `judgeFloor`.
  */
-const CLICK_FLOOR = 335
+const CLICK_FLOOR = 357
 const DISPATCH_FLOOR = 475
 
 {

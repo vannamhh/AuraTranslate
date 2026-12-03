@@ -347,7 +347,7 @@ function resetWorkScopedState(): void {
 }
 
 /** Rust no longer holds this Work (removed, or its folder deletion failed after the Store closed). */
-async function leaveVanishedWork(): Promise<void> {
+export async function leaveVanishedWork(): Promise<void> {
   resetWorkScopedState()
   resetOpenWorkId()
   chapters.value = []

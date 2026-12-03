@@ -352,6 +352,7 @@ const CMD_FORGET_ORPHAN = 'library_forget_orphan'
 const CMD_RELOCATE_ORPHAN = 'library_relocate_orphan'
 const CMD_REBUILD_INDEX = 'library_rebuild_index'
 const CMD_OPEN_WORK_FOLDER = 'library_open_work_folder'
+const CMD_DELETE_WORK = 'library_delete_work'
 const CMD_INDEX_REBUILT_AT = 'library_index_rebuilt_at'
 const CMD_LIST_WORKS = 'library_list_works'
 /** Lệnh ĐỌC THUẦN — không tham số, không gọi
@@ -586,6 +587,22 @@ export async function openWorkFolder(workId: string): Promise<{ error: IpcError 
       return { error: UNKNOWN_IPC_ERROR }
     }
     console.info(`[library] không gọi được \`${CMD_OPEN_WORK_FOLDER}\` — chạy ngoài Tauri? ${String(err)}`)
+    return { error: null }
+  }
+}
+
+/** Xoá hẳn thư mục `.atproj` của một Tác phẩm — lệnh `library.work_delete.*`. `error: null` kể cả khi không có cầu IPC. */
+export async function deleteLibraryWork(workId: string): Promise<{ error: IpcError | null }> {
+  try {
+    await invoke<null>(CMD_DELETE_WORK, { workId })
+    return { error: null }
+  } catch (err) {
+    if (isIpcError(err)) return { error: err }
+    if (hasIpcBridge()) {
+      console.error(`[library] \`${CMD_DELETE_WORK}\` trượt bằng một lỗi không phải IpcError: ${String(err)}`)
+      return { error: UNKNOWN_IPC_ERROR }
+    }
+    console.info(`[library] không gọi được \`${CMD_DELETE_WORK}\` — chạy ngoài Tauri? ${String(err)}`)
     return { error: null }
   }
 }

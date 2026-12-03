@@ -4076,8 +4076,12 @@ chưa có ai phán.
 
 - PRD chưa có FR nào cho xoá Chương và xoá Tác phẩm (FR cao nhất hiện là FR160), trong khi lệnh `delete_chapter` đã có, gồm cả đường xoá thư mục `.atproj` khi Chương cuối không còn gì để giữ.
   Quan trọng vì một hành vi phá dữ liệu (AD-49 lớp iii) đang chạy mà không có yêu cầu nào để đối chiếu. Cần một FR mới qua correct-course. Chủ: Sofia. Trỏ: `plan-xoa-chuong-cung-va-mem.md`.
+  → 🔵 2026-12-03: `delete_work` (xoá hẳn một Tác phẩm từ menu "⋯" của thẻ Library, kể cả đang mở) nay đã có; vẫn chưa có FR. Chủ: Sofia. Trỏ: `plan-xoa-tac-pham.md`.
 - Tác phẩm giữ lại sau khi xoá mềm Chương hiện cuối (0 Chương hiện ra, còn hàng `chapter_deleted`) không còn đường xoá nào trong UI: nút xoá cần một Chương được chọn, và plan cấm nút xoá Tác phẩm độc lập lẫn màn khôi phục.
   Quan trọng vì Tác phẩm ấy nằm mãi trong Library với thẻ 0/0. Cần quyết định sản phẩm (xoá Tác phẩm hay khôi phục Chương) cùng FR mới ở mục ngay trên. Chủ: Sofia. Trỏ: `plan-xoa-chuong-cung-va-mem.md` §Review Triage Log Q5.
+  → ✅ ĐÃ ĐÓNG 2026-12-03 (`plan-xoa-tac-pham.md`): mục "Xoá Tác phẩm…" trong menu "⋯" của thẻ Library gọi `delete_work`.
+- Chưa ai xoá một Tác phẩm thật từ menu "⋯" trên `npm run tauri dev`, cả lúc đang đóng lẫn lúc đang mở.
+  Quan trọng vì test Rust và vitest không đi qua WKWebView, và đường xoá đang mở đụng `OpenWorkState`, scope `asset://` và các panel. Chủ: Ice. Trỏ: `plan-xoa-tac-pham.md` §Verification.
 
 ## Deferred from: tắt kiểm chính tả của webview trên mọi ô nhập (2026-11-14)
 

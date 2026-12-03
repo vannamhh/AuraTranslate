@@ -1428,21 +1428,47 @@ pub fn complete_chapter_delete(
         return Ok(result);
     };
 
+    remove_closed_work(open, indexer, global, root)?;
+    Ok(result)
+}
+
+/// Closes `open`'s `Store` (the caller has released the `OpenWorkState` lock), deletes its
+/// `.atproj` folder, rebuilds the index and forgets the orphan entry the rebuild writes for the
+/// vanished folder. The rebuild runs even when the folder could not be deleted.
+pub fn remove_closed_work(
+    open: OpenWork,
+    indexer: Option<&crate::core::library::indexer::Indexer>,
+    global: Option<&Store>,
+    root: Option<&std::path::Path>,
+) -> Result<(), IpcError> {
     let dir = open.dir.clone();
     let work_id = open.meta.work_id.clone();
     let name = open.meta.name.clone();
     open.store.close();
     drop(open);
+    remove_work_folder_and_index(&dir, &work_id, &name, indexer, global, root)
+}
 
-    let folder = crate::core::library::delete_work_folder(&dir, &name);
-    reindex();
+/// The tail of [`remove_closed_work`] for a Work whose `Store` is already closed.
+pub fn remove_work_folder_and_index(
+    dir: &std::path::Path,
+    work_id: &str,
+    name: &str,
+    indexer: Option<&crate::core::library::indexer::Indexer>,
+    global: Option<&Store>,
+    root: Option<&std::path::Path>,
+) -> Result<(), IpcError> {
+    let folder = crate::core::library::delete_work_folder(dir, name);
+    if let Some(root) = root {
+        crate::commands::lifecycle::reindex_after_lifecycle_write(indexer, global, root);
+    }
     folder?;
     if let Some(global) = global
-        && let Err(err) = crate::core::library::orphan_store::forget(global, &work_id)
+        && let Err(err) = crate::core::library::orphan_store::forget(global, work_id)
     {
-        eprintln!("chapter[delete] orphan_store::forget failed: {err}");
+        eprintln!("work[delete] orphan_store::forget failed: {err}");
     }
-    Ok(result)
+    Ok(())
 }
 
 /// [`delete_chapter`] against the managed states of a running app: the write under the

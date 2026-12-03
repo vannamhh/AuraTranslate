@@ -1221,6 +1221,7 @@ pub fn run() {
             crate::commands::library::wire::library_relocate_orphan,
             crate::commands::library::wire::library_rebuild_index,
             crate::commands::library::wire::library_open_work_folder,
+            crate::commands::library::wire::library_delete_work,
             crate::commands::library::wire::library_index_rebuilt_at,
             // Story 5.4 -- "Bon trang thai vong doi" (FR5/FR6). Doc thuan, khong `(async)`.
             crate::commands::library::wire::library_list_works,
