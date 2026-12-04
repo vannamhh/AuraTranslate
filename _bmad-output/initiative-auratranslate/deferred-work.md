@@ -4170,6 +4170,10 @@ chưa có ai phán.
 - source_plan: `_bmad-output/initiative-auratranslate/plan-nhap-luon-giu-ranh-gioi-doan.md`
   summary: Ca e2e "Nhập luôn, nối sau" ở `e2e/specs/story-12-6-import-preview.e2e.mjs:195` dùng CSV chỉ lệch ở Tách câu (`甲。乙。,Mot hai`), mà màn xem trước mặc định Giữ khối đoạn từ 37e3f5dd, nên có lẽ hàng không lệch, `primaryDisabled` sai, và ca chưa từng chạm nhánh khối của ImportUnlinked.
   evidence: chưa xác minh (maybe-false, nếu đúng là medium); đọc lượt nightly e2e gần nhất cho spec này hoặc chạy riêng nó sẽ phân xử. Chủ: Amelia. Trỏ: `src/config/project.ts:917`.
+  → 🔵 2026-12-05: đúng — lượt CI bấm tay 47380313186 (commit 88893167, nhánh tạm Thôi Xao) đỏ ở ca này: `expect(received).toBe(expected)`.
+- source_plan: `_bmad-output/backlog/story-ung-dung-mang-ten-va-mau-thoi-xao-plan.md`
+  summary: Hai spec e2e đỏ vì mã nhập song ngữ đổi mà spec chưa theo: `story-12-14-tm-only-mine` gọi `preview_bilingual_import_from_file` thiếu khoá bắt buộc `paragraphBlocks` (37e3f5dd); ca đầu của `story-12-6-import-preview` và `story-6-25-import-entry` chờ câu "Chỉ tải đúng 3 link" mà d85703b9 đã bỏ (nhận chuỗi rỗng).
+  evidence: lượt CI bấm tay 47380313186, macOS e2e đỏ đúng ba spec này; nightly gần nhất (45528821317, 2026-11-25, trước hai commit) không đỏ chúng; nhánh Thôi Xao chỉ đổi năm chuỗi `vi.json` không spec nào đọc. Chủ: Amelia. Trỏ: `e2e/specs/story-12-14-tm-only-mine.e2e.mjs:43`, `story-12-6-import-preview.e2e.mjs:185`.
 
 - source_plan: `_bmad-output/backlog/story-ung-dung-mang-ten-va-mau-thoi-xao-plan.md`
   summary: Chưa ai nhìn bản dựng macOS thật mang tên Thôi Xao (Dock, Finder, menu, hộp thoại Giới thiệu, title cửa sổ, icon và độ tràn viền, màu lam Hồ thu hai theme, ảnh website) nên REQ-06, REQ-14, REQ-15, REQ-21 chưa nghiệm thu.

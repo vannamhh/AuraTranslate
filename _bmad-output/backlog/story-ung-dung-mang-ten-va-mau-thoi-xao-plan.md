@@ -111,6 +111,7 @@ context:
 - Số cặp: cổng kiểm 46 cặp (36 cặp vai của DESIGN.md cộng các cặp `word-*` của trang xem trước Word). Cặp thấp nhất theme sáng 4,542 là `word-rule × word-page`, không chứa token nào vừa đổi; theme tối 4,520 khớp DESIGN.md.
 - Đầu trang và chân trang website dùng dấu tự do (`thoixao-mark*.svg`, đổi theo `data-theme`) theo BRAND §Hai dạng dấu; favicon vẫn là icon có khung.
 - `bundle_dmg.sh` lỗi trên máy này nên chưa có `.dmg`; `.app` đã dựng mang `CFBundleName` `Thôi Xao`.
+- CI bấm tay 47380313186 (88893167): Windows xanh, artifact `thoixao-msi-preview` có; macOS e2e đỏ ba spec nhập song ngữ, nguyên nhân ở 37e3f5dd và d85703b9, không ở story này (sổ nợ, Chủ: Amelia).
 
 ## Plan Change Log
 
