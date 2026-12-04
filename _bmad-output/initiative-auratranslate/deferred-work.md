@@ -4083,6 +4083,7 @@ chưa có ai phán.
 - Chưa ai xoá một Tác phẩm thật từ menu "⋯" trên `npm run tauri dev`, cả lúc đang đóng lẫn lúc đang mở.
   Quan trọng vì test Rust và vitest không đi qua WKWebView, và đường xoá đang mở đụng `OpenWorkState`, scope `asset://` và các panel. Chủ: Ice. Trỏ: `plan-xoa-tac-pham.md` §Verification.
   → ✅ ĐÃ ĐÓNG 2026-12-03 (`plan-xoa-tac-pham.md`): Ice xoá thử một Tác phẩm thật trên `tauri dev`, xoá thành công.
+  → 🟡 2026-12-04: Ice xác nhận lượt đó xoá Tác phẩm ĐANG MỞ; xoá Tác phẩm đang đóng trên `tauri dev` chưa ai thử. Chủ: Ice. Trỏ: `plan-sua-review-xoa-tac-pham.md`.
 
 ## Deferred from: tắt kiểm chính tả của webview trên mọi ô nhập (2026-11-14)
 
