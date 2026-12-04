@@ -3,7 +3,7 @@ title: 'Sửa các phát hiện review của tính năng xoá Tác phẩm'
 type: bugfix
 ticket: ''
 created: '2026-12-04'
-status: draft
+status: built
 baseline_revision: 'a02b0a8818331bf1355534df7cf45b5afde8fcfd'
 route: full
 route_source: manual
@@ -107,5 +107,11 @@ Chạy: `npx vitest run tests/frontend/libraryWorks.test.ts` và tệp test củ
 | edge-case 7 (panic giữa lúc take và delete) | Không có bước nào có thể thất bại giữa hai lời gọi; sau R1 thì khối `forbid` cũng biến mất. |
 | adversarial #15 | Thuộc tính trùng là cố ý: cả hai nút đều mở màn Prompt. `pre-line` không gộp ký tự `U+3000` dùng để thụt lề tiếng Trung. |
 | adversarial #16, #19 | #16: số N nằm trong commit đã đẩy, không sửa lịch sử. #19: `v1.3.0` và `dict-v5` đều đã có trên remote. |
+
+## Implementation Notes
+
+- R2 bản đầu đảo ngược hàng frozen "Thư mục đã mất trước" của `plan-xoa-tac-pham.md`; sửa theo lựa chọn của Ice trước khi commit (c7cb49be).
+- `remove_closed_work`/`remove_work_folder_and_index` nhận thêm hàm ánh xạ lỗi thư mục, để hai đường xoá trả hai `MessageKey` mà chung mã `work.delete_failed`.
+- Vị từ `isBlocked` nay ở `src/keymapBlocked.ts`; overlay `aria-modal` mới phải thêm cờ ở đó, test `libraryWorks.test.ts` quét `main.ts` để chắc nó vẫn được nối (ed611fed).
 
 ## Review Triage Log

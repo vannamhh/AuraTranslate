@@ -4087,6 +4087,8 @@ chưa có ai phán.
   → ✅ ĐÃ ĐÓNG 2026-12-04 (`plan-sua-review-xoa-tac-pham.md`): Ice xác nhận đã xoá thật cả Tác phẩm đang đóng lẫn đang mở trên `tauri dev`; dòng 🟡 trên ghi sai.
 - `library_delete_work` khi gốc Library không phân giải được chưa có test: phải trả lỗi mà không đóng Tác phẩm đang mở, không xoá gì.
   Quan trọng vì nhánh này chạy TRƯỚC khi lấy Tác phẩm khỏi `OpenWorkState`; `MockRuntime` luôn phân giải gốc qua `document_dir`, override chỉ có ở feature `wdio`. Chủ: Ice. Trỏ: `plan-sua-review-xoa-tac-pham.md` §Phase 1 R4.
+- Chưa ai kiểm trên `npm run tauri dev` hai sửa đổi của `plan-sua-review-xoa-tac-pham.md`: Tab bị nhốt giữa hai nút của hộp thoại xoá Tác phẩm và hợp âm (Mod+K, đổi mode) không chạy khi nó mở; xoá Tác phẩm ĐANG MỞ có ảnh rồi nhập lại cùng tên trong cùng phiên thì ảnh vẫn hiện.
+  Quan trọng vì vitest không đi qua WKWebView và test Rust chỉ kiểm `Scope::is_allowed`, không kiểm ảnh thật hiện ra. Chủ: Ice. Trỏ: `plan-sua-review-xoa-tac-pham.md` §Sau khi xong.
 
 ## Deferred from: tắt kiểm chính tả của webview trên mọi ô nhập (2026-11-14)
 
