@@ -4084,6 +4084,9 @@ chưa có ai phán.
   Quan trọng vì test Rust và vitest không đi qua WKWebView, và đường xoá đang mở đụng `OpenWorkState`, scope `asset://` và các panel. Chủ: Ice. Trỏ: `plan-xoa-tac-pham.md` §Verification.
   → ✅ ĐÃ ĐÓNG 2026-12-03 (`plan-xoa-tac-pham.md`): Ice xoá thử một Tác phẩm thật trên `tauri dev`, xoá thành công.
   → 🟡 2026-12-04: Ice xác nhận lượt đó xoá Tác phẩm ĐANG MỞ; xoá Tác phẩm đang đóng trên `tauri dev` chưa ai thử. Chủ: Ice. Trỏ: `plan-sua-review-xoa-tac-pham.md`.
+  → ✅ ĐÃ ĐÓNG 2026-12-04 (`plan-sua-review-xoa-tac-pham.md`): Ice xác nhận đã xoá thật cả Tác phẩm đang đóng lẫn đang mở trên `tauri dev`; dòng 🟡 trên ghi sai.
+- `library_delete_work` khi gốc Library không phân giải được chưa có test: phải trả lỗi mà không đóng Tác phẩm đang mở, không xoá gì.
+  Quan trọng vì nhánh này chạy TRƯỚC khi lấy Tác phẩm khỏi `OpenWorkState`; `MockRuntime` luôn phân giải gốc qua `document_dir`, override chỉ có ở feature `wdio`. Chủ: Ice. Trỏ: `plan-sua-review-xoa-tac-pham.md` §Phase 1 R4.
 
 ## Deferred from: tắt kiểm chính tả của webview trên mọi ô nhập (2026-11-14)
 

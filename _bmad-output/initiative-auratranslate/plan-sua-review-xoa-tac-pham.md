@@ -41,7 +41,7 @@ context: ['plan-xoa-tac-pham.md']
   - **(b)** Viết một spec e2e bấm hợp âm khi hộp thoại đang mở. Không phải refactor, nhưng chỉ chạy ở nightly hoặc chạy tay, và phải chạy ngoài sandbox.
 
   ⇒ Ice chọn **(a)**.
-- **Q2, sổ nợ (adversarial #17).** Dòng đóng mục "Chưa ai xoá một Tác phẩm thật…" không ghi Ice đã xoá Tác phẩm đang đóng hay đang mở. ⇒ Ice xác nhận đã xoá Tác phẩm ĐANG MỞ; ca đang đóng đã ghi `🟡` vào mục đó, `Chủ: Ice`.
+- **Q2, sổ nợ (adversarial #17).** Dòng đóng mục "Chưa ai xoá một Tác phẩm thật…" không ghi Ice đã xoá Tác phẩm đang đóng hay đang mở. ⇒ Ice xác nhận đã xoá Tác phẩm ĐANG MỞ; ca đang đóng đã ghi `🟡` vào mục đó, `Chủ: Ice`. 🔵 2026-12-04: Ice đã thử cả hai ca; mục nợ đóng ✅, không còn `🟡`.
 
 ## Tasks & Acceptance
 
@@ -54,10 +54,12 @@ Mỗi phase giao cho một agent mới, bàn giao qua `plan-sua-review-xoa-tac-p
   - Đối chứng: đặt lại khối `forbid_directory` thì ca này đỏ.
 - **R2 (edge-case #1):** ở nhánh Tác phẩm đang đóng của `delete_work`, nếu `work.atproj_path` không tồn tại: dựng lại chỉ mục rồi trả `library.work_not_found`. Không xoá gì, không `forget`.
   - Acceptance: chỉ mục trỏ vào một đường dẫn đã bị dời đi ⇒ nhận `library.work_not_found`, thư mục thật còn nguyên, và sau lần dựng lại chỉ mục thì Tác phẩm có mặt ở chỗ mới.
+  - 🔵 2026-12-04: bản trên đảo ngược hàng frozen "Thư mục đã mất trước → coi như đã xoá" của `plan-xoa-tac-pham.md`. Ice chọn: dựng lại chỉ mục; `work_id` có ở chỗ mới ⇒ `library.work_not_found`; không còn ở đâu ⇒ coi như đã xoá như cũ.
 - **R3 (Q1):** thêm một `MessageKey` mới cho đường Library; đường xoá Chương cuối trả lại nguyên văn câu `err.work.delete_failed` trước 2ccf05d7. Mã lỗi `work.delete_failed` giữ cho cả hai. Acceptance: mỗi đường có một ca kiểm `MessageKey` của nó.
 - **R4 (adversarial #13):** thêm hai ca qua `delete_work_in_app`, không gọi hàm thuần:
   - Gốc Library không phân giải được ⇒ trả lỗi, Tác phẩm đang mở vẫn mở, thư mục còn.
   - Tác phẩm đang mở và đang được nối Chương ⇒ trả `work.delete_append_in_progress`, Tác phẩm vẫn ở `OpenWorkState`, thư mục còn.
+  - 🔵 2026-12-04: ca (1) không dựng được trong `cargo test` (`MockRuntime` luôn phân giải gốc qua `document_dir`). Ice chọn ghi nợ, không thêm seam.
 
 Chạy: `cargo test --test work_delete_contract` (và `--test chapter_delete_contract` nếu R3 đụng tới đường Chương).
 
@@ -88,7 +90,7 @@ Chạy: `npx vitest run tests/frontend/libraryWorks.test.ts` và tệp test củ
 ### Sau khi xong
 
 - Chạy một spec e2e mở Library (bộ nhớ `vitest-khong-bat-tdz-vong-import`: `main.ts` có đổi).
-- Ghi một mục nợ `Chủ: Ice`: kiểm trên `tauri dev` thật rằng Tab bị nhốt trong hộp thoại, xoá Tác phẩm đang mở rồi nhập lại cùng tên xem ảnh có hiện không, và xoá một Tác phẩm đang đóng.
+- Ghi một mục nợ `Chủ: Ice`: kiểm trên `tauri dev` thật rằng Tab bị nhốt trong hộp thoại, xoá Tác phẩm đang mở rồi nhập lại cùng tên xem ảnh có hiện không.
 
 ## Không làm
 

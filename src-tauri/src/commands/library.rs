@@ -513,6 +513,8 @@ pub fn open_work_folder(
 ///
 /// # Errors
 /// - `work_id` in neither the index nor `open` => `library.work_not_found`;
+/// - closed Work whose indexed folder no longer exists => the index is rebuilt; found at a new
+///   path => `library.work_not_found`, nothing is deleted; found nowhere => deleted, orphan forgotten;
 /// - folder not deletable => `work.delete_failed` (an open Work is already closed by then).
 pub fn delete_work(
     work_id: &str,
@@ -522,12 +524,36 @@ pub fn delete_work(
     root: Option<&Path>,
 ) -> Result<(), IpcError> {
     if let Some(open) = open {
-        return crate::commands::chapter::remove_closed_work(open, indexer, global, root);
+        return crate::commands::chapter::remove_closed_work(
+            open,
+            indexer,
+            global,
+            root,
+            library_delete_failed,
+        );
     }
     let indexer = indexer.ok_or_else(indexer_is_missing)?;
     let work = indexer
         .find_work(work_id)?
         .ok_or_else(|| work_not_found(work_id))?;
+    if !work.atproj_path.exists() {
+        if let Some(root) = root {
+            crate::commands::lifecycle::reindex_after_lifecycle_write(Some(indexer), global, root);
+            if indexer.find_work(work_id)?.is_some() {
+                return Err(work_not_found(work_id));
+            }
+        }
+        // `None` root so the tail does not rebuild the index a second time.
+        return crate::commands::chapter::remove_work_folder_and_index(
+            &work.atproj_path,
+            work_id,
+            &work.name,
+            Some(indexer),
+            global,
+            None,
+            library_delete_failed,
+        );
+    }
     crate::commands::chapter::remove_work_folder_and_index(
         &work.atproj_path,
         work_id,
@@ -535,7 +561,26 @@ pub fn delete_work(
         Some(indexer),
         global,
         root,
+        library_delete_failed,
     )
+}
+
+fn library_delete_failed(err: crate::core::library::WorkError) -> IpcError {
+    use crate::core::library::WorkError;
+
+    match err {
+        WorkError::DeleteFailed { name, .. } => {
+            let mut params = BTreeMap::new();
+            params.insert("name".to_owned(), name);
+            IpcError::new(
+                "work.delete_failed",
+                MessageKey::WorkLibraryDeleteFailed,
+                params,
+                false,
+            )
+        }
+        other => IpcError::from(other),
+    }
 }
 
 fn work_not_found(work_id: &str) -> IpcError {
@@ -598,18 +643,8 @@ pub fn delete_work_in_app<R: tauri::Runtime>(
                 None
             }
         });
-    if let Some(open) = &open {
+    if open.is_some() {
         crate::commands::project::clear_closed_work_state(app);
-        let assets_dir = open.dir.join("assets");
-        if let Err(err) = app
-            .asset_protocol_scope()
-            .forbid_directory(&assets_dir, true)
-        {
-            eprintln!(
-                "work[delete] khong thu hoi duoc asset_protocol_scope cho {}: {err}",
-                assets_dir.display()
-            );
-        }
     }
 
     delete_work(

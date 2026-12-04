@@ -10,6 +10,7 @@ use auratranslate_lib::commands::chapter::delete_chapter;
 use auratranslate_lib::commands::library::{delete_work, delete_work_in_app};
 use auratranslate_lib::commands::project::{
     AppendInProgressGuard, AppendInProgressState, OpenWork, OpenWorkState, create_work_from_text,
+    wire,
 };
 use auratranslate_lib::commands::tm::{PendingTmxImport, PendingTmxImportState};
 use auratranslate_lib::core::i18n::MessageKey;
@@ -105,6 +106,28 @@ impl Fixture {
             .state::<Indexer>()
             .rebuild(&self.root, Some(&global))
             .expect("rebuild");
+    }
+
+    fn open_work_id(&self) -> Option<String> {
+        self.app
+            .state::<OpenWorkState>()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_ref()
+            .map(|open| open.meta.work_id.clone())
+    }
+
+    fn create_indexed_closed(&self, name: &str) -> (PathBuf, String) {
+        let work = make_work(&self.root, name);
+        let found = (work.dir.clone(), work.meta.work_id.clone());
+        work.store.close();
+        drop(work);
+        self.rebuild();
+        found
+    }
+
+    fn open_through_wire(&self, work_id: &str) {
+        wire::open_work(self.app.handle().clone(), work_id.to_owned()).expect("mo qua duong that");
     }
 
     fn open_is_none(&self) -> bool {
@@ -266,7 +289,8 @@ fn a_folder_that_cannot_be_deleted_is_an_error_and_an_open_work_is_already_close
     )
     .expect_err("phai bao loi");
 
-    assert_eq!(err.message_key(), MessageKey::WorkDeleteFailed);
+    assert_eq!(err.message_key(), MessageKey::WorkLibraryDeleteFailed);
+    assert_eq!(err.code(), "work.delete_failed");
     assert!(dir.exists(), "khong xoa gi khi that bai");
     let _ = fs::remove_file(&dir);
     fixture.finish();
@@ -290,15 +314,89 @@ fn a_work_missing_from_the_index_is_not_found_and_nothing_is_deleted() {
 #[test]
 fn a_folder_already_gone_counts_as_deleted() {
     let fixture = Fixture::new("gone");
-    let work = make_work(&fixture.root, "Da Mat");
-    let (dir, work_id) = (work.dir.clone(), work.meta.work_id.clone());
-    work.store.close();
-    drop(work);
-    fixture.rebuild();
+    let (dir, work_id) = fixture.create_indexed_closed("Da Mat");
     cleanup(&dir);
 
     delete_work_in_app(fixture.app.handle(), &work_id).expect("coi nhu da xoa");
 
     fixture.assert_gone(&dir, &work_id);
+    fixture.finish();
+}
+
+#[test]
+fn an_index_row_pointing_at_a_moved_folder_deletes_nothing_and_the_rebuild_finds_it_again() {
+    let fixture = Fixture::new("moved");
+    let (dir, work_id) = fixture.create_indexed_closed("Da Doi Cho");
+    let moved = fixture.root.join("Cho Moi.atproj");
+    fs::rename(&dir, &moved).expect("doi cho");
+
+    let err = delete_work_in_app(fixture.app.handle(), &work_id).expect_err("khong tim thay");
+
+    assert_eq!(err.message_key(), MessageKey::LibraryWorkNotFound);
+    assert!(moved.join("project.db").exists(), "thu muc that con nguyen");
+    let indexed = fixture
+        .app
+        .state::<Indexer>()
+        .find_work(&work_id)
+        .expect("find_work")
+        .expect("Tac pham co mat sau khi dung lai chi muc");
+    assert_eq!(indexed.atproj_path, moved);
+    fixture.finish();
+}
+
+#[test]
+fn a_closed_work_whose_folder_cannot_be_deleted_reports_the_library_message_and_keeps_the_error_code()
+ {
+    let fixture = Fixture::new("closed-refused");
+    let (dir, work_id) = fixture.create_indexed_closed("Dong Khong Xoa Duoc");
+    cleanup(&dir);
+    fs::write(&dir, b"not a folder").expect("tao tep chan");
+
+    let err = delete_work_in_app(fixture.app.handle(), &work_id).expect_err("phai bao loi");
+
+    assert_eq!(err.message_key(), MessageKey::WorkLibraryDeleteFailed);
+    assert_eq!(err.code(), "work.delete_failed");
+    let _ = fs::remove_file(&dir);
+    fixture.finish();
+}
+
+#[test]
+fn deleting_an_open_work_leaves_its_assets_in_scope_for_a_work_recreated_under_the_same_name() {
+    let fixture = Fixture::new("recreate");
+    let (dir, work_id) = fixture.create_indexed_closed("Cung Ten");
+    fixture.open_through_wire(&work_id);
+
+    delete_work_in_app(fixture.app.handle(), &work_id).expect("xoa Tac pham dang mo");
+    assert!(fixture.open_is_none());
+
+    let (again_dir, again_id) = fixture.create_indexed_closed("Cung Ten");
+    assert_eq!(again_dir, dir, "cung ten thi cung duong dan");
+    fixture.open_through_wire(&again_id);
+
+    assert!(
+        fixture
+            .app
+            .asset_protocol_scope()
+            .is_allowed(again_dir.join("assets").join("a.png")),
+        "Tac pham tao lai cung ten phai doc duoc anh cua no"
+    );
+    fixture.finish();
+}
+
+#[test]
+fn an_open_work_being_appended_to_is_refused_and_stays_open() {
+    let fixture = Fixture::new("open-append");
+    let (dir, work_id) = fixture.create_indexed_closed("Dang Mo Dang Noi");
+    fixture.open_through_wire(&work_id);
+
+    let err = {
+        let append = fixture.app.state::<AppendInProgressState>();
+        let _guard = AppendInProgressGuard::new(&append, work_id.clone());
+        delete_work_in_app(fixture.app.handle(), &work_id).expect_err("phai tu choi")
+    };
+
+    assert_eq!(err.message_key(), MessageKey::WorkDeleteAppendInProgress);
+    assert_eq!(fixture.open_work_id().as_deref(), Some(work_id.as_str()));
+    assert!(dir.join("project.db").exists());
     fixture.finish();
 }
