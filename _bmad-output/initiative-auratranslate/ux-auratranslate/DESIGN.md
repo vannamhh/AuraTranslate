@@ -2,27 +2,28 @@
 name: AuraTranslate
 status: final
 created: 2026-08-02
-updated: 2026-11-17
+updated: 2026-12-04
 sources:
   - _bmad-output/initiative-auratranslate/spec-auratranslate/spec-auratranslate.md
   - _bmad-output/initiative-auratranslate/prd-auratranslate/prd-auratranslate.md
   - _bmad-output/initiative-auratranslate/architecture-auratranslate/architecture-auratranslate.md
 colors:
+  # 🔵 2026-12-04 (Ice): nhóm lam đổi sang bảng Hồ thu của thương hiệu Thôi Xao — primary, surface-accent, caret-rule ở cả hai theme. Xem branding/BRAND.md §Màu.
   background: '#f4f1ea'
   surface: '#fbfaf6'
   surface-sunken: '#f0ece1'
-  surface-accent: '#e6eeee'
+  surface-accent: '#e4eef2'
   surface-tm: '#faf6ee'
   on-surface: '#2b2723'
   on-surface-variant: '#6b6459'
   outline: '#e2dccf'
   outline-faint: '#efeade'
   ornament: '#a9a196'
-  primary: '#2f5d63'
+  primary: '#0f6a86'
   on-primary: '#fbfaf6'
   confirmed: '#5a6b3f'
   tm-rule: '#a38347'
-  caret-rule: '#25484d'
+  caret-rule: '#0b4d62'
   control-rule: '#8a8276'
   tm-text: '#7a5d25'
   lookup-active: '#a8430c'
@@ -31,18 +32,18 @@ colors-dark:
   background: '#201e1b'
   surface: '#26241f'
   surface-sunken: '#1b1a17'
-  surface-accent: '#2c3a3b'
+  surface-accent: '#22363f'
   surface-tm: '#302b21'
   on-surface: '#e8e3d8'
   on-surface-variant: '#a29a8c'
   outline: '#3b382f'
   outline-faint: '#302d26'
   ornament: '#6a6459'
-  primary: '#7fb3ba'
+  primary: '#62bcd6'
   on-primary: '#1b1a17'
   confirmed: '#9cb37a'
   tm-rule: '#92763f'
-  caret-rule: '#c7dee1'
+  caret-rule: '#c4e2ee'
   control-rule: '#807868'
   tm-text: '#d3b276'
   lookup-active: '#fb923c'
@@ -181,7 +182,8 @@ Bảng màu lấy từ giấy và mực, không lấy từ màn hình.
 
 - **Giấy ngà (`background #f4f1ea`, `surface #fbfaf6`)** là nền. Không dùng trắng tinh — trắng tinh trên màn hình sáng là bề mặt gây mỏi nhất cho một phiên đọc dài.
 - **Mực nâu đen (`on-surface #2b2723`)** là chữ chính. Không dùng đen tuyền, cùng lý do.
-- **Xanh mực (`primary #2f5d63`)** là màu nhấn **duy nhất**. Nó chỉ được dùng cho ba việc: thuật ngữ Glossary đã chốt, nhãn nguồn từ điển, và tiêu điểm bàn phím. Không dùng cho nút bấm thông thường, không dùng cho tiêu đề.
+- **Lam hồ (`primary #0f6a86`)** là màu nhấn **duy nhất**. Nó chỉ được dùng cho ba việc: thuật ngữ Glossary đã chốt, nhãn nguồn từ điển, và tiêu điểm bàn phím. Không dùng cho nút bấm thông thường, không dùng cho tiêu đề.
+  🔵 2026-12-04 (Ice): từ xanh mực `#2f5d63` sang lam Hồ thu — cùng vai, màu trong hơn. Đo với danh sách vai của `scripts/check-tokens.mjs`: 36 cặp chữ/nền mỗi theme vẫn đạt AA, cặp thấp nhất không đổi (sáng 4,93 `confirmed` trên `surface-sunken`; tối 4,52 `on-surface-variant` trên `surface-accent`, trước là 4,51). Mã chưa đổi: `src/tokens/tokens.json` và bảng chép trong `check-tokens.mjs` đi theo story thi công.
 - **Xanh ô liu (`confirmed #5a6b3f`)** chỉ nói một điều: câu này đã xác nhận.
 - **Nâu vàng (`tm-rule #b99a5e`)** chỉ nói một điều: đây là gợi ý từ Translation Memory, chưa ai xác nhận.
 
@@ -196,21 +198,21 @@ Bảng màu lấy từ giấy và mực, không lấy từ màn hình.
 | 1 | `background` | `#f4f1ea` | `#201e1b` | Nền ngoài cùng; ở theme tối còn là **khe phân tách panel** |
 | 2 | `surface` | `#fbfaf6` | `#26241f` | Mặt phẳng làm việc của panel |
 | 3 | `surface-sunken` | `#f0ece1` | `#1b1a17` | Vùng lùi — chiều sâu duy nhất của sản phẩm |
-| 4 | `surface-accent` | `#e6eeee` | `#2c3a3b` | Nền nhấn nhẹ |
+| 4 | `surface-accent` | `#e4eef2` | `#22363f` | Nền nhấn nhẹ. 🔵 2026-12-04 (Ice): từ `#e6eeee` / `#2c3a3b`, theo bảng Hồ thu |
 | 5 | `surface-tm` | `#faf6ee` | `#302b21` | Nền gợi ý Translation Memory |
 | 6 | `on-surface` | `#2b2723` | `#e8e3d8` | Chữ chính |
 | 7 | `on-surface-variant` | `#6b6459` | `#a29a8c` | Chữ phụ — **sàn thấp nhất cho mọi chữ** |
 | 8 | `outline` | `#e2dccf` | `#3b382f` | Nét phân tách |
 | 9 | `outline-faint` | `#efeade` | `#302d26` | Nét phân tách mờ |
 | 10 | `ornament` | `#a9a196` | `#6a6459` | **Màu của nét, không bao giờ là màu của chữ** |
-| 11 | `primary` | `#2f5d63` | `#7fb3ba` | Màu nhấn **duy nhất** — thuật ngữ đã chốt, nhãn nguồn, tiêu điểm |
+| 11 | `primary` | `#0f6a86` | `#62bcd6` | Màu nhấn **duy nhất** — thuật ngữ đã chốt, nhãn nguồn, tiêu điểm. 🔵 2026-12-04 (Ice): từ `#2f5d63` / `#7fb3ba`, lam Hồ thu của thương hiệu Thôi Xao, chroma OKLCH 0,051 → 0,089 |
 | 12 | `on-primary` | `#fbfaf6` | `#1b1a17` | Chữ trên nền `primary` |
 | 13 | `confirmed` | `#5a6b3f` | `#9cb37a` | Câu đã xác nhận |
 | 14 | `tm-rule` | `#a38347` | `#92763f` | Vạch gợi ý TM — **là vạch, không phải chữ**. 🔵 2026-10-25: từ `#b99a5e` cả hai theme |
 | 15 | `tm-text` | `#7a5d25` | `#d3b276` | Chữ trong khối gợi ý TM |
 | 16 | `error` | `#8f2f22` | `#e5867a` | Lỗi |
 | 17 | `draft` | `#b9b3aa` | `#575249` | Vạch *đã dịch tay, chưa ai ký* — **là vạch, không phải chữ**. 🔵 Story 2.5b. 🔵 2026-10-25: không còn mượn giá trị `ornament` |
-| 18 | `caret-rule` | `#25484d` | `#c7dee1` | Vạch lề câu đang sửa — **là vạch, không phải chữ**. 🔵 2026-10-25 |
+| 18 | `caret-rule` | `#0b4d62` | `#c4e2ee` | Vạch lề câu đang sửa — **là vạch, không phải chữ**. 🔵 2026-10-25 |
 | 19 | `control-rule` | `#8a8276` | `#807868` | Viền nút phụ, nút phân đoạn — **là nét, không phải chữ**. 🔵 2026-10-26 (Ice duyệt): 3,63:1 trên `surface`, 3,21:1 trên `surface-sunken` (sáng); 3,55:1 và 3,98:1 (tối). Đạt 3:1 của WCAG 1.4.11; `outline` chỉ 1,31:1 và `ornament` 2,44:1 |
 | 20 | `lookup-active` | `#a8430c` | `#fb923c` | Chữ cụm đang tra ở cột nguyên văn (Auto-Lookup bằng một cú bấm) |
 

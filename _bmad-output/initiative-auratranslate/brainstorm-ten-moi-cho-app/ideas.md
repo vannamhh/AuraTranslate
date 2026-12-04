@@ -1,0 +1,137 @@
+---
+topic: Tên mới cho AuraTranslate
+goal: Mở rộng nhiều hướng tên trước khi lọc; ra danh sách rút gọn chuyển Sally (Brand Identity) chốt tên + giọng điệu + logo
+mode: autonomous
+created: 2026-12-04T16:34
+status: complete
+---
+
+- (direction) Ice chọn Ideate for me + bộ 4 kỹ thuật đề xuất; bảo tự đề xuất, không cần hỏi
+- (technique) started Metaphor Mapping — app LÀ một vật/nơi chốn, đào từ vựng của vật đó
+- (idea by coach) Mặc Trì (墨池, ao mực) — Vương Hy Chi luyện chữ đến đen cả ao: chuyên cần, chất lượng hơn tốc độ
+- (idea by coach) Nghiên Đài (硯臺) — biến thể trang trọng của Nghiên
+- (idea by coach) Mài Mực — động từ hoá: việc chậm, kỹ, trước khi viết
+- (idea by coach) Inkwell — lọ mực; dễ đọc nhưng rất phổ biến
+- (idea by coach) Đò Chữ — dịch là chở nghĩa sang bờ bên kia; người lái đò là hình ảnh người thầy trong tiếng Việt
+- (idea by coach) Bến Chữ — bến đỗ, nơi bản dịch neo lại (trụ Library)
+- (idea by coach) Ferryman — bản tiếng Anh của Đò Chữ
+- (idea by coach) Thoi (con thoi khung cửi) — đi lại giữa hai sợi ngôn ngữ; ngắn, một âm tiết
+- (idea by coach) Dệt Chữ — dịch như dệt: hai hệ sợi thành một tấm vải
+- (idea by coach) Textloom — dịch nghĩa khung cửi chữ sang tiếng Anh
+- (idea by coach) Đèn Sách — thành ngữ Việt chỉ sự học chuyên cần; ấm, ai cũng hiểu
+- (idea by coach) Thư Đăng (書燈) — đèn đọc sách, Hán Việt của Đèn Sách
+- (idea by coach) Lamplight — ngọn đèn của người làm chữ ban đêm
+- (idea by coach) Dịch Trai (譯齋) — thư trai của người dịch; gợi Liêu Trai, quen với cộng đồng truyện Trung
+- (idea by coach) Thư Trai (書齋) — phòng sách riêng của nhà nho
+- (idea by coach) Atelier — xưởng của nghệ nhân; nhấn người dịch là nghệ nhân
+- (idea by coach) Xưởng Chữ — Atelier thuần Việt
+- (idea by coach) Triện (篆) — con dấu triện: người dịch đóng dấu duyệt bản dịch (AI đề xuất, người quyết)
+- (idea by coach) Ấn Chữ — dấu ấn riêng của người dịch lên văn bản
+- (idea by coach) Bếp Chữ — Hearth thuần Việt, nơi ấm để trở về
+- (idea by coach) Ngữ Kiều (語橋) — cây cầu ngôn ngữ
+- (idea by coach) Tố Như (素如) — tự của Nguyễn Du, người biến tiểu thuyết Trung Kim Vân Kiều truyện thành kiệt tác Việt: hình mẫu dịch-tái-tạo
+- (idea by coach) Thanh Hiên (清軒) — hiệu của Nguyễn Du; nghĩa: hiên trong, nơi làm việc thanh tĩnh
+- (idea by coach) Quyển — cuộn sách; đơn vị lưu giữ
+- (idea by coach) Vườn Chữ — bản dịch được vun trồng, lớn lên qua từng chương
+- (idea by coach) Lò Chữ — nơi luyện chữ như luyện kim
+- (insight) Ẩn dụ chở-qua-sông (đò, bến, bờ) khớp đúng nghĩa gốc của translate (trans-latus: mang qua); ẩn dụ nhà (trai, hiên, bếp) khớp câu định vị nơi bản dịch sống
+- (technique) started Proverb Mining — thành ngữ, điển cố Hán/Việt về chữ, dịch, sự kỹ lưỡng
+- (idea by coach) Tín Đạt Nhã (信達雅) — ba chuẩn dịch thuật của Nghiêm Phục; dịch giả Trung-Việt nào cũng biết
+- (idea by coach) Đạt Nhã — rút gọn, bỏ Tín cho dễ đọc; đạt mà nhã
+- (idea by coach) Nhã (雅) — một chữ: thanh nhã; chuẩn cao nhất trong Tín Đạt Nhã
+- (idea by coach) Faithful — bản tiếng Anh của Tín
+- (idea by coach) Thôi Xao (推敲) — Giả Đảo cân nhắc giữa đẩy và gõ cửa: điển cố gốc của việc cân chữ; đúng luận điểm chất lượng hơn tốc độ
+- (idea by coach) Tuiqiao — pinyin của Thôi Xao cho người dùng quốc tế
+- (idea by coach) Nhất Tự (一字) — từ Nhất tự thiên kim: một chữ đáng nghìn vàng
+- (idea by coach) Thiên Kim (千金) — nghìn vàng; nhưng dễ đọc thành tên người/tiểu thư
+- (idea by coach) Chữ Ngàn Vàng — Nhất tự thiên kim thuần Việt
+- (idea by coach) Chữ Tâm — Truyện Kiều: chữ tâm kia mới bằng ba chữ tài; người dịch là trung tâm
+- (idea by coach) Đắc Ý (得意) — Trang Tử: đắc ý vong ngôn, nắm được ý thì quên lời; triết lý dịch nghĩa. Nghĩa thường ngày là hả hê, vui
+- (idea by coach) Tri Âm (知音) — Bá Nha–Tử Kỳ: người dịch là tri âm của tác giả
+- (idea by coach) Điểm Nhãn (點睛) — vẽ rồng điểm mắt: nét cuối cùng do người biên tập đặt, AI chỉ vẽ thân rồng
+- (idea by coach) Tri Tân (知新) — ôn cố tri tân: vòng phản hồi, lần sau dịch sát hơn
+- (idea by coach) Ma Châm — mài sắt nên kim (磨杵成針): kiên trì từng chương
+- (idea by coach) Tải Đạo (載道) — văn dĩ tải đạo: chữ chở đạo lý
+- (idea by coach) Thư Hương (書香) — hương sách, nếp nhà chữ nghĩa
+- (idea by coach) Ý Ngoại (意外) — ý tại ngôn ngoại; nhưng tiếng Việt đọc như bất ngờ, dễ lệch nghĩa
+- (idea by coach) Văn Hay — rút từ văn hay chữ tốt
+- (idea by coach) Cẩm Tú (錦繡) — gấm thêu: văn chương đẹp
+- (idea by coach) Lời Hay — gọn, thuần Việt, hơi chung chung
+- (idea by coach) Bút Sa — bút sa gà chết: chữ đã đặt là cam kết; hài, chắc chỉ hợp làm biệt danh
+- (insight) Điển cố Hán tạo được tên vừa rất hợp vừa ít trùng (Thôi Xao, Tri Âm, Tín Đạt Nhã), nhưng người dùng không đọc tiếng Trung cần một câu giải nghĩa đi kèm
+- (technique) started Time Shifting — người dịch thời dịch kinh, thời Nôm, thời Quốc ngữ 1900, và năm 2150 đặt tên gì
+- (idea by coach) Dịch Trường (譯場) — xưởng dịch kinh tập thể thời Đường; nghĩa đen: trường dịch
+- (idea by coach) Tứ Dịch Quán (四譯館) — cơ quan phiên dịch nhà Minh; quá cổ, dài
+- (idea by coach) Giải Âm (解音) — thuật ngữ lịch sử cho bản dịch Hán sang Việt (vd Truyền kỳ mạn lục giải âm); đúng nghề, gần như không trùng
+- (idea by coach) Diễn Nôm — chuyển văn Hán sang Nôm, nghề dịch gốc của người Việt
+- (idea by coach) Nôm — chữ Nôm, cây cầu Hán-Việt; một âm tiết, rất Việt. Rủi ro: Nôm Foundation, và nom là từ lóng tiếng Anh
+- (idea by coach) Diễn Ca — dịch rồi diễn thành văn vần; hơi lệch vì app không làm thơ
+- (idea by coach) Quốc Ngữ — thời Nguyễn Văn Vĩnh dịch hàng loạt tác phẩm ra chữ mới
+- (idea by coach) Vĩnh — gợi Nguyễn Văn Vĩnh, dịch giả lớn đầu thế kỷ 20; cũng nghĩa là lâu dài (dữ liệu sống lâu hơn phần mềm)
+- (idea by coach) Nam Phong — tạp chí dịch thuật 1917; đã là tên tạp chí lịch sử
+- (idea by coach) Máy Chữ — công cụ của người viết thế kỷ 20; giọng hoài cổ
+- (idea by coach) Bỉ Ngạn (彼岸) — bờ bên kia: dịch là đưa nghĩa sang bờ kia; cộng đồng truyện Trung quen hoa bỉ ngạn
+- (idea by coach) Đáo Ngạn — tới bờ; biến thể chủ động của Bỉ Ngạn
+- (idea by coach) Other Shore — Bỉ Ngạn tiếng Anh
+- (idea by coach) Huyền Trang — dịch giả kinh vĩ đại nhất; nhưng mang màu tôn giáo, tên người thật
+- (idea by coach) Rosetta — bia đá đa ngữ; đã bị Rosetta Stone chiếm
+- (idea by coach) Babel — tháp Babel; trùng rất nhiều sản phẩm dịch
+- (idea by coach) Lingua — năm 2150 gọi ngôn ngữ chung; quá chung
+- (idea by coach) Archivist — năm 2150 người giữ bản dịch là thủ thư; nhấn Library
+- (idea by coach) Scriptorium — giữ từ danh sách gốc; phòng chép sách tu viện
+- (idea by coach) Chương Hồi (章回) — thể tiểu thuyết chương hồi Trung Hoa; khớp mô hình Work/Chapter của app
+- (idea by coach) Hồi — một chữ: hồi trong chương hồi, cũng nghĩa là trở về (bản dịch có chỗ để về)
+- (idea by coach) Hạ Hồi — hạ hồi phân giải: câu kết chương quen thuộc với độc giả truyện Trung; dí dỏm
+- (idea by coach) Văn Khố (文庫) — kho văn; Nhật đọc là bunko; đúng trụ Library
+- (idea by coach) Bunko — Văn Khố đọc kiểu Nhật cho tên quốc tế; lệch sang Nhật
+- (insight) Giải Âm và Diễn Nôm là thuật ngữ nghề dịch thật của người Việt cổ: hiếm ai dùng làm tên sản phẩm nên khó trùng, và kể được một câu chuyện nguồn gốc
+- (technique) started Concept Blending — ghép hai khái niệm (dịch + nhà/mực/sách/bờ) thành tên lai, Việt và Anh
+- (idea by coach) Nhà Chữ — nơi bản dịch sống, thuần Việt, hai âm tiết
+- (idea by coach) Tổ Chữ — tổ chim của chữ: nơi ấp ủ, lớn lên
+- (idea by coach) Inkhouse — mực + nhà
+- (idea by coach) Inkhaven — mực + chốn nương thân
+- (idea by coach) Inkstead — mực + homestead: mảnh đất của riêng người dịch
+- (idea by coach) Inkfold — mực + nếp gấp/bầy: bản dịch gấp lại thành sách
+- (idea by coach) Verso — mặt sau trang giấy: bản dịch là mặt bên kia của nguyên tác
+- (idea by coach) Recto Verso — hai mặt trang: song ngữ đối chiếu
+- (idea by coach) Marginalia — ghi chú bên lề: nơi người dịch để lại quyết định
+- (idea by coach) Interlinea — dịch xen dòng; gợi màn hình song song nguồn-đích
+- (idea by coach) Palimpsest — giấy viết lại trên chữ cũ; quá khó đọc
+- (idea by coach) Glossa — gốc của glossary; Glossary là năng lực lõi
+- (idea by coach) Vellum — giấy da chép sách
+- (idea by coach) Quillhouse — bút lông + nhà
+- (idea by coach) Đối Chiếu — đặt hai văn bản cạnh nhau: thao tác lõi của app
+- (idea by coach) Song Ngữ — trực diện nhưng chung chung
+- (idea by coach) Song (雙) — một chữ: đôi, song song; tiếng Anh đọc là bài hát, gây lẫn
+- (idea by coach) Dịch Khố — kho bản dịch
+- (idea by coach) Thư Các (書閣) — gác sách
+- (idea by coach) Mực Nhà — mực của nhà mình: bản dịch mang giọng riêng
+- (idea by coach) Hanviet — gọi thẳng thành phần bắt buộc; mô tả hơn là thương hiệu
+- (idea by coach) Nghiên Mực — Inkstone thuần Việt đầy đủ, né trùng tên tiếng Anh
+- (idea by coach) Inkstone Studio — giữ Inkstone, thêm hậu tố để tách khỏi app học tiếng Trung
+- (idea by coach) Inksmith — thợ rèn mực: người dịch là thợ thủ công
+- (idea by coach) Wordwright — như playwright: người đóng chữ
+- (idea by coach) Lanternhouse — đèn + nhà; ghép Đèn Sách với nơi sống
+- (idea by coach) Inkpond — Mặc Trì tiếng Anh
+- (idea by coach) Pondus — trọng lượng (Latin); chữ có sức nặng; quá xa
+- (idea by coach) Shorelight — đèn bờ kia: ghép Bỉ Ngạn với Đèn Sách
+- (idea by coach) Two Shores — hai bờ ngôn ngữ
+- (idea by coach) Bờ Chữ — bờ của chữ, nơi nghĩa cập bến
+- (idea by coach) Dịch Gia — nhà của việc dịch; cũng nghĩa là dịch giả
+- (idea by coach) Trai Mực — Dịch Trai ghép mực
+- (idea by coach) Tuiqiao Studio — Thôi Xao + xưởng cho thị trường quốc tế
+- (idea by coach) Tri Âm Studio — người hiểu tác giả, trong một xưởng
+- (idea by coach) Nhã Dịch — dịch cho nhã; ghép Nhã với nghề
+- (idea by coach) Inkling — một chút mực / một chút linh cảm; chơi chữ tiếng Anh nhưng nhiều nơi đã dùng
+- (idea by coach) Kiln & Ink — lò và mực
+- (idea by coach) Grain — vân gỗ, vân giấy: dịch thuận vân chữ; chung
+- (idea by coach) Stonelight — nghiên đá + đèn
+- (insight) Tên ghép tiếng Anh với Ink dày đặc sản phẩm sẵn có; tên Hán Việt từ điển cố và thuật ngữ nghề mới là vùng ít người chiếm
+- (insight) Inkstone trùng hai app cùng mảng tiếng Trung; cứu được bằng cặp Nghiên (tên Việt) + Inkstone làm mô tả, hoặc hậu tố Studio, nhưng vẫn chung nhóm từ khoá trên App Store
+- (insight) Kiểm trùng 2026-12-04 (gh search repos + WebSearch): inkstone có 5 repo, lớn nhất 1215 sao, và skishore/inkstone 434 sao là app viết chữ Hán; Verso bị chiếm dày (5370 sao); 推敲 (Thôi Xao) có một app iOS/Mac tiếng Trung ít đánh giá và vài repo nhỏ; Tri Âm, Giải Âm, Bỉ Ngạn không thấy app nào. Không thấy chưa phải là không có
+- (insight) Nghiên, Mặc Trì, Thôi Xao và Mài Mực là MỘT ý mặc bốn áo: chậm mà kỹ. Thôi Xao là bản duy nhất nói thẳng hành vi cân chữ, nên là đại diện mạnh nhất của nhóm
+- (insight) Điểm Nhãn (AI vẽ thân rồng, người điểm mắt) diễn đạt trụ 1 gọn nhất, nhưng hợp làm câu khẩu hiệu hoặc tên tính năng duyệt hơn tên app; Tín Đạt Nhã cũng vậy
+- (insight) Hồi giải cùng lúc hai trụ: chương hồi (mô hình Work/Chapter) và trở về (Library là nơi bản dịch sống)
+- (insight) Kết quả tìm Giải Âm trôi sang app dịch giọng nói: người dùng hiện đại có thể đọc âm là âm thanh. Cần câu giải nghĩa đi kèm
+- (insight) Bỉ Ngạn trong truyện Trung gắn với hoa nơi âm phủ; đẹp nhưng mang màu tang, rủi ro cho một công cụ làm việc hằng ngày
+- (decision) Danh sách rút gọn chuyển Sally: (1) Thôi Xao 推敲 (2) Tri Âm 知音 (3) Giải Âm 解音 (4) Nghiên, giữ Inkstone chỉ làm mô tả (5) Hồi 回 làm phương án bất ngờ; Điểm Nhãn và Tín Đạt Nhã chuyển thành ứng viên khẩu hiệu

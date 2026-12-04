@@ -1,0 +1,27 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Phác tên + dấu</title>
+<style>
+:root{--bg:#f4f1ea;--sf:#fbfaf6;--ink:#2b2723;--mute:#6b6459;--pri:#2f5d63;--line:#e2dccf;--dk:#201e1b;--dkink:#e8e3d8;--dkpri:#7fb3ba}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Source Sans 3",-apple-system,system-ui,sans-serif;padding:32px}
+h1{font:600 22px/1.3 "Source Serif 4",Georgia,serif;margin:0 0 4px}p.lede{color:var(--mute);margin:0 0 28px;max-width:70ch}
+.row{display:grid;grid-template-columns:260px 1fr;gap:28px;background:var(--sf);border:1px solid var(--line);border-radius:9px;padding:24px;margin-bottom:20px}
+.lock{display:flex;align-items:center;gap:14px}.wm{font:600 30px/1.1 "Source Serif 4",Georgia,serif}.han{font:400 15px "Noto Serif CJK TC","Songti TC",serif;color:var(--mute);letter-spacing:.2em}
+.tests{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}.t{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.dark{background:var(--dk);padding:10px;border-radius:6px}.why{font-size:14px;color:var(--mute);margin-top:10px}
+.k{display:inline-block;font:600 12px system-ui;padding:2px 8px;border-radius:3px;background:#e6eeee;color:var(--pri);margin-bottom:8px}
+</style></head><body>
+<h1>Ba tên đứng đầu, mỗi tên một dấu</h1>
+<p class="lede">Bản phác nhanh để chọn hướng, chưa phải logo cuối. Màu lấy thẳng từ hệ thiết kế hiện có: giấy ngà, mực nâu đen, xanh mực là màu nhấn duy nhất. Mỗi dấu được thử ở 128px, nền tối, một màu, và cỡ favicon 32px.</p>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="door" viewBox="0 0 64 64"><rect x="14" y="12" width="16" height="40" rx="1.5" fill="currentColor"/><path d="M34 12 L50 16 L50 48 L34 52 Z" fill="currentColor" opacity=".55"/><circle cx="45" cy="33" r="2.6" fill="var(--knock,#fbfaf6)"/></symbol>
+<symbol id="zither" viewBox="0 0 64 64"><path d="M22 18 Q10 32 22 46" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M42 18 Q54 32 42 46" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="32" cy="32" r="5" fill="currentColor"/></symbol>
+<symbol id="stone" viewBox="0 0 64 64"><rect x="14" y="10" width="36" height="44" rx="9" stroke="currentColor" stroke-width="5" fill="none"/><ellipse cx="32" cy="22" rx="10" ry="5" fill="currentColor"/><path d="M22 36 H42" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".55"/></symbol>
+</defs></svg>
+<script>
+const rows=[
+ {id:'door',k:'1 · Thôi Xao',name:'Thôi Xao',han:'推 敲',why:'Dấu: hai cánh cửa, một cánh đang được đẩy, chấm nhỏ là tiếng gõ. Kể đúng điển cố Giả Đảo: đẩy hay gõ, cân đến từng chữ.'},
+ {id:'zither',k:'2 · Tri Âm',name:'Tri Âm',han:'知 音',why:'Dấu: hai vòng cung hướng vào nhau quanh một điểm, hai tâm hồn cộng hưởng (Bá Nha và Tử Kỳ). Người dịch là tri âm của tác giả.'},
+ {id:'stone',k:'3 · Nghiên',name:'Nghiên',han:'硯 · Inkstone',why:'Dấu: nghiên nhìn từ trên xuống, có hố mực và nét mực đã mài. Hiền và dễ nhận, nhưng giống nhiều biểu tượng ghi chú khác.'}];
+const ic=(id,s,bg,fg,kn)=>`<svg width="${s}" height="${s}" viewBox="0 0 64 64" style="color:${fg};--knock:${kn}"><rect width="64" height="64" rx="14" fill="${bg}"/><use href="#${id}"/></svg>`;
+document.write(rows.map(r=>`<div class="row"><div><span class="k">${r.k}</span><div class="lock">${ic(r.id,56,'#2f5d63','#fbfaf6','#2f5d63')}<div><div class="wm">${r.name}</div><div class="han">${r.han}</div></div></div><div class="why">${r.why}</div></div>
+<div class="tests"><div class="t">${ic(r.id,128,'#2f5d63','#fbfaf6','#2f5d63')}128px</div><div class="t"><div class="dark">${ic(r.id,108,'#26241f','#7fb3ba','#26241f')}</div>nền tối</div><div class="t">${ic(r.id,108,'#fbfaf6','#2b2723','#fbfaf6')}một màu</div><div class="t">${ic(r.id,32,'#2f5d63','#fbfaf6','#2f5d63')}32px</div><div class="t">${ic(r.id,16,'#2f5d63','#fbfaf6','#2f5d63')}16px</div></div></div>`).join(''));
+</script></body></html>
