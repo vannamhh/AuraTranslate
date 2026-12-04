@@ -28,6 +28,7 @@ import { initTheme } from './tokens/themeState'
 import { attachKeyboard, detectIsMac, dispatch, installCommands } from './commands'
 import type { ModeId } from './commands'
 import { currentMode, setMode } from './modes/modeState'
+import { keymapIsBlocked } from './keymapBlocked'
 import { bootstrapReadingPreferences, loadBootstrapConfig, putConfig } from './config/bootstrap'
 // Story 2.3 — AD-35 vế (e): flush bản dịch chưa lưu TRƯỚC khi cửa sổ đóng.
 import {
@@ -52,7 +53,7 @@ import {
   splitCurrentSegment,
   wireExitFlush,
 } from './panels/editorPanelState'
-import { openSentenceMenu, sentenceMenuIsOpen } from './panels/sentenceMenuState'
+import { openSentenceMenu } from './panels/sentenceMenuState'
 import { clearSourceCuts } from './editorClearSourceCuts'
 // ── Story 4.9 — vùng chọn NHIỀU segment trong lưới (Decision 1, batch input) ─────────
 //
@@ -101,7 +102,6 @@ import {
   cancelImportPreviewImageDownload,
   confirmImportPreview,
   confirmImportPreviewBlockRange,
-  importPreviewIsOpen,
   jumpImportPreviewToCleanupRules,
   translateImportPreviewVisibleBlocks,
   translateImportPreviewFocusedBlock,
@@ -123,7 +123,6 @@ import {
 // RIÊNG — xem doc-comment đầu tệp đó cho lý do không dùng chung với `importPreviewState.ts`.
 import {
   acceptAllBilingualProposals,
-  bilingualImportPreviewIsOpen,
   cancelBilingualImportPreview,
   confirmBilingualImportPreview,
   focusFirstBilingualMismatch,
@@ -229,7 +228,6 @@ import { installTimingProbe, markDispatch } from './panels/lookupTiming'
 // ⚠️ Cùng lý do và cùng cửa với `lookupPanelState.ts`: `dictSourcesState.ts` dùng `ref` của
 // Vue và gọi `@tauri-apps/api` xuyên qua `config/dict.ts`.
 import {
-  attributionIsOpen,
   closeAttribution,
   closeLicenseText,
   copyAimedCredit,
@@ -257,7 +255,6 @@ import {
 // ⚠️ Cùng lý do và cùng cửa với `lookupHistoryState.ts`: `config/shortcutsState.ts` dùng
 // `ref`/`computed` của Vue và gọi `@tauri-apps/api` xuyên qua `config/bootstrap.ts`.
 import {
-  captureIsArmed,
   captureShortcut,
   resetShortcut,
   unassignShortcut,
@@ -313,23 +310,16 @@ import { tmFuzzyCommandDeps } from './tmFuzzyCommandDeps'
 import { exportCommandDeps } from './exportCommandDeps'
 import { readingExportCommandDeps } from './readingExportCommandDeps'
 import { libraryWorkPageCommandDeps } from './libraryWorkPageCommandDeps'
-import { chapterMergeOverlayIsOpen } from './chapterMergeState'
-import { chapterSplitOverlayIsOpen } from './chapterSplitState'
 import { reviewerImportCommandDeps } from './reviewerImportCommandDeps'
 import { alignmentCommandDeps } from './alignmentCommandDeps'
-import { alignmentOverlayIsOpen } from './alignmentState'
 import { reviewModeCommandDeps } from './reviewModeCommandDeps'
-import { installReviewerImportHooks, reviewerImportOverlayIsOpen } from './reviewerImportState'
+import { installReviewerImportHooks } from './reviewerImportState'
 import { resetReviewMode } from './reviewModeState'
-import { exportOverlayIsOpen } from './exportState'
 import {
   closeLibraryImportOverlay,
-  libraryImportOverlayIsOpen,
 } from './modes/libraryImportOverlayState'
 import { tmManageCommandDeps } from './tmManageCommandDeps'
-import { paletteCommandDeps, paletteIsOpen } from './paletteState'
-import { tmImportOverlayIsOpen } from './tmImportState'
-import { tmManageOverlayIsOpen } from './tmManageState'
+import { paletteCommandDeps } from './paletteState'
 // ── Story 3.8 — lớp phủ "Duyệt hàng loạt một phím" (FR53/FR55) ───────────────────────
 //
 // ⚠️ Cùng lý do và cùng cửa với `glossarySettingsState.ts`: `glossaryQueueState.ts` dùng
@@ -343,7 +333,6 @@ import {
   nextGlossaryQueueCandidate,
   openGlossaryQueue,
   prevGlossaryQueueCandidate,
-  queueOverlayIsOpen,
   rejectGlossaryQueueCandidate,
   rescanGlossaryQueue,
   translateGlossaryContextReference,
@@ -352,7 +341,6 @@ import {
   acceptGlossaryHarvestRow,
   acceptGlossaryHarvestSelected,
   closeGlossaryHarvest,
-  harvestOverlayIsOpen,
   nextGlossaryHarvestRow,
   openGlossaryHarvest,
   prevGlossaryHarvestRow,
@@ -369,7 +357,6 @@ import {
   deleteGlossaryManageEntry,
   exportGlossaryManageTier,
   manageExchangeTier,
-  manageOverlayIsOpen,
   nextGlossaryManageRow,
   openGlossaryManage,
   prevGlossaryManageRow,
@@ -383,7 +370,6 @@ import {
 import {
   cancelGlossaryImportPreview,
   confirmGlossaryImportPreview,
-  importOverlayIsOpen,
   openGlossaryImportPreviewOverlay,
 } from './glossaryImportState'
 // ── Story 6.8 — lớp phủ "Cài đặt" (NFR19, AD-41) ──────────────────────────────────────
@@ -401,15 +387,13 @@ import {
   openSettingsToAiConfig,
   openSettingsToPrivacy,
   openSettingsToSection,
-  settingsOverlayIsOpen,
-  settingsOwnsChord,
 } from './settingsState'
 import { initUserLayoutPresets } from './layout/layoutPresetState'
 // ── Story 4.4 — lớp phủ "Thư viện prompt" (FR69) ─────────────────────────────────────
 //
 // ⚠️ Cùng lý do và cùng cửa với `settingsState.ts`: `promptLibraryState.ts` dùng `ref` của
 // Vue và (qua `promptSetState.ts`) gọi `@tauri-apps/api` xuyên qua `config/promptset.ts`.
-import { closePromptLibrary, openPromptLibrary, promptLibraryOverlayIsOpen } from './promptLibraryState'
+import { closePromptLibrary, openPromptLibrary } from './promptLibraryState'
 // ── Story 4.5 — lớp phủ "Xem trước lượt nhập bộ prompt" (FR79/NFR9, AD-48) ───────────
 //
 // Cùng lý do và cùng cửa với `glossaryImportState.ts`: `promptSetImportState.ts` dùng
@@ -418,7 +402,6 @@ import {
   cancelPromptImportPreview,
   confirmPromptImportPreview,
   openPromptImportPreviewOverlay,
-  promptImportOverlayIsOpen,
 } from './promptSetImportState'
 // ── Story 4.7 — "Xem prompt cuối cùng đã gửi" (FR71, AD-14) ──────────────────────────
 //
@@ -427,7 +410,6 @@ import {
 // (bộ prompt hiệu lực, Story 4.4) đọc thẳng từ `promptSetState.ts` — cùng nguồn sự thật mà
 // `AiTranslationPanel.vue` đã dùng, không một bản chép thứ hai của "bộ đang chọn".
 import {
-  aiPromptInspectorIsOpen,
   assembleCurrentAiPrompt,
   closeAiPromptInspector,
   openAiPromptInspector,
@@ -437,10 +419,6 @@ import { aiTranslateHandlers } from './aiTranslateHandlers'
 import { aiPromptInspectorHandlers } from './aiPromptInspectorHandlers'
 import { proofreadHandlers } from './proofreadHandlers'
 import { conventionHandlers } from './conventionHandlers'
-import { conventionManageIsOpen } from './conventionManageState'
-import { conventionReplaceIsOpen } from './conventionReplaceState'
-import { proofreadMemoryIsOpen } from './proofreadMemoryState'
-import { proofreadScopeIsOpen } from './proofreadState'
 // ── Story 5.11 — "Chế độ đọc: typography và bố cục đọc dài" (FR11) ──────────────────
 //
 // ⚠️ Cùng lý do và cùng cửa với `librarySearch.ts`: `readingState.ts` là một module Vue
@@ -1215,43 +1193,7 @@ async function boot(): Promise<void> {
     // `aria-modal` and `trapTab`, and a layout-preset chord behind it would rebuild the panels
     // and orphan `returnFocusTo`.
     void attachKeyboard(window, {
-      isBlocked: (event) =>
-        sentenceMenuIsOpen() ||
-        attributionIsOpen.value ||
-        captureIsArmed.value ||
-        queueOverlayIsOpen.value ||
-        harvestOverlayIsOpen.value ||
-        manageOverlayIsOpen.value ||
-        paletteIsOpen.value ||
-        tmManageOverlayIsOpen.value ||
-        tmImportOverlayIsOpen.value ||
-        exportOverlayIsOpen.value ||
-        chapterMergeOverlayIsOpen.value ||
-        chapterSplitOverlayIsOpen.value ||
-        libraryImportOverlayIsOpen.value ||
-        (currentMode.value === 'library' &&
-          (importPreviewIsOpen.value || bilingualImportPreviewIsOpen.value)) ||
-        reviewerImportOverlayIsOpen.value ||
-        alignmentOverlayIsOpen.value ||
-        importOverlayIsOpen.value ||
-        // Story 6.8 — cùng lý do `attributionIsOpen`: `SettingsOverlay.vue` khai
-        // `aria-modal="true"` và `trapTab`; không chặn ở đây thì một hợp âm đổi preset bố
-        // cục phía sau nó vẫn chạy được, gọi `api.clear()` và làm `returnFocusTo` của lớp
-        // phủ ôm một node đã rời DOM (UX-DR17 vỡ im lặng, đúng khuyết tật Story 1.19 đã bắt).
-        (settingsOverlayIsOpen.value && !settingsOwnsChord(event)) ||
-        // Story 4.4 — cùng lý do hệt `settingsOverlayIsOpen`: `PromptLibraryOverlay.vue`
-        // cũng khai `aria-modal="true"` và `trapTab`.
-        promptLibraryOverlayIsOpen.value ||
-        // Story 4.5 — cùng lý do hệt `importOverlayIsOpen` (Glossary): `PromptImportOverlay.vue`
-        // cũng khai `aria-modal="true"` và `trapTab`.
-        promptImportOverlayIsOpen.value ||
-        // Story 4.7 — cùng lý do hệt `promptLibraryOverlayIsOpen`: `AiPromptInspectorOverlay.vue`
-        // cũng khai `aria-modal="true"` và `trapTab`.
-        aiPromptInspectorIsOpen.value ||
-        proofreadScopeIsOpen.value ||
-        proofreadMemoryIsOpen.value ||
-        conventionManageIsOpen.value ||
-        conventionReplaceIsOpen.value,
+      isBlocked: keymapIsBlocked,
     })
   } catch (err) {
     // ⚠️ Cố ý KHÔNG đi qua `t()`: lượt cài đặt vừa gãy, nên mọi giả định về trạng thái ứng

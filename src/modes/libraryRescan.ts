@@ -293,6 +293,7 @@ export async function openCurrentLibraryWorkFolder(): Promise<void> {
 
 export function beginLibraryWorkDelete(): void {
   if (!libraryWorksHaveLoaded.value || workDeleteBusy.value) return
+  if (workDeleteAsk.value !== null || rescanBusy.value) return
   const work = currentLibraryWork.value
   if (work === null) return
 
@@ -312,17 +313,18 @@ export function cancelLibraryWorkDelete(): void {
  */
 export async function confirmLibraryWorkDelete(): Promise<void> {
   const ask = workDeleteAsk.value
-  if (ask === null || workDeleteBusy.value) return
+  if (ask === null || workDeleteBusy.value || rescanBusy.value) return
 
   workDeleteBusy.value = true
   lastError.value = null
-  const wasOpen = openWorkId.value === ask.workId
   const result = await deleteLibraryWork(ask.workId)
   workDeleteAsk.value = null
   workDeleteBusy.value = false
 
   if (result.error !== null) lastError.value = result.error
-  const closed = wasOpen && (result.error === null || result.error.code === 'work.delete_failed')
+  const closed =
+    openWorkId.value === ask.workId &&
+    (result.error === null || result.error.code === 'work.delete_failed')
   if (closed) await leaveVanishedWork()
   else await loadWorks()
   await Promise.all([rerunLibrarySearch(), loadLibraryOrphans()])

@@ -18,3 +18,28 @@ Lưu ý cho Phase 2:
 - R2 gỡ nhánh "tìm thấy ở chỗ mới": ca đổi chỗ đỏ (nhận Ok thay vì `work_not_found`). Ca mất thư mục là ca gốc `a_folder_already_gone_counts_as_deleted`, khôi phục nguyên ý.
 - R3 gộp Library về `WorkDeleteFailed`: hai ca khoá Library đỏ; cho đường Chương dùng hàm Library: `a_work_folder_that_cannot_be_deleted...` (chapter_delete_contract) đỏ.
 - R4 vô hiệu `guard.contains` (kiểm nối Chương): cả hai ca nối Chương đỏ.
+
+## Phase 2 (Webview) và Phase 3 (tests) — xong
+
+Chưa commit. Không đụng `src-tauri/`.
+
+Đổi:
+- Module mới `src/keymapBlocked.ts` xuất `keymapIsBlocked(event)`: danh sách `isBlocked` dời nguyên trạng từ `main.ts` (bỏ các chú thích lịch sử), thêm `libraryWorkDeleteAsk.value !== null`. `main.ts` nhập nó và truyền `isBlocked: keymapIsBlocked`. Module không có mã cấp module, không nhập `main.ts`.
+- `LibraryMode.vue`: `@keydown.tab="trapWorkDeleteTab($event)"` trên scrim (xoay vòng giữa các nút chưa vô hiệu của panel); mục "Xoá Tác phẩm…" `:disabled` thêm `libraryRescanBusy`.
+- `libraryRescan.ts`: `begin` dừng khi câu hỏi đã mở hoặc `rescanBusy`; `confirm` dừng khi `rescanBusy`; `closed` đọc `openWorkId.value === ask.workId` SAU `await`.
+- Hai cổng phải theo: `scripts/check-commands.mjs` thêm `LibraryMode.vue::trapWorkDeleteTab` (`R_FOCUS_TRAP`); `scripts/check-tokens.mjs` nâng `FILE_FLOOR` 209 → 223 (thêm một tệp `src/` đẩy 209 xuống dưới 80% của 262, cổng tự chỉ ra số 223).
+- Tests: describe mới cuối `tests/frontend/libraryWorks.test.ts` (6 ca): làm tươi sau xoá, vị từ thật chặn hợp âm, `main.ts` truyền đúng vị từ (quét dòng mã, bỏ dòng chú thích), Tab/Shift+Tab, đua `openWorkId`, `rescanBusy`/ask đã mở.
+
+Đối chứng (gỡ thật, chạy lại `libraryWorks.test.ts`, khôi phục):
+- Gỡ cờ W1 khỏi `keymapBlocked.ts`: ca vị từ đỏ.
+- Gỡ `@keydown.tab`: ca Tab đỏ.
+- `main.ts` đổi thành `isBlocked: () => false`: ca nối dây đỏ.
+- `closed` về đọc trước `await`: ca đua `openWorkId` đỏ.
+- Gỡ từng vế W3 (ask đã mở · rescanBusy ở begin · rescanBusy ở confirm · `:disabled` menu): đúng ca W3 đỏ mỗi lần.
+
+Chạy: `libraryWorks.test.ts` 80/80, `settingsState` + `palette` 38/38, `npm run build` xanh, `check:i18n` `check:tokens` `check:commands` `check:lint` `check:panel-refs` `check:doc-refs` `check:layout` `check:deps` exit 0.
+
+Còn lại / chú ý:
+- `library.work_not_found` (thư mục dời): đường hiện có (không đóng ⇒ `loadWorks()` + hiện lỗi) đủ; không thêm UX.
+- Phép kiểm "không đóng khi A xoá mà B mở" chỉ canh danh tính/mode, không spy `leaveVanishedWork` (ES module).
+- Chưa chạy toàn bộ vitest, e2e, `check:gates`.

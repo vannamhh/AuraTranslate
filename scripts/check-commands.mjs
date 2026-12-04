@@ -2613,6 +2613,7 @@ const HANDLER_TABLE = {
   },
   'src/DropdownMenu.vue::onKeydown': { nonCommand: R_MENU_CLOSE },
   'src/modes/LibraryMode.vue::aimWork': { nonCommand: R_CURSOR_IMPORTED },
+  'src/modes/LibraryMode.vue::trapWorkDeleteTab': { nonCommand: R_FOCUS_TRAP },
   'src/modes/LibraryMode.vue::onGridKeydown': {
     ids: ['library.open_work', 'library.work_next', 'library.work_prev'],
   },

@@ -1447,3 +1447,195 @@ describe('config adapters: chapter_started refresh', () => {
     },
   )
 })
+
+describe('xoá Tác phẩm: làm tươi sau xoá, cửa chặn hợp âm, bẫy Tab, đua với danh tính và Quét lại', () => {
+  let wrapper: ReturnType<typeof mount> | null = null
+
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = null
+  })
+
+  const searchHit = (workId: string, name: string) => ({
+    work_id: workId,
+    work_name: name,
+    chapter_id: 1,
+    chapter_ord: 1,
+    chapter_title: 'C1',
+    segment_id: 1,
+    field: 'target',
+    snippet: 'x',
+    match_kind: 'exact',
+    segment_ord: 1,
+    segment_status: 'confirmed',
+    work_status: 'in_progress',
+    source_lang: 'zh',
+  })
+
+  async function setup(gate: Promise<unknown> | null = null) {
+    vi.resetModules()
+    let remaining: unknown[] = [WORK_ROW_A, WORK_ROW_B]
+    mockInvoke.mockImplementation(async (cmd: string) => {
+      if (cmd === 'library_list_works') {
+        return { total: remaining.length, matched: remaining.length, works: remaining, genres: [], source_langs: [] }
+      }
+      if (cmd === 'library_delete_work') {
+        if (gate !== null) await gate
+        remaining = remaining.slice(1)
+        return null
+      }
+      if (cmd === 'library_list_orphans') return []
+      if (cmd === 'library_search') {
+        const hits = (remaining as { work_id: string; name: string }[]).map((w) => searchHit(w.work_id, w.name))
+        return {
+          hits,
+          total: hits.length,
+          indexed_segments: 5,
+          short_query: false,
+          truncated: false,
+          mode: 'exact',
+          effective_mode: 'exact',
+          widened: false,
+          works_total: 5,
+          works_with_text: 5,
+          scope: 'both',
+          chapters_total: 2,
+          chapters_filtered_out: 0,
+          work_counts: [],
+          source_counts_capped: false,
+        }
+      }
+      throw { code: 'work.none_open', message_key: 'err.work.none_open', params: {}, retryable: false }
+    })
+    const { default: LibraryMode } = await import('../../src/modes/LibraryMode.vue')
+    const works = await import('../../src/modes/libraryWorks')
+    const rescan = await import('../../src/modes/libraryRescan')
+    const search = await import('../../src/modes/librarySearch')
+    const identity = await import('../../src/openWorkIdentity')
+    const modes = await import('../../src/modes/modeState')
+    const blocked = await import('../../src/keymapBlocked')
+    const { installCommands } = await import('../../src/commands')
+    installCommands({
+      beginLibraryWorkDelete: rescan.beginLibraryWorkDelete,
+      confirmLibraryWorkDelete: rescan.confirmLibraryWorkDelete,
+      cancelLibraryWorkDelete: rescan.cancelLibraryWorkDelete,
+    } as unknown as CommandDeps)
+    wrapper = mount(LibraryMode, { attachTo: document.body })
+    await works.loadWorks()
+    await wrapper.vm.$nextTick()
+    return { works, rescan, search, identity, modes, blocked }
+  }
+
+  const callsOf = (cmd: string): number => mockInvoke.mock.calls.filter((c) => c[0] === cmd).length
+
+  it('sau xoá: `library_search` chạy lại, nhóm của Tác phẩm đã xoá biến mất, mồ côi tải lại', async () => {
+    const { works, rescan, search } = await setup()
+    search.librarySearchQuery.value = 'x'
+    await search.runLibrarySearch()
+    expect(search.librarySearchGroups.value.map((g) => g.workId)).toEqual(['id-a', 'id-b'])
+    const searches = callsOf('library_search')
+    const orphans = callsOf('library_list_orphans')
+
+    rescan.beginLibraryWorkDelete()
+    await rescan.confirmLibraryWorkDelete()
+
+    expect(callsOf('library_search')).toBe(searches + 1)
+    expect(callsOf('library_list_orphans')).toBe(orphans + 1)
+    expect(search.librarySearchGroups.value.map((g) => g.workId)).toEqual(['id-b'])
+    expect(works.libraryWorks.value.map((w) => w.work_id)).toEqual(['id-b'])
+  })
+
+  it('câu hỏi đang mở: vị từ thật của `main.ts` chặn hợp âm, Huỷ thì mở lại', async () => {
+    const { rescan, blocked } = await setup()
+    const chord = { code: 'Digit2', metaKey: true }
+    expect(blocked.keymapIsBlocked(chord)).toBe(false)
+    rescan.beginLibraryWorkDelete()
+    expect(blocked.keymapIsBlocked(chord)).toBe(true)
+    rescan.cancelLibraryWorkDelete()
+    expect(blocked.keymapIsBlocked(chord)).toBe(false)
+  })
+
+  it('`main.ts` truyền đúng vị từ đó cho `attachKeyboard`', async () => {
+    const { readFileSync } = await import('node:fs')
+    const code = readFileSync('src/main.ts', 'utf8')
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('//'))
+      .join('\n')
+    expect(code).toMatch(/attachKeyboard\(window, \{\s*isBlocked: keymapIsBlocked,?\s*\}\)/)
+  })
+
+  it('Tab từ nút cuối quay về nút đầu, Shift+Tab từ nút đầu về nút cuối', async () => {
+    const { rescan } = await setup()
+    rescan.beginLibraryWorkDelete()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const dialog = wrapper!.find('[data-library-work-delete-dialog]')
+    const confirm = wrapper!.find<HTMLButtonElement>('[data-library-work-delete-confirm]').element
+    const cancel = wrapper!.find<HTMLButtonElement>('[data-library-work-delete-cancel]').element
+
+    cancel.focus()
+    await dialog.trigger('keydown', { key: 'Tab' })
+    expect(document.activeElement).toBe(confirm)
+
+    await dialog.trigger('keydown', { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(cancel)
+  })
+
+  it('`openWorkId` đổi sang B khi lệnh xoá A còn chờ: không rời Tác phẩm, B vẫn mở', async () => {
+    let release: (value: unknown) => void = () => undefined
+    const gate = new Promise((resolve) => {
+      release = resolve
+    })
+    const { rescan, identity, modes } = await setup(gate)
+    identity.setOpenWork('id-a', 'A')
+    modes.setMode('workspace')
+    rescan.beginLibraryWorkDelete()
+    const pending = rescan.confirmLibraryWorkDelete()
+
+    identity.setOpenWork('id-b', 'B')
+    release(null)
+    await pending
+
+    expect(identity.openWorkId.value).toBe('id-b')
+    expect(modes.currentMode.value).toBe('workspace')
+  })
+
+  it('đang Quét lại: `begin` không mở câu hỏi, `confirm` không gọi lệnh, mục menu bị vô hiệu', async () => {
+    const { rescan } = await setup()
+    rescan.beginLibraryWorkDelete()
+    expect(rescan.libraryWorkDeleteAsk.value).not.toBeNull()
+    rescan.cancelLibraryWorkDelete()
+
+    let release: (value: unknown) => void = () => undefined
+    const gate = new Promise((resolve) => {
+      release = resolve
+    })
+    mockInvoke.mockImplementation(async (cmd: string) => {
+      if (cmd === 'library_rescan') await gate
+      if (cmd === 'library_list_orphans') return []
+      throw { code: 'work.none_open', message_key: 'err.work.none_open', params: {}, retryable: false }
+    })
+    rescan.beginLibraryWorkDelete()
+    const rescanning = rescan.rescanLibraryFolder()
+    expect(rescan.libraryRescanBusy.value).toBe(true)
+    await wrapper!.vm.$nextTick()
+    expect(wrapper!.find('[data-library-work-delete-begin]').attributes('disabled')).toBeDefined()
+    const deletes = callsOf('library_delete_work')
+    await rescan.confirmLibraryWorkDelete()
+    expect(callsOf('library_delete_work')).toBe(deletes)
+    rescan.cancelLibraryWorkDelete()
+
+    rescan.beginLibraryWorkDelete()
+    expect(rescan.libraryWorkDeleteAsk.value).toBeNull()
+    release({})
+    await rescanning
+  })
+
+  it('câu hỏi đã mở: `begin` lần hai không đổi câu hỏi sang Tác phẩm khác', async () => {
+    const { rescan, works } = await setup()
+    rescan.beginLibraryWorkDelete()
+    const first = rescan.libraryWorkDeleteAsk.value?.workId
+    works.aimLibraryWork(1)
+    rescan.beginLibraryWorkDelete()
+    expect(rescan.libraryWorkDeleteAsk.value?.workId).toBe(first)
+  })
+})
