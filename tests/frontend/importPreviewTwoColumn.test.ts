@@ -386,12 +386,12 @@ describe('màn xem trước mở nhưng đã đổi sang tab khác', () => {
 })
 
 describe('cổng phím tắt toàn cục', () => {
-  it('main.ts chặn phím toàn cục khi bất kỳ màn xem trước đang mở', async () => {
+  it('keymapBlocked.ts chặn phím toàn cục khi bất kỳ màn xem trước đang mở', async () => {
     const { readFileSync } = await import('node:fs')
-    const source = readFileSync('src/main.ts', 'utf8')
-    const start = source.indexOf('isBlocked: (event) =>')
+    const source = readFileSync('src/keymapBlocked.ts', 'utf8')
+    const start = source.indexOf('export function keymapIsBlocked(')
     expect(start).toBeGreaterThan(-1)
-    const block = source.slice(start, source.indexOf('}', start + 200) + 1)
+    const block = source.slice(start)
     for (const flag of ['importPreviewIsOpen', 'bilingualImportPreviewIsOpen', 'libraryImportOverlayIsOpen']) {
       expect(block, flag).toContain(`${flag}.value`)
     }

@@ -162,10 +162,10 @@ describe('a proofreader that is never called makes no call', () => {
 })
 
 describe('proofread wiring in source', () => {
-  it('main.ts spreads proofreadHandlers and blocks chords while the chooser is open', () => {
+  it('main.ts spreads proofreadHandlers and keymapBlocked.ts blocks chords while the chooser is open', () => {
     const main = codeLines('src/main.ts')
     expect(main.some((l) => l.trim() === '...proofreadHandlers,')).toBe(true)
-    expect(main.some((l) => l.includes('proofreadScopeIsOpen.value'))).toBe(true)
+    expect(codeLines('src/keymapBlocked.ts').some((l) => l.includes('proofreadScopeIsOpen.value'))).toBe(true)
   })
 
   it.each(['src/modes/libraryChapters.ts', 'src/modes/libraryImport.ts', 'src/panels/editorPanelState.ts'])('%s resets the proofread state', (path) => {
