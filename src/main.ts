@@ -1212,7 +1212,7 @@ async function boot(): Promise<void> {
         'line-height:var(--leading-ui-mono);color:var(--color-error);' +
         'background:var(--color-background);height:100vh;overflow:auto;box-sizing:border-box'
       box.textContent =
-        'AuraTranslate không khởi động được.\n\n' +
+        'Thôi Xao không khởi động được.\n\n' +
         'Lượt đăng ký thao tác hoặc lượt dựng bàn phím đã ném, nên giao diện chưa được ' +
         'dựng.\nĐây là một lỗi lập trình, không phải lỗi dữ liệu của bạn.\n\n' +
         String(err instanceof Error ? (err.stack ?? err.message) : err)

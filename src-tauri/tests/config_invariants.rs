@@ -414,6 +414,7 @@ fn main_window_block_matches_ad_58() {
     assert_eq!(windows.len(), 1, "AD-24: đúng một cửa sổ");
     let main = &windows[0];
     assert_eq!(main["label"], "main", "AD-24: label `main`");
+    assert_eq!(main["title"], "Thôi Xao", "tiêu đề cửa sổ là tên hiển thị");
     assert_ne!(
         main["decorations"],
         serde_json::json!(false),
@@ -498,7 +499,7 @@ fn identifier_and_product_name_are_the_committed_ones() {
         "identifier kết thúc bằng `.app` đụng phần mở rộng bundle của macOS"
     );
     assert_eq!(
-        conf["productName"], "AuraTranslate",
+        conf["productName"], "Thôi Xao",
         "productName là tên hiển thị của bundle (`.app`, `.msi`, tiêu đề cửa sổ).\n\
          ⚠️ Nó KHÔNG quyết định tên tiến trình: tên tiến trình lấy từ `package.name` của \
          Cargo, tức `auratranslate` chữ thường (đã đo 2026-08-03 — binary thật là \
@@ -801,6 +802,37 @@ fn release_workflow_passes_the_release_overlay_to_every_tauri_build() {
             vec![RELEASE_OVERLAY.to_owned()],
             "mọi `tauri build` trong release.yml phải truyền `--config {RELEASE_OVERLAY}` và không \
              lớp phủ nào khác: `{line}`"
+        );
+    }
+}
+
+#[test]
+fn release_workflow_renames_both_installers_to_thoixao_before_hashing_and_upload() {
+    let path = repo_root()
+        .join(".github")
+        .join("workflows")
+        .join("release.yml");
+    let raw = fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
+    let lines = code_lines(&raw);
+    let at = |needle: &str| {
+        lines
+            .iter()
+            .position(|l| l.contains(needle))
+            .unwrap_or_else(|| panic!("release.yml thiếu dòng chứa `{needle}`"))
+    };
+    let hashing = at("node scripts/release-checksums.mjs");
+    let upload = at("gh release create");
+    for needle in [
+        "mv \"${DMGS[0]}\" \"release-files/thoixao_${DMG_BASE#*_}\"",
+        "mv \"${MSIS[0]}\" \"release-files/thoixao_${MSI_BASE#*_}\"",
+        "DMGS=(release-files/thoixao_*.dmg)",
+        "MSIS=(release-files/thoixao_*.msi)",
+    ] {
+        assert!(
+            at(needle) < hashing && hashing < upload,
+            "`{needle}` phải đứng trước `release-checksums.mjs` và `gh release create`: \
+             GitHub đổi tên asset có dấu cách hoặc dấu tiếng Việt, nên tên trong \
+             SHA256SUMS.txt và INSTALL.md chỉ khớp tệp tải về khi bản cài đã mang tên `thoixao_…`"
         );
     }
 }
@@ -3331,9 +3363,9 @@ fn install_guide_keeps_its_sections_checksum_commands_and_every_image() {
         .expect("tauri.conf.json mang `version`")
         .to_string();
     for command in [
-        format!("shasum -a 256 AuraTranslate_{version}_universal.dmg"),
+        format!("shasum -a 256 thoixao_{version}_universal.dmg"),
         "shasum -a 256 -c --ignore-missing SHA256SUMS.txt".to_string(),
-        format!("Get-FileHash .\\AuraTranslate_{version}_x64_en-US.msi -Algorithm SHA256"),
+        format!("Get-FileHash .\\thoixao_{version}_x64_en-US.msi -Algorithm SHA256"),
     ] {
         assert!(
             guide.lines().any(|l| l == command),

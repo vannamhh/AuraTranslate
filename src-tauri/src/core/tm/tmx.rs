@@ -175,6 +175,9 @@ pub struct RenderedTmx {
     pub left_out: usize,
 }
 
+// aura-allow-text: product name written into the TMX header, not UI text
+const TOOL_NAME: &str = "Thôi Xao";
+
 /// Renders distinct pairs as a TMX 1.4b document. A pair whose source, target or date holds a
 /// character XML 1.0 cannot represent is left out and counted, never written altered.
 pub fn render_tmx(pairs: &[TmPair], tier: TmxTier<'_>) -> RenderedTmx {
@@ -183,9 +186,13 @@ pub fn render_tmx(pairs: &[TmPair], tier: TmxTier<'_>) -> RenderedTmx {
         TmxTier::Global => ALL_LANGS,
     };
     let mut out = String::new();
-    out.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<tmx version=\"1.4\">\n  <header creationtool=\"AuraTranslate\" creationtoolversion=\"");
+    out.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<tmx version=\"1.4\">\n  <header creationtool=\"");
+    escape_into(&mut out, TOOL_NAME);
+    out.push_str("\" creationtoolversion=\"");
     escape_into(&mut out, env!("CARGO_PKG_VERSION"));
-    out.push_str("\" segtype=\"sentence\" o-tmf=\"AuraTranslate\" adminlang=\"vi\" srclang=\"");
+    out.push_str("\" segtype=\"sentence\" o-tmf=\"");
+    escape_into(&mut out, TOOL_NAME);
+    out.push_str("\" adminlang=\"vi\" srclang=\"");
     escape_into(&mut out, srclang);
     out.push_str("\" datatype=\"plaintext\"/>\n  <body>\n");
     let mut left_out = 0;

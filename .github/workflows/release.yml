@@ -191,5 +191,11 @@ jobs:
             ls -l release-files >&2
             exit 1
           fi
+          DMG_BASE="${DMGS[0]##*/}"
+          MSI_BASE="${MSIS[0]##*/}"
+          mv "${DMGS[0]}" "release-files/thoixao_${DMG_BASE#*_}"
+          mv "${MSIS[0]}" "release-files/thoixao_${MSI_BASE#*_}"
+          DMGS=(release-files/thoixao_*.dmg)
+          MSIS=(release-files/thoixao_*.msi)
           node scripts/release-checksums.mjs --notes .github/release-notes.md --out-dir "$RUNNER_TEMP/release" --sizes size-reports/nfr6-sizes-macOS/sizes.json --sizes size-reports/nfr6-sizes-Windows/sizes.json "${DMGS[0]}" "${MSIS[0]}"
           gh release create "$GITHUB_REF_NAME" --verify-tag --latest --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/release/release-body.md" "${DMGS[0]}" "${MSIS[0]}" "$RUNNER_TEMP/release/SHA256SUMS.txt"

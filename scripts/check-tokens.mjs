@@ -142,7 +142,7 @@ const EXPECTED_COLORS_LIGHT = {
   background: '#f4f1ea',
   surface: '#fbfaf6',
   'surface-sunken': '#f0ece1',
-  'surface-accent': '#e6eeee',
+  'surface-accent': '#e4eef2',
   'surface-tm': '#faf6ee',
   'on-surface': '#2b2723',
   'on-surface-variant': '#6b6459',
@@ -151,11 +151,11 @@ const EXPECTED_COLORS_LIGHT = {
   'control-rule': '#8a8276',
   ornament: '#a9a196',
   draft: '#b9b3aa',
-  primary: '#2f5d63',
+  primary: '#0f6a86',
   'on-primary': '#fbfaf6',
   confirmed: '#5a6b3f',
   'tm-rule': '#a38347',
-  'caret-rule': '#25484d',
+  'caret-rule': '#0b4d62',
   'tm-text': '#7a5d25',
   'lookup-active': '#a8430c',
   error: '#8f2f22',
@@ -185,7 +185,7 @@ const EXPECTED_COLORS_DARK = {
   background: '#201e1b',
   surface: '#26241f',
   'surface-sunken': '#1b1a17',
-  'surface-accent': '#2c3a3b',
+  'surface-accent': '#22363f',
   'surface-tm': '#302b21',
   'on-surface': '#e8e3d8',
   'on-surface-variant': '#a29a8c',
@@ -194,11 +194,11 @@ const EXPECTED_COLORS_DARK = {
   'control-rule': '#807868',
   ornament: '#6a6459',
   draft: '#575249',
-  primary: '#7fb3ba',
+  primary: '#62bcd6',
   'on-primary': '#1b1a17',
   confirmed: '#9cb37a',
   'tm-rule': '#92763f',
-  'caret-rule': '#c7dee1',
+  'caret-rule': '#c4e2ee',
   'tm-text': '#d3b276',
   'lookup-active': '#fb923c',
   error: '#e5867a',
@@ -2658,9 +2658,9 @@ console.log('     minh khe 2px hiện ra đúng trên màn hình.')
 console.log('  2. Kiểm C kiểm DANH SÁCH ĐÃ KHAI, không phải những cặp tình cờ tồn tại trong mã.')
 console.log('     Khi Story 1.14 dựng panel thật, cặp mới phải được thêm vào `contrast.pairs` —')
 console.log('     phép kiểm đầy đủ (C1) là thứ bắt việc quên thêm.')
-console.log('  3. MƯỜI deviation khỏi bảng DESIGN.md đang được áp: `spacing.traffic-light-inset`,')
-console.log('     `typography.ui-md-strong` (Story 1.14 · AC10), `colors.dark.surface-accent` (Ice phê chuẩn')
-console.log('     2026-08-03), `typography.source-latin` (Story 1.16 · QĐ #6), `typography.ui-md-wrap`')
+console.log('  3. CHÍN deviation khỏi bảng DESIGN.md đang được áp: `spacing.traffic-light-inset`,')
+console.log('     `typography.ui-md-strong` (Story 1.14 · AC10),')
+console.log('     `typography.source-latin` (Story 1.16 · QĐ #6), `typography.ui-md-wrap`')
 console.log('     (Story 1.17 · QĐ #7), hai mục `source-hanviet` (`fontSize` 12,5→14,5px · `fontStyle`')
 console.log('     nghiêng→thường; Ice chốt 2026-08-07 vì âm Hán Việt quá nhỏ và khó đọc khi in nghiêng),')
 console.log('     `typography.ui-sm-italic` (trạng thái rỗng nghiêng) và hai bóng `shadows.*.popover`.')

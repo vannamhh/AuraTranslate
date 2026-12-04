@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 const SCRIPT = join(__dirname, '../../scripts/release-checksums.mjs')
-const NOTES = '## AuraTranslate\n\n### Bản cài này không được ký số\n'
+const NOTES = '## Thôi Xao\n\n### Bản cài này không được ký số\n'
 let dir: string
 
 function run(args: string[]) {

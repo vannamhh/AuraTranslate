@@ -1,9 +1,9 @@
-AuraTranslate
+Thôi Xao
 =============
 
 Code
 ----
-The source code of AuraTranslate is licensed under the GNU General Public
+The source code of Thôi Xao is licensed under the GNU General Public
 License, version 3 or (at your option) any later version (GPL-3.0-or-later).
 The full text is in the file COPYING, shipped as license/COPYING.txt.
 

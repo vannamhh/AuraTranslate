@@ -52,7 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
     button.addEventListener('click', () => {
       const screen = button.dataset.screen;
       galleryImage.src = `assets/screenshots/${screen}.png`;
-      galleryImage.alt = `AuraTranslate: ${screens[screen]}`;
+      galleryImage.alt = `Thôi Xao: ${screens[screen]}`;
       galleryCaption.textContent = screens[screen];
       galleryButtons.forEach(item => {
         const selected = item === button;

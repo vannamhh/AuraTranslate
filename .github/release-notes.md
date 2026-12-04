@@ -1,4 +1,4 @@
-## AuraTranslate
+## Thôi Xao
 
 Bộ tra từ điển và dịch thuật chạy hoàn toàn ngoại tuyến.
 

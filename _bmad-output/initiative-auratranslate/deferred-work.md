@@ -4170,3 +4170,13 @@ chưa có ai phán.
 - source_plan: `_bmad-output/initiative-auratranslate/plan-nhap-luon-giu-ranh-gioi-doan.md`
   summary: Ca e2e "Nhập luôn, nối sau" ở `e2e/specs/story-12-6-import-preview.e2e.mjs:195` dùng CSV chỉ lệch ở Tách câu (`甲。乙。,Mot hai`), mà màn xem trước mặc định Giữ khối đoạn từ 37e3f5dd, nên có lẽ hàng không lệch, `primaryDisabled` sai, và ca chưa từng chạm nhánh khối của ImportUnlinked.
   evidence: chưa xác minh (maybe-false, nếu đúng là medium); đọc lượt nightly e2e gần nhất cho spec này hoặc chạy riêng nó sẽ phân xử. Chủ: Amelia. Trỏ: `src/config/project.ts:917`.
+
+- source_plan: `_bmad-output/backlog/story-ung-dung-mang-ten-va-mau-thoi-xao-plan.md`
+  summary: Chưa ai nhìn bản dựng macOS thật mang tên Thôi Xao (Dock, Finder, menu, hộp thoại Giới thiệu, title cửa sổ, icon và độ tràn viền, màu lam Hồ thu hai theme, ảnh website) nên REQ-06, REQ-14, REQ-15, REQ-21 chưa nghiệm thu.
+  evidence: chỉ có test Rust/vitest và ảnh chụp bằng script; `tauri build --bundles app,dmg` dựng được `Thôi Xao.app` nhưng `bundle_dmg.sh` lỗi trên máy của agent, nên chưa có `.dmg` để thấy tên tệp và cửa sổ cài; `Decision:` về `productName` có dấu chưa ghi. Chủ: Ice. Trỏ: `story-ung-dung-mang-ten-va-mau-thoi-xao-plan.md` §Verification.
+- source_plan: `_bmad-output/backlog/story-ung-dung-mang-ten-va-mau-thoi-xao-plan.md`
+  summary: Windows chưa kiểm: MSI mới có nâng cấp tại chỗ từ 1.3.0 (REQ-10, `upgradeCode` ghim), tên `Thôi Xao` hiển thị đúng ở Start, Programs and Features, tiêu đề cửa sổ, và tên tệp `thoixao_…msi` sau đổi tên ở `release.yml`.
+  evidence: máy hiện tại chỉ có macOS; MSI lấy từ nhánh tạm có `upload-artifact`. Chủ: B7. Trỏ: `story-ung-dung-mang-ten-va-mau-thoi-xao-plan.md` REQ-06, REQ-10.
+- source_plan: `_bmad-output/backlog/story-ung-dung-mang-ten-va-mau-thoi-xao-plan.md`
+  summary: INSTALL.md nay gọi app là Thôi Xao ("Thôi Xao.app" Not Opened, Launch Thôi Xao) nhưng ảnh trong `install-guide/` vẫn chụp hộp thoại và cửa sổ mang tên AuraTranslate, nên chữ và ảnh lệch nhau.
+  evidence: story cấm đụng ảnh `install-guide/`; chụp lại cần bản cài thật trên macOS và Windows. Chủ: Ice. Trỏ: `INSTALL.md` §macOS Bước 3–5, §Windows Bước 4–5.

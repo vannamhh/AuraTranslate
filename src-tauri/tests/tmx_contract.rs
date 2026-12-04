@@ -235,6 +235,17 @@ fn walk(text: &str) -> Walked {
     out
 }
 
+fn product_name() -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tauri.conf.json");
+    let conf: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&path).expect("doc tauri.conf.json"))
+            .expect("parse tauri.conf.json");
+    conf["productName"]
+        .as_str()
+        .expect("productName la chuoi")
+        .to_owned()
+}
+
 fn tmx_with(body: &str) -> String {
     format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<tmx version=\"1.4\"><header srclang=\"zh\"/><body>{body}</body></tmx>"
@@ -275,7 +286,8 @@ fn exporting_the_work_tier_writes_one_tu_per_distinct_pair_with_its_first_copy_a
         assert!(walked.header.contains_key(key), "header thieu {key}");
     }
     assert_eq!(walked.header["srclang"], "zh");
-    assert_eq!(walked.header["creationtool"], "AuraTranslate");
+    assert_eq!(walked.header["creationtool"], product_name());
+    assert_eq!(walked.header["o-tmf"], product_name());
     assert_eq!(walked.header["segtype"], "sentence");
     assert_eq!(walked.header["datatype"], "plaintext");
     assert_eq!(
@@ -1239,4 +1251,28 @@ fn pair_origin_for_never_lets_a_label_alone_make_a_pair_mine() {
     );
     assert_eq!(pair_origin_for(Some(O::Other), true), O::Other);
     assert_eq!(pair_origin_for(None, true), O::SelfTranslated);
+}
+
+#[test]
+fn importing_two_files_that_differ_only_in_creationtool_yields_identical_rows() {
+    let body = tu("一", "A") + &tu("二", "B");
+    let plain = tmx_with(&body);
+    let rows_for = |tag: &str, tool: &str| {
+        let f = fixture(tag);
+        let text = plain.replace(
+            "<header srclang=\"zh\"/>",
+            &format!("<header creationtool=\"{tool}\" srclang=\"zh\"/>"),
+        );
+        assert_ne!(text, plain, "header duoc thay");
+        import(&f, "work", &text, "a.tmx").expect("xem truoc");
+        assert_eq!(confirm(&f).expect("ghi").inserted, 2);
+        rows(&f.open.store)
+            .into_iter()
+            .map(|(source, target, origin, _imported_at)| (source, target, origin))
+            .collect::<Vec<_>>()
+    };
+    let old = rows_for("creationtool-old", "AuraTranslate");
+    let new = rows_for("creationtool-new", &product_name());
+    assert_eq!(old.len(), 2);
+    assert_eq!(old, new);
 }

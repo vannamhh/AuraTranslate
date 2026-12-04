@@ -567,7 +567,7 @@ defineExpose({ concordanceHighlightOf, chapterAssetsOf, lookupSpanOf })
  * mức `check:tokens` **cấm** nó làm màu chữ. Một dấu cắt là thứ người dùng phải **tìm thấy**,
  * không một đường viền nền.
  *
- * `primary` (`#2f5d63` / `#7fb3ba`) là màu nhấn của ứng dụng và nằm trong danh sách màu CHỮ
+ * `primary` là màu nhấn của ứng dụng và nằm trong danh sách màu CHỮ
  * hợp lệ của `check-tokens.mjs:274` — tức nó đã qua cửa tương phản, dù dấu này không phải chữ.
  * Nó cũng đúng ngữ nghĩa: một điểm cắt đang chờ là **việc người dùng đang làm**, không một
  * trạng thái của câu.

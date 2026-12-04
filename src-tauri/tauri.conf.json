@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "AuraTranslate",
+  "productName": "Thôi Xao",
   "version": "1.3.0",
   "identifier": "com.auratranslate.desktop",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "AuraTranslate",
+        "title": "Thôi Xao",
         "width": 1280,
         "height": 860,
         "minWidth": 800,
@@ -52,7 +52,10 @@
     ],
     "windows": {
       "webviewInstallMode": { "type": "offlineInstaller" },
-      "wix": { "language": "en-US" }
+      "wix": {
+        "language": "en-US",
+        "upgradeCode": "4623100b-41a7-5b8e-95fa-6db406038c3e"
+      }
     }
   }
 }
