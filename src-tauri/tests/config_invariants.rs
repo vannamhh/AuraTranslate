@@ -3191,6 +3191,92 @@ fn publish_computes_checksums_before_creating_the_release_and_attaches_them() {
     );
 }
 
+/// Positional arguments of a release-workflow command line; a flag outside `value_flags` and
+/// `bare_flags` panics instead of being guessed at.
+fn positional_arguments(tokens: &[&str], value_flags: &[&str], bare_flags: &[&str]) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < tokens.len() {
+        let t = tokens[i];
+        if value_flags.contains(&t) {
+            i += 2;
+        } else if bare_flags.contains(&t) {
+            i += 1;
+        } else if t.starts_with("--") {
+            panic!("cờ chưa biết `{t}` trong lệnh release: thêm nó vào danh sách cờ của test");
+        } else {
+            out.push(t.to_string());
+            i += 1;
+        }
+    }
+    out
+}
+
+#[test]
+fn publish_checksum_command_passes_a_size_report_for_every_os() {
+    let publish = release_job_lines(&release_workflow_text(), "publish");
+    let line = publish
+        .iter()
+        .find(|l| l.contains("node scripts/release-checksums.mjs"))
+        .expect("`publish` phải chạy `scripts/release-checksums.mjs`");
+    for os in ["macOS", "Windows"] {
+        let pair = format!("--sizes size-reports/nfr6-sizes-{os}/sizes.json");
+        assert!(
+            line.contains(&pair),
+            "lệnh checksum thiếu báo cáo kích thước của {os} (`{pair}`): mục NFR6 sẽ mất khỏi ghi chú phát hành: `{line}`"
+        );
+    }
+}
+
+#[test]
+fn every_release_asset_has_a_checksum() {
+    let publish = release_job_lines(&release_workflow_text(), "publish");
+    let tokens_after = |marker: &str, from: &str| -> Vec<String> {
+        let line = publish
+            .iter()
+            .find(|l| l.contains(marker))
+            .unwrap_or_else(|| panic!("`publish` thiếu lệnh `{marker}`"));
+        let at = line
+            .find(from)
+            .unwrap_or_else(|| panic!("`{from}` không có trong `{line}`"));
+        line[at + from.len()..]
+            .split_whitespace()
+            .map(str::to_string)
+            .collect()
+    };
+    let sums_tokens = tokens_after(
+        "node scripts/release-checksums.mjs",
+        "release-checksums.mjs",
+    );
+    let sums_refs: Vec<&str> = sums_tokens.iter().map(String::as_str).collect();
+    let hashed: std::collections::BTreeSet<String> =
+        positional_arguments(&sums_refs, &["--notes", "--out-dir", "--sizes"], &[])
+            .into_iter()
+            .collect();
+    let create_tokens = tokens_after("gh release create", "gh release create");
+    let create_refs: Vec<&str> = create_tokens.iter().map(String::as_str).collect();
+    let mut positional = positional_arguments(
+        &create_refs,
+        &["--title", "--notes-file", "--notes"],
+        &["--verify-tag", "--latest"],
+    );
+    assert!(!positional.is_empty(), "`gh release create` thiếu tag");
+    positional.remove(0);
+    let attached: std::collections::BTreeSet<String> = positional.into_iter().collect();
+    let mut expected = hashed.clone();
+    expected.insert(r#""$RUNNER_TEMP/release/SHA256SUMS.txt""#.to_string());
+    let unhashed: Vec<_> = attached.difference(&expected).collect();
+    assert!(
+        unhashed.is_empty(),
+        "asset đính vào release nhưng không có checksum trong SHA256SUMS.txt: {unhashed:?}"
+    );
+    let unattached: Vec<_> = expected.difference(&attached).collect();
+    assert!(
+        unattached.is_empty(),
+        "tệp có checksum (hoặc SHA256SUMS.txt) nhưng không đính vào release: {unattached:?}"
+    );
+}
+
 #[test]
 fn release_notes_state_the_build_is_not_signed_or_notarized() {
     let path = repo_root().join(".github").join("release-notes.md");

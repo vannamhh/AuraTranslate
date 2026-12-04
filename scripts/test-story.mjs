@@ -65,10 +65,11 @@
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
-import { basename, join, relative } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { readTicketTree } from './lib/ticket-tree.mjs';
 
-const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const RUST_TEST_DIR = join(ROOT, 'src-tauri', 'tests');
 const FRONT_TEST_DIR = join(ROOT, 'tests', 'frontend');
 

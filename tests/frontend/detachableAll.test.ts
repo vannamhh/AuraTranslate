@@ -5,7 +5,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { checkLayerPartition, readDetachableAllCodes } from '../../scripts/lib/detachable-all.mjs'
+import { parseStrictToml } from '../../scripts/lib/strict-toml.mjs'
+import { checkLayerPartition, checkNoticeFiles, readDetachableAllCodes, readNoticeShippedFiles } from '../../scripts/lib/detachable-all.mjs'
 
 const CODES = ['thieu-chuu', 'vietphrase', 'tran-van-chanh', 'dao-duy-anh']
 const det = (name: string) => ({ name, url: `https://example.test/dict-${name}.db`, sha256: 'x', source_version: 'v' })
@@ -69,5 +70,53 @@ describe('checkLayerPartition', () => {
     expect(problems).toHaveLength(1)
     expect(problems[0]).toContain('[[removed]] #1')
     expect(problems[0]).toContain('zzz')
+  })
+})
+
+describe('NOTICE.txt shipped file list', () => {
+  const FILES = ['dict-core.db', ...CODES.map((c) => `dict-${c}.db`)]
+  const notice = (files: string[]) => `Dictionary data\nThe dictionary files shipped in dict/ (${files.join(',\n')}) contain data.\n`
+
+  it('reads the names across a line break', () => {
+    expect(readNoticeShippedFiles(notice(FILES))).toEqual({ files: FILES, problems: [] })
+  })
+
+  it('passes when the list equals dict-core.db plus every [[detachable]]', () => {
+    expect(checkNoticeFiles({ noticeFiles: FILES, detachable: CODES.map(det) })).toEqual([])
+  })
+
+  it('names a file left in NOTICE.txt after its layer moved to [[removed]]', () => {
+    const problems = checkNoticeFiles({ noticeFiles: FILES, detachable: ['thieu-chuu', 'vietphrase', 'tran-van-chanh'].map(det) })
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain('dict-dao-duy-anh.db')
+  })
+
+  it('names a [[detachable]] file NOTICE.txt does not list', () => {
+    const problems = checkNoticeFiles({ noticeFiles: FILES, detachable: [...CODES, 'moi'].map(det) })
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain('dict-moi.db')
+  })
+
+  it('reports a missing anchor sentence', () => {
+    const { files, problems } = readNoticeShippedFiles('nothing here')
+    expect(files).toEqual([])
+    expect(problems).toHaveLength(1)
+  })
+
+  it('reports an anchor sentence that lists no dict-*.db file', () => {
+    const { files, problems } = readNoticeShippedFiles(notice([]))
+    expect(files).toEqual([])
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain('dict-*.db')
+  })
+
+  it('matches the real NOTICE.txt against the real dict-manifest.toml', () => {
+    const root = join(__dirname, '..', '..')
+    const { files, problems } = readNoticeShippedFiles(readFileSync(join(root, 'NOTICE.txt'), 'utf8'))
+    expect(problems).toEqual([])
+    const { tables } = parseStrictToml(readFileSync(join(root, 'dict-manifest.toml'), 'utf8'))
+    const detachable = tables.get('detachable') as Record<string, string>[]
+    expect(detachable.length).toBeGreaterThan(0)
+    expect(checkNoticeFiles({ noticeFiles: files, detachable })).toEqual([])
   })
 })

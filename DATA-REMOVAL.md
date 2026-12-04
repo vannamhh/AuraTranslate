@@ -8,7 +8,7 @@ Chỉ lớp gỡ rời gỡ được theo cách này. Lớp nền `dict-core.db`
 
 1. Trong `dict-manifest.toml`, chuyển khối `[[detachable]]` của lớp thành khối `[[removed]]` với `name`, `reason`, `date`; bỏ `url`, `sha256`, `source_version`. Chỉ xoá khối mà không ghi `[[removed]]` thì cổng báo lớp bị rơi mất.
 2. Xoá `src-tauri/resources/dict/dict-<tên>.db` cục bộ. `scripts/fetch-dicts.mjs` không dọn thư mục này; để lại tệp thì `inspect-release` đỏ vì có `.db` ngoài manifest.
-3. Sửa tay `NOTICE.txt`: bỏ tên tệp khỏi danh sách và ghi lớp đã gỡ.
+3. Sửa tay `NOTICE.txt`: bỏ tên tệp khỏi danh sách và ghi lớp đã gỡ. `npm run check:dict-manifest` đỏ, nêu tên tệp, khi danh sách "shipped in dict/" lệch khỏi manifest.
 4. Giấy phép riêng của lớp trong `tools/dict-build/assets/licenses/` vẫn được đóng gói (`licenses.rs` nhúng chúng bằng `include_str!` và `tauri.conf.json` đóng gói glob `assets/licenses/*.txt`); không xoá chúng.
 
 ## Kiểm

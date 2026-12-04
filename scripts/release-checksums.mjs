@@ -8,7 +8,7 @@ import { basename, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { sha256OfFile } from './lib/dict-fetch.mjs'
 
-const USAGE = 'usage: release-checksums.mjs --notes <md> --out-dir <dir> [--sizes <json>]... <file...>'
+const USAGE = 'usage: release-checksums.mjs --notes <md> --out-dir <dir> --sizes <json>... <file...>'
 
 /** @param {string[]} args @returns {{ notes: string, outDir: string, sizes: string[], files: string[] }} */
 export function parseArgs(args) {
@@ -26,7 +26,7 @@ export function parseArgs(args) {
     else if (args[i] === '--sizes') sizes.push(/** @type {string} */ (args[++i]))
     else files.push(/** @type {string} */ (args[i]))
   }
-  if (!notes || !outDir) throw new Error(USAGE)
+  if (!notes || !outDir || sizes.length === 0) throw new Error(USAGE)
   if (files.length === 0) throw new Error(`no files to hash. ${USAGE}`)
   return { notes, outDir, sizes, files }
 }
@@ -122,7 +122,7 @@ export async function writeReleaseChecksums({ notes, outDir, sizes = [], files }
       throw new Error(`${source}: not valid JSON`)
     }
   })
-  const checkedSizes = sizes.length > 0 ? checkSizes(sizeReports) : []
+  const checkedSizes = checkSizes(sizeReports)
   if (!existsSync(notes) || !statSync(notes).isFile()) throw new Error(`notes file not found: ${notes}`)
   const seen = new Set()
   for (const file of files) {

@@ -20,11 +20,12 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { checkLayerPartition, readDetachableAllCodes } from './lib/detachable-all.mjs'
+import { checkLayerPartition, checkNoticeFiles, readDetachableAllCodes, readNoticeShippedFiles } from './lib/detachable-all.mjs'
 import { TomlSyntaxError, parseStrictToml } from './lib/strict-toml.mjs'
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const MANIFEST_PATH = join(REPO_ROOT, 'dict-manifest.toml')
+const NOTICE_PATH = join(REPO_ROOT, 'NOTICE.txt')
 
 let failures = 0
 /** @param {string} m */
@@ -205,6 +206,28 @@ if (forms.get('detachable') === 'single') {
       fail(`hai mục dùng CHUNG '${field}' — một lớp sẽ không bao giờ được tải thật: ${JSON.stringify(dupes)}`)
     } else if (all.length > 0) {
       pass(`mọi '${field}' là duy nhất giữa các mục (${all.length} mục)`)
+    }
+  }
+}
+
+{
+  let noticeText
+  try {
+    noticeText = readFileSync(NOTICE_PATH, 'utf8')
+  } catch (err) {
+    console.error(`\n\x1b[31mKhông đọc được ${NOTICE_PATH}.\x1b[0m`)
+    console.error(String((/** @type {Error | undefined} */ (err))?.message || err).trim())
+    process.exit(1)
+  }
+  const { files: noticeFiles, problems: readProblems } = readNoticeShippedFiles(noticeText)
+  if (readProblems.length > 0) {
+    readProblems.forEach(fail)
+  } else {
+    const noticeProblems = checkNoticeFiles({ noticeFiles, detachable: detachableList })
+    if (noticeProblems.length === 0) {
+      pass(`NOTICE.txt kê đúng ${noticeFiles.length} tệp dict-*.db phát hành: ${JSON.stringify(noticeFiles)}`)
+    } else {
+      noticeProblems.forEach(fail)
     }
   }
 }

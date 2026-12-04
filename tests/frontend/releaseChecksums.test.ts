@@ -18,6 +18,12 @@ function file(name: string, content: string) {
   return path
 }
 
+function sizeArgs() {
+  const mac = file('size-mac.json', JSON.stringify({ os: 'macOS', installerBytes: 9, payloadBytes: 345_000_001, webview2Bytes: 0 }))
+  const win = file('size-win.json', JSON.stringify({ os: 'Windows', installerBytes: 9, payloadBytes: 346_000_002, webview2Bytes: 127_000_003 }))
+  return ['--sizes', mac, '--sizes', win]
+}
+
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'release-checksums-'))
   file('notes.md', NOTES)
@@ -31,7 +37,7 @@ describe('release-checksums', () => {
     const dmg = file('x.dmg', 'abc')
     const msi = file('y.msi', 'hello')
     const out = join(dir, 'out')
-    const r = run(['--notes', join(dir, 'notes.md'), '--out-dir', out, dmg, msi])
+    const r = run(['--notes', join(dir, 'notes.md'), '--out-dir', out, ...sizeArgs(), dmg, msi])
     expect(r.status).toBe(0)
     const sums = readFileSync(join(out, 'SHA256SUMS.txt'), 'utf8').trimEnd().split('\n')
     expect(sums).toHaveLength(2)
@@ -55,7 +61,7 @@ describe('release-checksums', () => {
 
   it('fails on a missing file and writes nothing', () => {
     const out = join(dir, 'out')
-    const r = run(['--notes', join(dir, 'notes.md'), '--out-dir', out, join(dir, 'nope.dmg')])
+    const r = run(['--notes', join(dir, 'notes.md'), '--out-dir', out, ...sizeArgs(), join(dir, 'nope.dmg')])
     expect(r.status).not.toBe(0)
     expect(r.stderr).toContain('nope.dmg')
     expect(existsSync(out)).toBe(false)
@@ -63,8 +69,17 @@ describe('release-checksums', () => {
 
   it('fails with usage when no file is given', () => {
     const out = join(dir, 'out')
-    const r = run(['--notes', join(dir, 'notes.md'), '--out-dir', out])
+    const r = run(['--notes', join(dir, 'notes.md'), '--out-dir', out, ...sizeArgs()])
     expect(r.status).not.toBe(0)
+    expect(r.stderr).toContain('usage')
+    expect(existsSync(out)).toBe(false)
+  })
+
+  it('fails with usage when no --sizes is given and writes nothing', () => {
+    const a = file('a.dmg', '1')
+    const out = join(dir, 'out')
+    const r = run(['--notes', join(dir, 'notes.md'), '--out-dir', out, a])
+    expect(r.status).toBe(1)
     expect(r.stderr).toContain('usage')
     expect(existsSync(out)).toBe(false)
   })
@@ -75,7 +90,7 @@ describe('release-checksums', () => {
     const a = file('one/a.dmg', '1')
     const b = file('two/a.dmg', '2')
     const out = join(dir, 'out')
-    const r = run(['--notes', join(dir, 'notes.md'), '--out-dir', out, a, b])
+    const r = run(['--notes', join(dir, 'notes.md'), '--out-dir', out, ...sizeArgs(), a, b])
     expect(r.status).not.toBe(0)
     expect(r.stderr).toContain('a.dmg')
     expect(existsSync(out)).toBe(false)
@@ -84,7 +99,7 @@ describe('release-checksums', () => {
   it('fails on a missing notes file and writes nothing', () => {
     const a = file('a.dmg', '1')
     const out = join(dir, 'out')
-    const r = run(['--notes', join(dir, 'missing.md'), '--out-dir', out, a])
+    const r = run(['--notes', join(dir, 'missing.md'), '--out-dir', out, ...sizeArgs(), a])
     expect(r.status).not.toBe(0)
     expect(r.stderr).toContain('missing.md')
     expect(existsSync(out)).toBe(false)

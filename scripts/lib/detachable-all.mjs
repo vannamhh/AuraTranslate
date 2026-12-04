@@ -78,3 +78,44 @@ export function checkLayerPartition({ codes, detachable, removed }) {
   if (extra.length) problems.push(`[[detachable]] có 'name' không thuộc DETACHABLE_ALL: ${JSON.stringify(extra)}`)
   return problems
 }
+
+/**
+ * Reads the `dict-*.db` names that `NOTICE.txt` lists after "shipped in dict/ (".
+ *
+ * @param {string} noticeText
+ * @returns {{ files: string[], problems: string[] }}
+ */
+export function readNoticeShippedFiles(noticeText) {
+  const match = noticeText.match(/shipped in dict\/\s*\(([^)]*)\)/)
+  if (!match) {
+    return { files: [], problems: ["không tìm thấy câu 'shipped in dict/ (…)' trong NOTICE.txt"] }
+  }
+  const files = match[1].match(/dict-[a-z0-9-]+\.db/g) ?? []
+  if (files.length === 0) {
+    return { files, problems: ["câu 'shipped in dict/ (…)' trong NOTICE.txt không kê tệp dict-*.db nào"] }
+  }
+  return { files, problems: [] }
+}
+
+/**
+ * Compares the files `NOTICE.txt` lists with `dict-core.db` plus one `dict-<name>.db` per `[[detachable]]`.
+ *
+ * @param {{ noticeFiles: string[], detachable: Record<string,string>[] }} input
+ * @returns {string[]} problems
+ */
+export function checkNoticeFiles({ noticeFiles, detachable }) {
+  const expected = new Set(['dict-core.db'])
+  for (const row of detachable) {
+    if (typeof row.name === 'string' && row.name !== '') expected.add(`dict-${row.name}.db`)
+  }
+  const listed = new Set(noticeFiles)
+  /** @type {string[]} */
+  const problems = []
+  for (const file of expected) {
+    if (!listed.has(file)) problems.push(`NOTICE.txt không kê '${file}' dù dict-manifest.toml phát hành tệp này`)
+  }
+  for (const file of listed) {
+    if (!expected.has(file)) problems.push(`NOTICE.txt kê '${file}' nhưng dict-manifest.toml không phát hành tệp này`)
+  }
+  return problems
+}
