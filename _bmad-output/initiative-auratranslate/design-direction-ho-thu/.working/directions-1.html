@@ -1,0 +1,5 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Ba hướng cho màn Dịch</title>
+<style>body{margin:0;font:14px -apple-system,sans-serif;background:#111;color:#ddd} .bar{display:flex;gap:8px;padding:10px 14px;align-items:center} button{font:inherit;background:#333;color:#ddd;border:0;border-radius:4px;padding:6px 12px;cursor:pointer} button[aria-pressed=true]{background:#eee;color:#111} a{color:#9cd} iframe{width:100%;height:calc(100vh - 50px);border:0;background:#fff}</style></head><body>
+<div class="bar"><b>Ba hướng cho màn Dịch</b><button data-f="direction-giay-muc-tinh-gon.html">Giấy mực tinh gọn</button><button data-f="direction-ho-thu.html">Hồ thu</button><button data-f="direction-dem-trang.html">Đêm trăng</button><button data-f="../../../../website/assets/screenshots/workspace.png">App hiện tại (ảnh)</button></div>
+<iframe id="f" src="direction-giay-muc-tinh-gon.html"></iframe>
+<script>const bs=document.querySelectorAll('.bar button');bs.forEach(b=>b.onclick=()=>{document.getElementById('f').src=b.dataset.f;bs.forEach(x=>x.setAttribute('aria-pressed',x===b))});bs[0].setAttribute('aria-pressed','true')</script></body></html>

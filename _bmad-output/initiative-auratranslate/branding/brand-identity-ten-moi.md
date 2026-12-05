@@ -4,7 +4,7 @@ template: brand-identity
 version: 1.0.0
 status: final
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-05
 companions: [BRAND.md]
 decided_by: Ice
 sources:
@@ -52,6 +52,7 @@ Hướng thẩm mỹ kế thừa "bàn viết, không phải bảng điều khi�
 ## Color and typography system
 
 - **BI-5 — Bảng Hồ thu, áp cho cả app:** lam hồ `#0f6a86`, lam hồ sáng `#62bcd6`, vàng trăng `#f3c867` (riêng thương hiệu). Ice chốt 2026-12-04, và chọn đổi luôn màu nhấn của app.
+  🔵 2026-12-05 (Ice): vàng trăng không còn riêng thương hiệu — nó là màu của gợi ý bộ nhớ dịch trong app. Cả bảng Hồ thu (giấy, mực, lam hồ đêm) áp cho khung app theo [hướng Hồ thu](../design-direction-ho-thu/design-direction-ho-thu.md); vùng đọc giữ giấy ấm.
 - [DESIGN.md](../ux-auratranslate/DESIGN.md#colors) đã cập nhật ba token, mỗi token ở cả hai theme: `primary`, `surface-accent`, `caret-rule`.
 - Đo với danh sách vai trong `scripts/check-tokens.mjs`: 36 cặp chữ/nền mỗi theme vẫn đạt AA. Cặp thấp nhất không đổi: sáng 4,93, tối 4,52.
 - Font không đổi.

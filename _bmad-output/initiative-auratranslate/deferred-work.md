@@ -4191,3 +4191,6 @@ chưa có ai phán.
 - source_plan: `_bmad-output/backlog/story-ung-dung-mang-ten-va-mau-thoi-xao-plan.md`
   summary: INSTALL.md nay gọi app là Thôi Xao ("Thôi Xao.app" Not Opened, Launch Thôi Xao) nhưng ảnh trong `install-guide/` vẫn chụp hộp thoại và cửa sổ mang tên AuraTranslate, nên chữ và ảnh lệch nhau.
   evidence: story cấm đụng ảnh `install-guide/`; chụp lại cần bản cài thật trên macOS và Windows. Chủ: Ice. Trỏ: `INSTALL.md` §macOS Bước 3–5, §Windows Bước 4–5.
+- source_plan: `_bmad-output/initiative-auratranslate/design-direction-ho-thu/design-direction-ho-thu.md`
+  summary: DESIGN.md chung đã mang giá trị Hồ thu (46 màu mỗi theme, bo 10/8, panel tách bằng khe 14px cộng bóng, thanh điều hướng có lockup) nhưng app vẫn chạy bảng cũ: `tokens.json`, bảng đóng băng của `check-tokens.mjs`, component và ảnh website chưa đổi.
+  evidence: Ice duyệt hướng 2026-12-05; chưa có story thi công. Chủ: Ice (mở story qua Sofia). Trỏ: `design-direction-ho-thu/DESIGN.md` §Việc của story thi công.

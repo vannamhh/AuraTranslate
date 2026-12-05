@@ -1,0 +1,88 @@
+<!doctype html><html lang="vi" data-theme="light" data-state="live" data-paper="warm"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hồ thu — màn Dịch</title>
+<style>
+@font-face{font-family:"Source Serif 4";src:url("../../../../src-tauri/resources/fonts/SourceSerif4[opsz,wght].ttf") format("truetype");font-weight:200 900}
+@font-face{font-family:"Source Sans 3";src:url("../../../../src-tauri/resources/fonts/SourceSans3[wght].ttf") format("truetype");font-weight:200 900}
+@font-face{font-family:"Noto Serif CJK TC";src:url("../../../../src-tauri/resources/fonts/NotoSerifCJKtc-Regular.otf") format("opentype")}
+:root[data-theme=light]{--bg:#eef2f2;--surface:#fbfcfb;--sunken:#f2f5f5;--ink:#1a2730;--ink2:#56656e;--line:#dde4e6;--primary:#0f6a86;--tint:#dcebf0;--onprimary:#fbfcfb;--confirmed:#4f6b3a;--draft:#b3bcc0;--caret:#0a3140;--focusbg:#dcebf0;--tmbg:#fbf1d8;--tmink:#7b5d04;--tmrule:#aa7b02;--lookup:#a8430c;--error:#9a2f22;--errorbg:#f8e7e4;--navbg:#0a3140;--navink:#e9f1f3}
+:root[data-theme=dark]{--bg:#0b1a20;--surface:#10232b;--sunken:#0a161b;--ink:#e3eaec;--ink2:#93a4ab;--line:#1d3540;--primary:#62bcd6;--tint:#163846;--onprimary:#0a161b;--confirmed:#9cb37a;--draft:#3e555e;--caret:#c4e2ee;--focusbg:#163846;--tmbg:#2c2716;--tmink:#f3c867;--tmrule:#b8891f;--lookup:#fb923c;--error:#e5867a;--errorbg:#3a2220;--navbg:#07131a;--navink:#e3eaec}
+:root{--r:10px;--shadow:0 1px 2px rgb(10 49 64 / .06), 0 8px 24px rgb(10 49 64 / .07);--gap:12px;--serif:"Source Serif 4","Noto Serif CJK TC",serif;--sans:"Source Sans 3",-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans)}
+.demo{display:flex;gap:8px;align-items:center;padding:8px 14px;background:#1e1e1e;color:#ddd;font:13px/1.4 -apple-system,sans-serif;flex-wrap:wrap}
+.demo b{color:#fff;margin-right:6px} .demo button{font:inherit;background:#333;color:#ddd;border:0;border-radius:4px;padding:4px 10px;cursor:pointer} .demo button[aria-pressed=true]{background:#ddd;color:#111}
+.demo .sep{width:1px;height:18px;background:#555;margin:0 4px} .demo .why{flex-basis:100%;color:#aaa}
+.app{display:grid;grid-template-rows:auto 1fr auto;height:820px;gap:0}
+.nav{display:flex;align-items:center;gap:18px;padding:0 18px;height:52px;background:var(--navbg);color:var(--navink);}
+.mark{width:24px;height:24px;display:block} .lockup{height:26px;width:auto;display:block} .word{font:600 15px var(--sans);letter-spacing:.01em}
+:root[data-theme=light] .md,:root[data-theme=dark] .ml{display:none}
+.tabs{display:flex;gap:2px;margin-left:8px}
+.tab{border:0;background:transparent;color:inherit;font:500 14px var(--sans);padding:7px 14px;border-radius:calc(var(--r) - 2px);opacity:.78;cursor:pointer}
+.tab.on{opacity:1;background:rgb(255 255 255 / .12);color:#fff;font-weight:600}
+.navr{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:14px}
+.icon{width:30px;height:30px;border-radius:calc(var(--r) - 2px);display:grid;place-items:center;opacity:.7} .icon.on{opacity:1;background:rgb(255 255 255 / .12);}
+.icon svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5}
+.main{display:grid;grid-template-columns:1.55fr 1fr;gap:var(--gap);padding:var(--gap);background:var(--bg);min-height:0}
+.panel{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.phead{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;background:var(--sunken);border-radius:var(--r);padding:2px}
+.seg button{border:0;background:transparent;color:var(--ink2);font:500 13px var(--sans);padding:4px 12px;border-radius:calc(var(--r) - 2px);cursor:pointer}
+.seg button.on{background:var(--surface);color:var(--primary);font-weight:600;box-shadow:0 0 0 1px var(--line)}
+.ghost{border:0;background:transparent;color:var(--ink2);font:500 13px var(--sans);padding:5px 10px;border-radius:calc(var(--r) - 2px);cursor:pointer}
+.ghost:hover{background:var(--sunken);color:var(--ink)}
+.btn{border:0;background:var(--primary);color:var(--onprimary);font:600 13px var(--sans);padding:7px 14px;border-radius:calc(var(--r) - 2px);cursor:pointer}
+.btn2{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 13px var(--sans);padding:6px 13px;border-radius:calc(var(--r) - 2px);cursor:pointer}
+.grid{overflow:auto;padding:6px 0}
+.row{display:grid;grid-template-columns:34px 1fr 1fr;gap:0 18px;padding:10px 22px 10px 16px;border-left:3px solid var(--draft);margin:0 0 0 0}
+.row + .row{}
+.row.confirmed{border-left-color:var(--confirmed)} .row.editing{border-left-color:var(--caret);background:var(--focusbg)}
+.no{font:12px var(--sans);color:var(--ink2);padding-top:6px;text-align:right}
+.src{font:17px/1.66 var(--serif);}
+.tgt p{margin:0;font:17px/1.66 var(--serif)}
+.term{color:var(--primary);font-weight:600} .look{color:var(--lookup);font-weight:600;text-decoration:underline 1.5px;text-underline-offset:4px}
+.row.editing .tgt > p::after{content:"";display:inline-block;width:2px;height:1.1em;background:var(--caret);vertical-align:-3px;margin-left:2px}
+.tm{margin-top:10px;background:var(--tmbg);border-left:3px solid var(--tmrule);border-radius:0 calc(var(--r) - 2px) calc(var(--r) - 2px) 0;padding:8px 12px;color:var(--tmink)}
+.tm p{margin:0;font:16px/1.66 var(--serif)} .tmlabel{font:600 12px var(--sans);letter-spacing:.02em}
+.side .body{padding:16px 18px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.ptabs{display:flex;gap:4px} .ptabs .on{color:var(--primary);background:var(--tint);font-weight:600}
+kbd{font:12px var(--sans);color:var(--ink2);margin-left:6px}
+.entry h4{margin:0 0 4px;font:600 20px var(--serif)} .entry .hv{color:var(--ink2);font-size:14px}
+.entry ol{margin:6px 0 0;padding-left:20px;font:16px/1.6 var(--serif)} .src-label{display:inline-block;font:600 12px var(--sans);color:var(--primary);margin-top:8px}
+.hr{height:1px;background:var(--line)}
+.status{display:flex;align-items:center;gap:16px;padding:8px 18px;border-top:1px solid var(--line);background:var(--surface);font-size:13px;color:var(--ink2)}
+.status .sp{margin-left:auto} .nums b{color:var(--ink);font-weight:600}
+.empty,.alert{display:none} [data-state=empty] .rows,[data-state=empty] .tmhide{display:none} [data-state=empty] .empty{display:flex}
+[data-state=error] .alert{display:block} [data-state=error] .lookup-body{display:none}
+.empty{flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:80px 20px;color:var(--ink2);text-align:center} .empty h3{margin:0;color:var(--ink);font:600 20px var(--serif)}
+.alert{background:var(--errorbg);color:var(--error);border-radius:calc(var(--r) - 2px);padding:12px 14px;font-size:14px} .alert b{display:block;margin-bottom:2px}
+:root[data-paper=warm][data-theme=light] .panel.read{--surface:#fbf9f3}
+:root[data-paper=warm][data-theme=dark] .panel.read{--surface:#22231f}
+.measure{padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px;font:12px -apple-system,sans-serif;background:#1e1e1e}
+.badge{padding:2px 7px;border-radius:3px} .badge.ok{background:#1f3b2a;color:#b6e3c4} .badge.bad{background:#4a1f1f;color:#f2b8b8}
+.measure .t{color:#aaa;margin-right:6px} :root[data-theme=light] .m-dark,:root[data-theme=dark] .m-light{display:none}
+</style></head><body>
+<div class="demo"><b>Hồ thu</b>
+<button data-k="theme" data-v="light" aria-pressed="true">Sáng</button><button data-k="theme" data-v="dark" aria-pressed="false">Tối</button><span class="sep"></span>
+<button data-k="state" data-v="live" aria-pressed="true">Đang dịch</button><button data-k="state" data-v="empty" aria-pressed="false">Chương trống</button><button data-k="state" data-v="error" aria-pressed="false">Lỗi Đề xuất AI</button>
+<span class="sep"></span><button data-k="paper" data-v="cool" aria-pressed="false">Giấy lạnh</button><button data-k="paper" data-v="warm" aria-pressed="true">Giấy ấm vùng đọc</button>
+<span class="why">Nền ngả lạnh theo giấy và mực của thương hiệu, thanh điều hướng lam hồ đêm, panel nổi bằng bóng mềm thay cho viền.</span></div>
+<div class="app">
+<header class="nav"><img class="lockup" src="../../branding/logos/thoixao-lockup-dark.svg" alt="Thôi Xao">
+<nav class="tabs"><button class="tab">Thư viện</button><button class="tab on">Dịch</button><button class="tab">Đọc</button></nav>
+<div class="navr"><span class="icon on"><svg viewBox="0 0 18 18"><rect x="2" y="3" width="14" height="12" rx="1.5"/><path d="M9 3v12M9 9h7"/></svg></span><span class="icon"><svg viewBox="0 0 18 18"><rect x="2" y="3" width="14" height="12" rx="1.5"/><path d="M2 9h14M9 9v6"/></svg></span><span class="icon"><svg viewBox="0 0 18 18"><rect x="2" y="3" width="14" height="12" rx="1.5"/><path d="M9 3v12"/></svg></span><button class="ghost" style="color:inherit">Công cụ ▾</button></div>
+</header>
+<div class="main">
+<section class="panel read"><div class="phead"><div class="seg"><button class="on">Trung</button><button>Hán Việt</button></div><span style="margin-left:auto"></span><button class="ghost">Quét chính tả</button></div>
+<div class="grid"><div class="rows"><div class="row editing"><span class="no">1</span><div class="src">清晨，河面上飘着一层<span class="look">薄雾</span>。</div><div class="tgt"><p>Sáng sớm, một làn sương mỏng lững lờ trên mặt sông.</p><div class="tm"><div class="tmlabel">Bộ nhớ dịch · 92% · Tác phẩm này</div><p>Sáng sớm, một lớp sương mỏng lơ lửng trên mặt sông.</p></div></div></div><div class="row confirmed"><span class="no">2</span><div class="src"><span class="term">林安</span>走到<span class="term">旧码头</span>，看见一只蓝色的小船。</div><div class="tgt"><p>Lâm An bước ra bến cũ, trông thấy một chiếc thuyền nhỏ màu xanh.</p></div></div><div class="row confirmed"><span class="no">3</span><div class="src"><span class="term">船夫</span>微笑着说，今天的风很温柔。</div><div class="tgt"><p>Người lái thuyền mỉm cười: hôm nay gió thật dịu dàng.</p></div></div><div class="row confirmed"><span class="no">4</span><div class="src">她把笔记本放进布袋，坐在靠窗的位置。</div><div class="tgt"><p>Cô cất cuốn sổ vào túi vải rồi chọn chỗ ngồi bên cửa sổ.</p></div></div><div class="row confirmed"><span class="no">5</span><div class="src">两岸的树影随着水波轻轻摇晃。</div><div class="tgt"><p>Bóng cây hai bên bờ khẽ lay theo những gợn nước.</p></div></div><div class="row draft"><span class="no">6</span><div class="src">远处传来钟声，新的一天开始了。</div><div class="tgt"><p>Tiếng chuông vọng lại từ xa, một ngày mới bắt đầu.</p></div></div><div class="row draft"><span class="no">7</span><div class="src">她想把这段旅程写成一个温暖的故事。</div><div class="tgt"><p>Cô muốn viết hành trình này thành một câu chuyện ấm áp.</p></div></div><div class="row draft"><span class="no">8</span><div class="src">小船慢慢离开码头，驶向阳光照亮的河湾。</div><div class="tgt"><p>Chiếc thuyền chậm rãi rời bến, hướng về khúc sông ngập nắng.</p></div></div></div>
+<div class="empty"><h3>Chương này chưa có câu nào</h3><p style="margin:0">Dán hoặc nhập văn bản để bắt đầu dịch.</p><button class="btn">Nhập văn bản</button></div></div></section>
+<aside class="panel side"><div class="phead"><div class="ptabs"><button class="ghost on">Tra cứu<kbd>⌥⌘L</kbd></button><button class="ghost">Đề xuất AI</button></div></div>
+<div class="body"><div class="alert"><b>Đề xuất AI chưa chạy được</b>Không kết nối được tới máy chủ mô hình. Kiểm tra khoá API trong Cài đặt rồi thử lại.<div style="margin-top:10px"><button class="btn2">Thử lại</button></div></div>
+<div class="lookup-body"><div class="entry"><h4>薄雾</h4><div class="hv">bạc vụ</div><ol><li>sương mỏng, sương mù nhẹ</li><li>lớp hơi nước mờ trên mặt nước lúc sớm</li></ol><span class="src-label">CVDICT</span></div>
+<div class="hr" style="margin:14px 0"></div><div class="entry"><h4>雾</h4><div class="hv">vụ</div><ol><li>sương mù</li></ol><span class="src-label">Thiều Chửu</span></div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn">Dịch câu này</button><button class="ghost">Đưa sang bản dịch</button></div></div></aside>
+</div>
+<footer class="status"><button class="ghost">‹</button><button class="ghost">›</button><span class="nums">Câu <b>1</b>/8 · <b>5</b>/8 đã xác nhận</span><span class="sp">Glossary 3 mục</span><span>TM 5 · 65%</span><button class="ghost">Duyệt bảng chờ Glossary</button><button class="btn">Đặt Chương là Đã xong</button></footer>
+</div>
+<div class="measure"><span class="t">Đo tương phản (chữ ≥ 4,5 · nét ≥ 3,0):</span><span class="m-light"><span class="badge ok" title="chữ">Chữ / mặt 14.83</span><span class="badge ok" title="chữ">Chữ phụ / mặt 5.86</span><span class="badge ok" title="chữ">Chữ phụ / nền lùi 5.50</span><span class="badge ok" title="chữ">Lam hồ / mặt 5.96</span><span class="badge ok" title="chữ">Lam hồ / nền chọn 5.02</span><span class="badge ok" title="chữ">Chữ trên nút chính 5.96</span><span class="badge ok" title="chữ">Chữ / câu đang sửa 12.48</span><span class="badge ok" title="chữ">Chữ TM / nền TM 5.48</span><span class="badge ok" title="chữ">Cụm đang tra 5.88</span><span class="badge ok" title="chữ">Lỗi / nền lỗi 6.26</span><span class="badge ok" title="nét">Vạch TM 3.68</span><span class="badge ok" title="nét">Vạch câu đang sửa 13.38</span><span class="badge ok" title="nét">Vạch đã xác nhận 5.84</span></span><span class="m-dark"><span class="badge ok" title="chữ">Chữ / mặt 13.29</span><span class="badge ok" title="chữ">Chữ phụ / mặt 6.27</span><span class="badge ok" title="chữ">Chữ phụ / nền lùi 7.12</span><span class="badge ok" title="chữ">Lam hồ / mặt 7.46</span><span class="badge ok" title="chữ">Lam hồ / nền chọn 5.74</span><span class="badge ok" title="chữ">Chữ trên nút chính 8.47</span><span class="badge ok" title="chữ">Chữ / câu đang sửa 10.22</span><span class="badge ok" title="chữ">Chữ TM / nền TM 9.42</span><span class="badge ok" title="chữ">Cụm đang tra 7.15</span><span class="badge ok" title="chữ">Lỗi / nền lỗi 5.61</span><span class="badge ok" title="nét">Vạch TM 5.12</span><span class="badge ok" title="nét">Vạch câu đang sửa 11.92</span><span class="badge ok" title="nét">Vạch đã xác nhận 7.05</span></span></div>
+<script>document.querySelectorAll('.demo button').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;document.documentElement.dataset[k]=b.dataset.v;document.querySelectorAll('.demo button[data-k='+k+']').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+const p=new URLSearchParams(location.search);if(p.get('embed')){document.querySelector('.demo').remove();document.querySelector('.measure').remove();document.querySelector('.nav').remove();const a=document.querySelector('.app');a.style.height='100vh';a.style.gridTemplateRows='1fr auto'}['theme','state','paper'].forEach(k=>{const v=p.get(k);if(v){const b=document.querySelector('.demo button[data-k='+k+'][data-v='+v+']');b&&b.click()}});</script>
+</body></html>

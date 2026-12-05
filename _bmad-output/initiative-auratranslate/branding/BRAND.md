@@ -2,7 +2,7 @@
 name: Thôi Xao
 status: final
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-05
 design_system: ../ux-auratranslate/DESIGN.md
 ---
 
@@ -139,7 +139,7 @@ Màu trong, ít pha xám. Màu chính có chroma OKLCH 0,089, so với 0,051 c�
 | Giấy | `#fafbfa` | Cửa, nền sáng |
 | Mực | `#1a2730` | Chữ lockup, bản một màu |
 
-Vàng trăng chỉ dùng cho thương hiệu, không đưa vào giao diện app.
+~~Vàng trăng chỉ dùng cho thương hiệu, không đưa vào giao diện app.~~ 🔵 2026-12-05 (Ice): vàng trăng vào app với đúng một nghĩa, gợi ý từ bộ nhớ dịch (`tm-text`, `tm-rule`), và qua lockup trên thanh điều hướng. Giấy và mực thương hiệu thành nền khung app; vùng đọc giữ giấy ấm. Xem [hướng Hồ thu](../design-direction-ho-thu/DESIGN.md).
 
 **Tương phản đã đo (WCAG):**
 

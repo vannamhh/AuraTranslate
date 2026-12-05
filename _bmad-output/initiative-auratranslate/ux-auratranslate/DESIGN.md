@@ -2,52 +2,61 @@
 name: AuraTranslate
 status: final
 created: 2026-08-02
-updated: 2026-12-04
+updated: 2026-12-05
 sources:
   - _bmad-output/initiative-auratranslate/spec-auratranslate/spec-auratranslate.md
   - _bmad-output/initiative-auratranslate/prd-auratranslate/prd-auratranslate.md
   - _bmad-output/initiative-auratranslate/architecture-auratranslate/architecture-auratranslate.md
 colors:
+  # 🔵 2026-12-05 (Ice): toàn bộ bảng sang hướng Hồ thu, thêm surface-page/surface-nav/surface-nav-active/on-nav. Hợp đồng và số đo: design-direction-ho-thu/DESIGN.md.
   # 🔵 2026-12-04 (Ice): nhóm lam đổi sang bảng Hồ thu của thương hiệu Thôi Xao — primary, surface-accent, caret-rule ở cả hai theme. Xem branding/BRAND.md §Màu.
-  background: '#f4f1ea'
-  surface: '#fbfaf6'
-  surface-sunken: '#f0ece1'
-  surface-accent: '#e4eef2'
-  surface-tm: '#faf6ee'
-  on-surface: '#2b2723'
-  on-surface-variant: '#6b6459'
-  outline: '#e2dccf'
-  outline-faint: '#efeade'
-  ornament: '#a9a196'
+  background: '#eef2f2'
+  surface: '#fbfcfb'
+  surface-sunken: '#f2f5f5'
+  surface-accent: '#dcebf0'
+  surface-tm: '#fbf1d8'
+  on-surface: '#1a2730'
+  on-surface-variant: '#56656e'
+  outline: '#dde4e6'
+  outline-faint: '#e9eeef'
+  ornament: '#a3afb5'
   primary: '#0f6a86'
-  on-primary: '#fbfaf6'
-  confirmed: '#5a6b3f'
-  tm-rule: '#a38347'
-  caret-rule: '#0b4d62'
-  control-rule: '#8a8276'
-  tm-text: '#7a5d25'
+  on-primary: '#fbfcfb'
+  confirmed: '#4f6b3a'
+  tm-rule: '#aa7b02'
+  caret-rule: '#0a3140'
+  control-rule: '#74838b'
+  tm-text: '#7b5d04'
   lookup-active: '#a8430c'
   error: '#8f2f22'
+  surface-page: '#fbf9f3'
+  surface-nav: '#0a3140'
+  surface-nav-active: '#274a57'
+  on-nav: '#e9f1f3'
 colors-dark:
-  background: '#201e1b'
-  surface: '#26241f'
-  surface-sunken: '#1b1a17'
-  surface-accent: '#22363f'
-  surface-tm: '#302b21'
-  on-surface: '#e8e3d8'
-  on-surface-variant: '#a29a8c'
-  outline: '#3b382f'
-  outline-faint: '#302d26'
-  ornament: '#6a6459'
+  background: '#0b1a20'
+  surface: '#10232b'
+  surface-sunken: '#0a161b'
+  surface-accent: '#163846'
+  surface-tm: '#2c2716'
+  on-surface: '#e3eaec'
+  on-surface-variant: '#93a4ab'
+  outline: '#1d3540'
+  outline-faint: '#162b34'
+  ornament: '#4a626c'
   primary: '#62bcd6'
-  on-primary: '#1b1a17'
+  on-primary: '#0a161b'
   confirmed: '#9cb37a'
-  tm-rule: '#92763f'
+  tm-rule: '#b8891f'
   caret-rule: '#c4e2ee'
-  control-rule: '#807868'
-  tm-text: '#d3b276'
+  control-rule: '#6a858f'
+  tm-text: '#f3c867'
   lookup-active: '#fb923c'
   error: '#e5867a'
+  surface-page: '#22231f'
+  surface-nav: '#07131a'
+  surface-nav-active: '#252f35'
+  on-nav: '#e3eaec'
 typography:
   # 🔵 2026-10-29 (Ice): giãn dòng là bội 7px, trừ source-cjk · source-hanviet · editor của thân lưới Workspace. Xem §Layout & Spacing.
   read-lg:
@@ -137,6 +146,8 @@ rounded:
   sm: 2px
   DEFAULT: 3px
   md: 4px
+  control: 8px
+  panel: 10px
   window: 9px
   full: 9999px
 spacing:
@@ -153,6 +164,9 @@ spacing:
   read-measure-md: 68ch
   read-measure-sm: 76ch
   overlay-max-width: 1120px
+  panel-gap: 14px
+  nav-height: 42px
+  lockup-height: 28px
 components:
   panel-head: { height: 35px, typography: ui-md, color: on-surface-variant }
   panel-focus-rule: { width: 2px, color: primary }
@@ -170,6 +184,8 @@ components:
 
 ## Brand & Style
 
+🔵 2026-12-05 (Ice): app chuyển sang hướng **Hồ thu** — khung lạnh theo giấy/mực thương hiệu Thôi Xao, giấy ấm ở vùng đọc, panel nổi bằng bóng mềm, thanh điều hướng lam hồ đêm mang lockup. Hợp đồng đầy đủ, danh sách cấm và số đo: [design-direction-ho-thu/DESIGN.md](../design-direction-ho-thu/DESIGN.md). Mã chưa đổi: `tokens.json` và các bảng đóng băng của `check-tokens.mjs` đi theo story thi công.
+
 AuraTranslate là **bàn viết**, không phải bảng điều khiển. Người dùng ngồi với nó nửa buổi liền cho một Chương, nên phần mềm phải chịu lùi lại phía sau văn bản. Khung viền tan thành đường kẻ mảnh; thanh công cụ chỉ giữ những gì đang thật sự dùng; không có gradient, không có bóng đổ trang trí, không có màu nào chỉ để cho vui mắt. 🔵 2026-10-29 (Ice): bóng đổ được dùng ở nơi cần tạo chiều sâu cho một lớp nổi, giá trị lấy từ token `shadows`; gradient vẫn cấm.
 
 Phong cách là **Editorial trầm** với kỷ luật của một **nhạc cụ nghề nghiệp**. Nó kế thừa sự quen tay của QuickTranslator ở mô hình tra cứu và bố cục panel, nhưng thay ngôn ngữ thị giác tiện ích bằng ngôn ngữ của trang sách. Mọi thay đổi trạng thái nói khẽ: một vạch lề đổi màu, một nhãn nguồn hiện ra — không hộp thoại, không nhấp nháy.
@@ -181,40 +197,49 @@ Nguyên tắc nền: **màu là thông tin, không phải trang trí.** Toàn b�
 Bảng màu lấy từ giấy và mực, không lấy từ màn hình.
 
 - **Giấy ngà (`background #f4f1ea`, `surface #fbfaf6`)** là nền. Không dùng trắng tinh — trắng tinh trên màn hình sáng là bề mặt gây mỏi nhất cho một phiên đọc dài.
-- **Mực nâu đen (`on-surface #2b2723`)** là chữ chính. Không dùng đen tuyền, cùng lý do.
+  🔵 2026-12-05 (Ice, Hồ thu): giấy ngà nay chỉ còn ở vùng đọc (`surface-page #fbf9f3`). Khung app dùng giấy lạnh thương hiệu (`background #eef2f2`, `surface #fbfcfb`): cùng độ chói với nền cũ (Y 0,881), mặt phẳng sáng hơn 1,7% (Y 0,955 → 0,971), vẫn chưa trắng tinh.
+- **Mực nâu đen (`on-surface #2b2723`)** là chữ chính. Không dùng đen tuyền, cùng lý do. 🔵 2026-12-05 (Ice, Hồ thu): mực thương hiệu `#1a2730`, một bộ cho cả khung lẫn vùng đọc.
 - **Lam hồ (`primary #0f6a86`)** là màu nhấn **duy nhất**. Nó chỉ được dùng cho ba việc: thuật ngữ Glossary đã chốt, nhãn nguồn từ điển, và tiêu điểm bàn phím. Không dùng cho nút bấm thông thường, không dùng cho tiêu đề.
   🔵 2026-12-04 (Ice): từ xanh mực `#2f5d63` sang lam Hồ thu — cùng vai, màu trong hơn. Đo với danh sách vai của `scripts/check-tokens.mjs`: 36 cặp chữ/nền mỗi theme vẫn đạt AA, cặp thấp nhất không đổi (sáng 4,93 `confirmed` trên `surface-sunken`; tối 4,52 `on-surface-variant` trên `surface-accent`, trước là 4,51). Mã chưa đổi: `src/tokens/tokens.json` và bảng chép trong `check-tokens.mjs` đi theo story thi công.
 - **Xanh ô liu (`confirmed #5a6b3f`)** chỉ nói một điều: câu này đã xác nhận.
-- **Nâu vàng (`tm-rule #b99a5e`)** chỉ nói một điều: đây là gợi ý từ Translation Memory, chưa ai xác nhận.
+- **Nâu vàng (`tm-rule #b99a5e`)** chỉ nói một điều: đây là gợi ý từ Translation Memory, chưa ai xác nhận. 🔵 2026-12-05 (Ice): họ TM sang sắc vàng trăng (`tm-rule #aa7b02`/`#b8891f`, `tm-text #7b5d04`/`#f3c867`); vàng trăng không mang nghĩa nào khác trong app.
+
+🔵 2026-12-05 (Ice, Hồ thu): nền tối nay là lam hồ rất tối `#10232b`, chữ `#e3eaec`; vùng đọc tối giữ giấy ấm `#22231f`. Lý do dưới vẫn đứng.
 
 **Nền tối không phải là đảo ngược.** Nền `#26241f` là nâu rất tối, chữ `#e8e3d8` là ngà — không phải đen tuyền và trắng tinh. Tương phản tuyệt đối gây loá sau vài chương, và Chế độ đọc tồn tại chính vì những phiên dài đó.
 
 ### Bảng token màu — **17 token mỗi theme** *(🔵 16 → 17, Story 2.5b · 2026-08-15)*
 
+🔵 2026-12-05 (Ice, Hồ thu): bảng dưới nay có 24 hàng (thêm `surface-page`, `surface-nav`, `surface-nav-active`, `on-nav`); `tokens.json` sẽ có 46 màu mỗi theme kể cả tông bìa 7.
+
 > **Đây là nguồn sự thật của bộ token màu.** *(Bổ sung 2026-08-03: bảng này vốn được nhiều chỗ tham chiếu — kể cả mục "Giãn dòng" ngay dưới và acceptance criteria của story dựng token — nhưng chưa bao giờ được viết ra. Giá trị lấy từ bản dựng đã kiểm tương phản.)*
 
 | # | Token | Sáng | Tối | Vai trò |
 |---|---|---|---|---|
-| 1 | `background` | `#f4f1ea` | `#201e1b` | Nền ngoài cùng; ở theme tối còn là **khe phân tách panel** |
-| 2 | `surface` | `#fbfaf6` | `#26241f` | Mặt phẳng làm việc của panel |
-| 3 | `surface-sunken` | `#f0ece1` | `#1b1a17` | Vùng lùi — chiều sâu duy nhất của sản phẩm |
-| 4 | `surface-accent` | `#e4eef2` | `#22363f` | Nền nhấn nhẹ. 🔵 2026-12-04 (Ice): từ `#e6eeee` / `#2c3a3b`, theo bảng Hồ thu |
-| 5 | `surface-tm` | `#faf6ee` | `#302b21` | Nền gợi ý Translation Memory |
-| 6 | `on-surface` | `#2b2723` | `#e8e3d8` | Chữ chính |
-| 7 | `on-surface-variant` | `#6b6459` | `#a29a8c` | Chữ phụ — **sàn thấp nhất cho mọi chữ** |
-| 8 | `outline` | `#e2dccf` | `#3b382f` | Nét phân tách |
-| 9 | `outline-faint` | `#efeade` | `#302d26` | Nét phân tách mờ |
-| 10 | `ornament` | `#a9a196` | `#6a6459` | **Màu của nét, không bao giờ là màu của chữ** |
+| 1 | `background` | `#eef2f2` | `#0b1a20` | Nền ngoài cùng; ở theme tối còn là **khe phân tách panel**. 🔵 2026-12-05 (Ice, Hồ thu): từ `#f4f1ea` / `#201e1b` |
+| 2 | `surface` | `#fbfcfb` | `#10232b` | Mặt phẳng làm việc của panel. 🔵 2026-12-05 (Ice, Hồ thu): từ `#fbfaf6` / `#26241f` |
+| 3 | `surface-sunken` | `#f2f5f5` | `#0a161b` | Vùng lùi — chiều sâu duy nhất của sản phẩm. 🔵 2026-12-05 (Ice, Hồ thu): từ `#f0ece1` / `#1b1a17` |
+| 4 | `surface-accent` | `#dcebf0` | `#163846` | Nền nhấn nhẹ. 🔵 2026-12-04 (Ice): từ `#e6eeee` / `#2c3a3b`, theo bảng Hồ thu. 🔵 2026-12-05 (Ice, Hồ thu): từ `#e4eef2` / `#22363f` |
+| 5 | `surface-tm` | `#fbf1d8` | `#2c2716` | Nền gợi ý Translation Memory. 🔵 2026-12-05 (Ice, Hồ thu): từ `#faf6ee` / `#302b21` |
+| 6 | `on-surface` | `#1a2730` | `#e3eaec` | Chữ chính. 🔵 2026-12-05 (Ice, Hồ thu): từ `#2b2723` / `#e8e3d8` |
+| 7 | `on-surface-variant` | `#56656e` | `#93a4ab` | Chữ phụ — **sàn thấp nhất cho mọi chữ**. 🔵 2026-12-05 (Ice, Hồ thu): từ `#6b6459` / `#a29a8c` |
+| 8 | `outline` | `#dde4e6` | `#1d3540` | Nét phân tách. 🔵 2026-12-05 (Ice, Hồ thu): từ `#e2dccf` / `#3b382f` |
+| 9 | `outline-faint` | `#e9eeef` | `#162b34` | Nét phân tách mờ. 🔵 2026-12-05 (Ice, Hồ thu): từ `#efeade` / `#302d26` |
+| 10 | `ornament` | `#a3afb5` | `#4a626c` | **Màu của nét, không bao giờ là màu của chữ**. 🔵 2026-12-05 (Ice, Hồ thu): từ `#a9a196` / `#6a6459` |
 | 11 | `primary` | `#0f6a86` | `#62bcd6` | Màu nhấn **duy nhất** — thuật ngữ đã chốt, nhãn nguồn, tiêu điểm. 🔵 2026-12-04 (Ice): từ `#2f5d63` / `#7fb3ba`, lam Hồ thu của thương hiệu Thôi Xao, chroma OKLCH 0,051 → 0,089 |
-| 12 | `on-primary` | `#fbfaf6` | `#1b1a17` | Chữ trên nền `primary` |
-| 13 | `confirmed` | `#5a6b3f` | `#9cb37a` | Câu đã xác nhận |
-| 14 | `tm-rule` | `#a38347` | `#92763f` | Vạch gợi ý TM — **là vạch, không phải chữ**. 🔵 2026-10-25: từ `#b99a5e` cả hai theme |
-| 15 | `tm-text` | `#7a5d25` | `#d3b276` | Chữ trong khối gợi ý TM |
+| 12 | `on-primary` | `#fbfcfb` | `#0a161b` | Chữ trên nền `primary`. 🔵 2026-12-05 (Ice, Hồ thu): từ `#fbfaf6` / `#1b1a17` |
+| 13 | `confirmed` | `#4f6b3a` | `#9cb37a` | Câu đã xác nhận. 🔵 2026-12-05 (Ice, Hồ thu): từ `#5a6b3f` / `#9cb37a` |
+| 14 | `tm-rule` | `#aa7b02` | `#b8891f` | Vạch gợi ý TM — **là vạch, không phải chữ**. 🔵 2026-10-25: từ `#b99a5e` cả hai theme. 🔵 2026-12-05 (Ice, Hồ thu): từ `#a38347` / `#92763f` |
+| 15 | `tm-text` | `#7b5d04` | `#f3c867` | Chữ trong khối gợi ý TM. 🔵 2026-12-05 (Ice, Hồ thu): từ `#7a5d25` / `#d3b276` |
 | 16 | `error` | `#8f2f22` | `#e5867a` | Lỗi |
-| 17 | `draft` | `#b9b3aa` | `#575249` | Vạch *đã dịch tay, chưa ai ký* — **là vạch, không phải chữ**. 🔵 Story 2.5b. 🔵 2026-10-25: không còn mượn giá trị `ornament` |
-| 18 | `caret-rule` | `#0b4d62` | `#c4e2ee` | Vạch lề câu đang sửa — **là vạch, không phải chữ**. 🔵 2026-10-25 |
-| 19 | `control-rule` | `#8a8276` | `#807868` | Viền nút phụ, nút phân đoạn — **là nét, không phải chữ**. 🔵 2026-10-26 (Ice duyệt): 3,63:1 trên `surface`, 3,21:1 trên `surface-sunken` (sáng); 3,55:1 và 3,98:1 (tối). Đạt 3:1 của WCAG 1.4.11; `outline` chỉ 1,31:1 và `ornament` 2,44:1 |
+| 17 | `draft` | `#b3bcc0` | `#3e555e` | Vạch *đã dịch tay, chưa ai ký* — **là vạch, không phải chữ**. 🔵 Story 2.5b. 🔵 2026-10-25: không còn mượn giá trị `ornament`. 🔵 2026-12-05 (Ice, Hồ thu): từ `#b9b3aa` / `#575249` |
+| 18 | `caret-rule` | `#0a3140` | `#c4e2ee` | Vạch lề câu đang sửa — **là vạch, không phải chữ**. 🔵 2026-10-25. 🔵 2026-12-05 (Ice, Hồ thu): từ `#0b4d62` / `#c4e2ee` |
+| 19 | `control-rule` | `#74838b` | `#6a858f` | Viền nút phụ, nút phân đoạn — **là nét, không phải chữ**. 🔵 2026-10-26 (Ice duyệt): 3,63:1 trên `surface`, 3,21:1 trên `surface-sunken` (sáng); 3,55:1 và 3,98:1 (tối). Đạt 3:1 của WCAG 1.4.11; `outline` chỉ 1,31:1 và `ornament` 2,44:1. 🔵 2026-12-05 (Ice, Hồ thu): từ `#8a8276` / `#807868` |
 | 20 | `lookup-active` | `#a8430c` | `#fb923c` | Chữ cụm đang tra ở cột nguyên văn (Auto-Lookup bằng một cú bấm) |
+| 21 | `surface-page` | `#fbf9f3` | `#22231f` | Giấy ấm của vùng đọc (lưới Dịch, Chế độ đọc, Duyệt bản dịch). 🔵 2026-12-05 (Ice): mới |
+| 22 | `surface-nav` | `#0a3140` | `#07131a` | Nền thanh điều hướng mang lockup. 🔵 2026-12-05 (Ice): mới |
+| 23 | `surface-nav-active` | `#274a57` | `#252f35` | Nền tab đang mở trên thanh điều hướng. 🔵 2026-12-05 (Ice): mới |
+| 24 | `on-nav` | `#e9f1f3` | `#e3eaec` | Chữ trên `surface-nav`/`surface-nav-active`. 🔵 2026-12-05 (Ice): mới |
 
 Sống ở `src/tokens/`. **Cấm giá trị màu viết thẳng trong component** (AD-34) — thứ cần kiểm tra tập trung thì không được rải rác.
 
@@ -242,8 +267,11 @@ Chữ trên bìa dùng token `on-cover` = `#fbfaf6` ở **cả hai theme**. Đâ
 | 4 | rêu | `#4e5a3c` → `#2f3725` | `#57643f` → `#37402b` |
 | 5 | gạch trầm | `#6b4339` → `#3f2823` | `#74493e` → `#48302a` |
 | 6 | lam đêm | `#3a4c64` → `#232f3f` | `#42566f` → `#2a3747` |
+| 7 | lam hồ | `#0a3140` → `#061f29` | `#0f6a86` → `#0a4a5e` |
 
-Nền tối dùng cùng sắc nhưng sáng hơn một bậc, để bìa tách khỏi `surface` `#26241f`.
+🔵 2026-12-05 (Ice, Hồ thu): thêm tông 7 lam hồ, vào vòng chọn theo `work_id` cùng sáu tông kia; `on-cover` trên tông 7: 13,17 (sáng) / 5,87 (tối).
+
+Nền tối dùng cùng sắc nhưng sáng hơn một bậc, để bìa tách khỏi `surface`.
 
 ### Sàn tương phản — đã kiểm, đừng hạ
 
@@ -486,6 +514,8 @@ Mẫu: Bảng chờ Glossary (`GlossaryQueueOverlay.vue`), một vùng cuộn v�
 
 ### Phân tách panel đảo ngược giữa hai theme
 
+🔵 2026-12-05 (Ice, Hồ thu): bảng dưới hết hiệu lực khi story thi công đổi token. Cả hai theme tách panel bằng khe `panel-gap` 14px để lộ `background`, cộng bóng `shadows.panel`; không đường kẻ giữa panel ở theme nào. Xem [Hồ thu §Elevation & Depth](../design-direction-ho-thu/DESIGN.md#elevation--depth).
+
 Đây là quy tắc phản trực giác, phát hiện khi dựng Workspace ở nền tối — **đừng thống nhất hai theme về một cách làm.**
 
 | Theme | Cơ chế | Vì sao |
@@ -516,6 +546,8 @@ Chuyển động ở đây phục vụ **giảm giật thị giác trong thao t�
 Ba cấm chung cho toàn ứng dụng: **không `translate` trong thao tác lặp** (dịch chuyển hàng trăm lần gây mỏi rõ rệt), **không hiệu ứng nào vượt 150ms** trên đường nóng, **không hiệu ứng xếp hàng**.
 
 ## Shapes
+
+🔵 2026-12-05 (Ice, Hồ thu): panel, thẻ và tấm quản lý bo `panel` 10px; nút, ô nhập, nhóm phân đoạn bo `control` 8px. Vạch dọc vẫn là hình chủ đạo **bên trong** panel. Xem [Hồ thu §Shapes](../design-direction-ho-thu/DESIGN.md#shapes).
 
 Bo góc gần như không có: `3px` mặc định, `2px` cho vạch và chip. Cửa sổ `9px`. Hình dạng chủ đạo không phải hộp bo tròn mà là **vạch dọc** — vạch lề trạng thái segment, vạch tiêu điểm panel, vạch trái của mỗi bản ghi từ điển. Vạch chiếm ít không gian hơn khung viền và không cắt văn bản thành ô.
 
