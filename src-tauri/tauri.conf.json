@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Thôi Xao",
+  "productName": "ThoiXao",
   "version": "1.3.0",
   "identifier": "com.auratranslate.desktop",
   "build": {
@@ -50,6 +50,10 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "macOS": {
+      "infoPlist": "macos/Info.plist",
+      "files": { "Resources/en.lproj/InfoPlist.strings": "macos/en.lproj/InfoPlist.strings" }
+    },
     "windows": {
       "webviewInstallMode": { "type": "offlineInstaller" },
       "wix": {

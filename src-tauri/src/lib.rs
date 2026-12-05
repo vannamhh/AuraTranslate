@@ -1557,8 +1557,10 @@ pub fn run() {
     // ⚠️ `build(ctx)?.run(callback)` thay cho `run(ctx)`, và phép đổi này KHÔNG có tác
     // dụng phụ nào: `Builder::run` trong `tauri-2.11.5/src/app.rs:2449-2452` **chính là**
     // `self.build(context)?.run(|_, _| {})`. Thứ duy nhất thêm vào là callback dưới đây.
-    let app = tauri::Builder::build(builder, tauri::generate_context!())
-        .expect("error while building tauri application");
+    let mut context = tauri::generate_context!();
+    context.package_info_mut().name = crate::core::DISPLAY_NAME.to_owned();
+    let app =
+        tauri::Builder::build(builder, context).expect("error while building tauri application");
 
     app.run(|handle, event| {
         if matches!(event, tauri::RunEvent::Exit) {

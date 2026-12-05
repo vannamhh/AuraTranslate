@@ -175,8 +175,7 @@ pub struct RenderedTmx {
     pub left_out: usize,
 }
 
-// aura-allow-text: product name written into the TMX header, not UI text
-const TOOL_NAME: &str = "Thôi Xao";
+const TOOL_NAME: &str = crate::core::DISPLAY_NAME;
 
 /// Renders distinct pairs as a TMX 1.4b document. A pair whose source, target or date holds a
 /// character XML 1.0 cannot represent is left out and counted, never written altered.

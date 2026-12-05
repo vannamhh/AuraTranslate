@@ -31,12 +31,13 @@ describe('bundle.windows.wix.template', () => {
   const root = join(__dirname, '../..')
   const conf = JSON.parse(readFileSync(join(root, 'src-tauri/tauri.conf.json'), 'utf8'))
 
-  it('installs into Program Files\\ThoiXao while the product keeps its accented name', () => {
-    expect(conf.productName).toBe('Thôi Xao')
+  it('installs into Program Files\\ThoiXao while Programs and Features shows Thôi Xao', () => {
+    expect(conf.productName).toBe('ThoiXao')
     expect(conf.bundle.windows.wix.template).toBe('wix/main.wxs')
     const template = readFileSync(join(root, 'src-tauri', conf.bundle.windows.wix.template), 'utf8')
     const installDirs = template.match(/<Directory Id="INSTALLDIR"[^>]*>/g)
     expect(installDirs).toEqual(['<Directory Id="INSTALLDIR" Name="ThoiXao"/>'])
+    expect(template).toMatch(/<Product\s+Id="\*"\s+Name="Thôi Xao"/)
   })
 
   it('pins the Tauri CLI the template was copied from, so a bump forces a re-copy', () => {

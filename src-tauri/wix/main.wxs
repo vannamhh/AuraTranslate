@@ -1,5 +1,5 @@
-<!-- main.wxs of Tauri CLI 2.11.4, copied because Tauri names INSTALLDIR after productName with no option to override.
-     Only change: INSTALLDIR Name is ThoiXao. Re-copy from the new CLI tag when @tauri-apps/cli is bumped. -->
+<!-- main.wxs of Tauri CLI 2.11.4, copied because Tauri names the product and INSTALLDIR after productName with no option to split them.
+     Only changes: Product Name is the display name Thôi Xao; INSTALLDIR is ThoiXao. Re-copy from the new CLI tag when @tauri-apps/cli is bumped. -->
 <?if $(sys.BUILDARCH)="x86"?>
     <?define Win64 = "no" ?>
     <?define PlatformProgramFilesFolder = "ProgramFilesFolder" ?>
@@ -16,7 +16,7 @@
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
     <Product
             Id="*"
-            Name="{{product_name}}"
+            Name="Thôi Xao"
             UpgradeCode="{{upgrade_code}}"
             Language="!(loc.TauriLanguage)"
             Manufacturer="{{manufacturer}}"

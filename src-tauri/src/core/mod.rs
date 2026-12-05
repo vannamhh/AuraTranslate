@@ -3,6 +3,9 @@
 //! Một module cho một khái niệm miền, không phải cho một nhóm năng lực: nhóm C1–C10
 //! là từ vựng sản phẩm và không xuất hiện trong tên module (Consistency Conventions).
 
+// aura-allow-text: product display name for the About box and the TMX header; productName stays ASCII for file names
+pub const DISPLAY_NAME: &str = "Thôi Xao";
+
 pub mod ai;
 pub mod aiconfig;
 pub mod attribution;

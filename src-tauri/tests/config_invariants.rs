@@ -484,6 +484,38 @@ fn collect_files_recursively(base: &std::path::Path, dir: &std::path::Path, out:
     }
 }
 
+#[test]
+fn macos_bundle_shows_the_display_name_while_its_files_keep_the_ascii_product_name() {
+    let conf = read_json("tauri.conf.json");
+    let display = auratranslate_lib::core::DISPLAY_NAME;
+    assert_eq!(conf["app"]["windows"][0]["title"], display);
+
+    // Finder shows the localized name only when the base CFBundleDisplayName (productName)
+    // equals the .app file name and LSHasLocalizedDisplayName is set.
+    let mac = &conf["bundle"]["macOS"];
+    let plist_path = mac["infoPlist"].as_str().expect("bundle.macOS.infoPlist");
+    let plist: String = fs::read_to_string(manifest_dir().join(plist_path))
+        .expect("read macOS Info.plist")
+        .split_whitespace()
+        .collect();
+    assert!(
+        plist.contains("<key>LSHasLocalizedDisplayName</key><true/>"),
+        "thiếu LSHasLocalizedDisplayName: Finder, Dock, Launchpad hiện `ThoiXao` thay vì `{display}`"
+    );
+
+    let strings_src = mac["files"]["Resources/en.lproj/InfoPlist.strings"]
+        .as_str()
+        .expect("bundle.macOS.files phải chép en.lproj/InfoPlist.strings vào Resources");
+    let strings =
+        fs::read_to_string(manifest_dir().join(strings_src)).expect("read InfoPlist.strings");
+    for key in ["CFBundleDisplayName", "CFBundleName"] {
+        assert!(
+            strings.contains(&format!("\"{key}\" = \"{display}\";")),
+            "InfoPlist.strings phải khai {key} = {display}"
+        );
+    }
+}
+
 // ── AC1 / AC6 — những thứ sai một lần là sai ở 300 chỗ ──────────────────────────
 
 #[test]
@@ -499,8 +531,10 @@ fn identifier_and_product_name_are_the_committed_ones() {
         "identifier kết thúc bằng `.app` đụng phần mở rộng bundle của macOS"
     );
     assert_eq!(
-        conf["productName"], "Thôi Xao",
-        "productName là tên hiển thị của bundle (`.app`, `.msi`, tiêu đề cửa sổ).\n\
+        conf["productName"], "ThoiXao",
+        "productName đặt tên tệp và thư mục (`.app`, `.dmg`, ổ đĩa của `.dmg`, `.msi`, lối tắt \
+         Windows) nên không dấu, không dấu cách; tên hiển thị `Thôi Xao` nằm ở \
+         `core::DISPLAY_NAME`, tiêu đề cửa sổ và `macos/en.lproj/InfoPlist.strings`.\n\
          ⚠️ Nó KHÔNG quyết định tên tiến trình: tên tiến trình lấy từ `package.name` của \
          Cargo, tức `auratranslate` chữ thường (đã đo 2026-08-03 — binary thật là \
          `target/release/auratranslate`). Công thức quan sát mạng của AC5 phải là \

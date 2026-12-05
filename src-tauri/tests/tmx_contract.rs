@@ -235,14 +235,14 @@ fn walk(text: &str) -> Walked {
     out
 }
 
-fn product_name() -> String {
+fn display_name() -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tauri.conf.json");
     let conf: serde_json::Value =
         serde_json::from_str(&fs::read_to_string(&path).expect("doc tauri.conf.json"))
             .expect("parse tauri.conf.json");
-    conf["productName"]
+    conf["app"]["windows"][0]["title"]
         .as_str()
-        .expect("productName la chuoi")
+        .expect("title cua so chinh la chuoi")
         .to_owned()
 }
 
@@ -286,8 +286,8 @@ fn exporting_the_work_tier_writes_one_tu_per_distinct_pair_with_its_first_copy_a
         assert!(walked.header.contains_key(key), "header thieu {key}");
     }
     assert_eq!(walked.header["srclang"], "zh");
-    assert_eq!(walked.header["creationtool"], product_name());
-    assert_eq!(walked.header["o-tmf"], product_name());
+    assert_eq!(walked.header["creationtool"], display_name());
+    assert_eq!(walked.header["o-tmf"], display_name());
     assert_eq!(walked.header["segtype"], "sentence");
     assert_eq!(walked.header["datatype"], "plaintext");
     assert_eq!(
@@ -1272,7 +1272,7 @@ fn importing_two_files_that_differ_only_in_creationtool_yields_identical_rows() 
             .collect::<Vec<_>>()
     };
     let old = rows_for("creationtool-old", "AuraTranslate");
-    let new = rows_for("creationtool-new", &product_name());
+    let new = rows_for("creationtool-new", &display_name());
     assert_eq!(old.len(), 2);
     assert_eq!(old, new);
 }
