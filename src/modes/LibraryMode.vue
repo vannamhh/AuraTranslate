@@ -1274,6 +1274,9 @@ const importScreenIsOpen = computed<boolean>(
 .work-cover--tone-6 {
   background: var(--color-cover-6-from);
 }
+.work-cover--tone-7 {
+  background: var(--color-cover-7-from);
+}
 
 .work-go-slot,
 .work-more {

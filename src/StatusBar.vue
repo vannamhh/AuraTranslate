@@ -758,9 +758,6 @@ const conventionNoticeText = computed<string | null>(() => {
  * Permanent items truncate with an ellipsis before they can push the live notice out; the
  * notice keeps its own width, so the row never overflows the 34px bar.
  */
-.status--workspace {
-  border-top-width: calc(1px - var(--panel-border-width));
-}
 
 .status-line {
   flex: 1;

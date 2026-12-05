@@ -53,8 +53,10 @@ const props = withDefaults(
      * này thay vì đường kia).
      */
     showStatus?: boolean
+    /** Reading area: the panel sits on `surface-page` (warm paper) instead of `surface`. */
+    page?: boolean
   }>(),
-  { showStatus: true },
+  { showStatus: true, page: false },
 )
 
 const root = useTemplateRef<HTMLElement>('root')
@@ -104,6 +106,7 @@ onBeforeUnmount(() => {
   <section
     ref="root"
     class="panel"
+    :class="{ 'panel--page': props.page }"
     tabindex="-1"
     :data-panel-owner="owner"
   >
@@ -141,6 +144,10 @@ onBeforeUnmount(() => {
    * Đừng khai lại `border` ở đây: hai chỗ cùng vẽ một đường kẻ cho ra nét đôi ở theme
    * sáng và không ai nối được nó về một trong hai.
    */
+}
+
+.panel--page {
+  background-color: var(--color-surface-page);
 }
 
 .aura-dock-edge-left .panel {

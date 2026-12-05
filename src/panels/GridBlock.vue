@@ -562,7 +562,7 @@ defineExpose({ concordanceHighlightOf, chapterAssetsOf, lookupSpanOf })
 /*
  * 🔵 **2026-08-17 (Ice yêu cầu) — CAO HƠN và ĐỔI MÀU: `ornament` → `primary`.**
  *
- * `ornament` là `#a9a196` (sáng) / `#6a6459` (tối) — một màu **nét trang trí**, cố ý mờ. Trên
+ * `ornament` là một màu **nét trang trí**, cố ý mờ. Trên
  * nền `surface` nó đo được **2,44 / 2,64** *(đã ghi ở Quyết định #9(a) của 2.5b)*, tức mờ đến
  * mức `check:tokens` **cấm** nó làm màu chữ. Một dấu cắt là thứ người dùng phải **tìm thấy**,
  * không một đường viền nền.

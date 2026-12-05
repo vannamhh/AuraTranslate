@@ -48,8 +48,8 @@ select {
  * `src/tokens/**` nên cổng không chặn, nhưng cổng không phải là lý do.
  */
 body {
-  background-color: var(--color-background, #f4f1ea);
-  color: var(--color-on-surface, #2b2723);
+  background-color: var(--color-background, #eef2f2);
+  color: var(--color-on-surface, #1a2730);
 
   /* Mặc định của ứng dụng là chữ BỘ MÁY, không phải chữ nội dung: mọi thứ chạy qua
      `body` mà chưa khai token riêng đều là nhãn giao diện. Chữ nội dung luôn khai token

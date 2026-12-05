@@ -4194,3 +4194,4 @@ chưa có ai phán.
 - source_plan: `_bmad-output/initiative-auratranslate/design-direction-ho-thu/design-direction-ho-thu.md`
   summary: DESIGN.md chung đã mang giá trị Hồ thu (46 màu mỗi theme, bo 10/8, panel tách bằng khe 14px cộng bóng, thanh điều hướng có lockup) nhưng app vẫn chạy bảng cũ: `tokens.json`, bảng đóng băng của `check-tokens.mjs`, component và ảnh website chưa đổi.
   evidence: Ice duyệt hướng 2026-12-05; chưa có story thi công. Chủ: Ice (mở story qua Sofia). Trỏ: `design-direction-ho-thu/DESIGN.md` §Việc của story thi công.
+  → 🟡 2026-12-05 (Story 4): token, cổng `check:tokens`, khe 14px + bóng, vùng giấy ấm, thanh điều hướng có lockup và tông bìa 7 đã vào app. Còn AP-1…AP-6: kiểu "đang chọn" ngoài thanh điều hướng, nút chính/phụ, bo `control` 8px, nhóm phân đoạn trong panel, bảng quản lý, nhãn, thẻ Tác phẩm ngoài tông bìa, và chụp lại `website/assets/screenshots/`. Chủ: Story 5.

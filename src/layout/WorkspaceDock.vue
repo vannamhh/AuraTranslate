@@ -147,9 +147,7 @@ const TAB_COMPONENT = 'aura'
  * `document.documentElement` từ Story 1.4, và khai lại ở đây là dựng nguồn sự thật thứ hai
  * cho một thứ đã có chủ.
  *
- * ⚠️ `gap: 0` cũng cố ý: khe giữa hai panel là **cơ chế token** (`--panel-gap`, đảo ngược
- * giữa hai theme — AC6 của Story 1.4), và nó sống trong `dockview-theme.css`. Để dockview
- * tự thêm một khe bằng một con số cứng là có HAI khe cộng lại, với chỉ một cái đi theo theme.
+ * `gap: 0`: the panel gap comes from `--panel-gap` in `dockview-theme.css`; a second gap here would add up.
  */
 const auraTheme = {
   name: 'aura',
@@ -1316,6 +1314,8 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 0;
   min-width: 0;
+  box-sizing: border-box;
+  padding: calc(var(--panel-gap) / 2); /* aura-allow-spacing: half of the runtime --panel-gap; leaf panels add the other half */
 }
 
 .dock-host > :deep(.dock) {

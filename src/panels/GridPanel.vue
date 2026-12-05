@@ -2104,7 +2104,7 @@ provide(GRID_BLOCK_CONTEXT, gridBlockContext)
 </script>
 
 <template>
-  <PanelFrame owner="panel.grid" status-key="panel.grid.status" :show-status="showFrameStatus">
+  <PanelFrame owner="panel.grid" status-key="panel.grid.status" :show-status="showFrameStatus" page>
     <!-- Lỗi nạp nói ra bằng chuỗi CỦA NÓ, không im — cùng khuôn `SourcePanel.vue`. -->
     <p v-if="loadErrorKey !== null" class="load-error">{{ t(loadErrorKey) }}</p>
     <p v-else-if="showEmptyChapter" class="load-error">{{ t('panel.grid.empty_chapter') }}</p>

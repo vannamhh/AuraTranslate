@@ -40,11 +40,9 @@ Panel có tiêu điểm: **vạch dọc 2px `primary` ở mép trái** + **tiêu
 - ⚠️ `outline: none` **chỉ** ở gốc `tabindex="-1"` của panel, kèm lý do ngay cạnh dòng CSS. Một `*:focus { outline: none }` phá NFR17 mà **không cổng nào bắt được**.
 - ⚠️ `font-weight` đang mượn `var(--weight-read-title)` (600) vì bộ token **không có** biến trọng lượng cho nhãn giao diện đậm (`ui-md` là 400, `ui-label` là 700). Viết thẳng `600` thì Kiểm B2 của `check-tokens.mjs` đỏ, và không khai một biến CSS cục bộ để lách cổng là đúng thứ AD-34 tồn tại để chặn. Story 1.14 quyết token thật — xem `deferred-work.md`.
 
-## Phân tách panel — hai cơ chế, không phải một
+## Phân tách panel — một cơ chế
 
-Bốn biến do `applyTheme()` ghi (`--panel-border-width` · `--panel-border-color` · `--panel-gap` · `--panel-radius`) mang cơ chế của theme đang chạy: **sáng phân tách bằng NÉT 1px `outline`, tối bằng KHE 2px lộ `background` cộng bo 3px** (AC6 Story 1.4). Component **không bao giờ** phải biết mình đang ở theme nào. Đừng thay `gap: var(--panel-gap)` bằng một khoảng cách viết thẳng — làm vậy là thống nhất hai cơ chế về một cách làm, đúng thứ AC6 cấm.
-
-*Đo thật 2026-08-04 trên panel thật (lần đầu — Story 1.4 mới chỉ nghiệm thu ở tầng token): sáng `border 1px #e2dccf`, khe `0px`; tối `border 0px`, khe `2px` lộ `#201e1b`, bo `3px`.*
+Bốn biến do `applyTheme()` ghi (`--panel-border-width` · `--panel-border-color` · `--panel-gap` · `--panel-radius`) mang cùng một cơ chế ở cả hai theme: **khe `panel-gap` 14px lộ `background`, bo `panel` 10px, bóng `--shadow-panel`, không đường kẻ giữa panel** (Hồ thu DESIGN.md §Elevation & Depth). Component **không bao giờ** phải biết mình đang ở theme nào. Đừng thay `var(--panel-gap)` bằng một khoảng cách viết thẳng.
 
 ## Chữ trong thân panel
 

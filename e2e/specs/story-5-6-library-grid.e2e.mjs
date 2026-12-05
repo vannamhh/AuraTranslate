@@ -155,8 +155,8 @@ describe('Story 5.6 — lưới Tác phẩm, lọc và sắp xếp trong cửa s
     const beforeFilter = await gridProbe()
     const indexA = beforeFilter.names.indexOf(WORK_NAME_A)
     expect(indexA).toBeGreaterThanOrEqual(0)
-    expect(beforeFilter.coverTones[indexA]).toMatch(/^[1-6]$/)
-    expect(beforeFilter.coverTones.every((tone) => /^[1-6]$/.test(tone))).toBe(true)
+    expect(beforeFilter.coverTones[indexA]).toMatch(/^[1-7]$/)
+    expect(beforeFilter.coverTones.every((tone) => /^[1-7]$/.test(tone))).toBe(true)
 
     // ── AC3/AC7 — lọc theo lĩnh vực: đổi giá trị <select> kích hoạt @change thật. ─────
     await pickChipOption('genre', UNIQUE_GENRE)

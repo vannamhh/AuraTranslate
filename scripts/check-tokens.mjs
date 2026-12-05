@@ -37,7 +37,7 @@
  *   D (AC4) MỌI `opacity` trung gian trong `src/**`, có miễn trừ có tên.
  *   E (AC5) giãn dòng bội 7px (trừ bốn token thân lưới) và sàn 1.6 cho token `wraps: true`.
  *   F (AC7) không bóng đổ, không gradient, không lớp nổi.
- *   G (AC6) hai theme phải khai HAI cơ chế phân tách panel khác nhau.
+ *   G hai theme khai CÙNG một cơ chế tách panel: khe `panel-gap`, không đường kẻ.
  *
  * ─────────────────────────────────────────────────────────────────────────────────
  * NGUYÊN TẮC XƯƠNG SỐNG, thêm sau lượt rà soát 2026-08-03
@@ -139,24 +139,25 @@ function abort(what, err) {
 // ═════════════════════════════════════════════════════════════════════════════════
 
 const EXPECTED_COLORS_LIGHT = {
-  background: '#f4f1ea',
-  surface: '#fbfaf6',
-  'surface-sunken': '#f0ece1',
-  'surface-accent': '#e4eef2',
-  'surface-tm': '#faf6ee',
-  'on-surface': '#2b2723',
-  'on-surface-variant': '#6b6459',
-  outline: '#e2dccf',
-  'outline-faint': '#efeade',
-  'control-rule': '#8a8276',
-  ornament: '#a9a196',
-  draft: '#b9b3aa',
+  background: '#eef2f2',
+  surface: '#fbfcfb',
+  'surface-page': '#fbf9f3',
+  'surface-sunken': '#f2f5f5',
+  'surface-accent': '#dcebf0',
+  'surface-tm': '#fbf1d8',
+  'on-surface': '#1a2730',
+  'on-surface-variant': '#56656e',
+  outline: '#dde4e6',
+  'outline-faint': '#e9eeef',
+  'control-rule': '#74838b',
+  ornament: '#a3afb5',
+  draft: '#b3bcc0',
   primary: '#0f6a86',
-  'on-primary': '#fbfaf6',
-  confirmed: '#5a6b3f',
-  'tm-rule': '#a38347',
-  'caret-rule': '#0b4d62',
-  'tm-text': '#7a5d25',
+  'on-primary': '#fbfcfb',
+  confirmed: '#4f6b3a',
+  'tm-rule': '#aa7b02',
+  'caret-rule': '#0a3140',
+  'tm-text': '#7b5d04',
   'lookup-active': '#a8430c',
   error: '#8f2f22',
   'diff-add-bg': '#e7f0e4',
@@ -167,39 +168,45 @@ const EXPECTED_COLORS_LIGHT = {
   'word-ink': '#1a1a1a',
   'word-rule': '#767676',
   'cover-1-from': '#3d4f52',
-  'cover-2-from': '#5c4a3a',
-  'cover-3-from': '#4a4658',
-  'cover-4-from': '#4e5a3c',
-  'cover-5-from': '#6b4339',
-  'cover-6-from': '#3a4c64',
   'cover-1-to': '#26312f',
+  'cover-2-from': '#5c4a3a',
   'cover-2-to': '#3a2f26',
+  'cover-3-from': '#4a4658',
   'cover-3-to': '#2e2c3a',
+  'cover-4-from': '#4e5a3c',
   'cover-4-to': '#2f3725',
+  'cover-5-from': '#6b4339',
   'cover-5-to': '#3f2823',
+  'cover-6-from': '#3a4c64',
   'cover-6-to': '#232f3f',
+  'cover-7-from': '#0a3140',
+  'cover-7-to': '#061f29',
   'on-cover': '#fbfaf6',
+  'surface-nav': '#0a3140',
+  'surface-nav-active': '#274a57',
+  'on-nav': '#e9f1f3',
 }
 
 const EXPECTED_COLORS_DARK = {
-  background: '#201e1b',
-  surface: '#26241f',
-  'surface-sunken': '#1b1a17',
-  'surface-accent': '#22363f',
-  'surface-tm': '#302b21',
-  'on-surface': '#e8e3d8',
-  'on-surface-variant': '#a29a8c',
-  outline: '#3b382f',
-  'outline-faint': '#302d26',
-  'control-rule': '#807868',
-  ornament: '#6a6459',
-  draft: '#575249',
+  background: '#0b1a20',
+  surface: '#10232b',
+  'surface-page': '#22231f',
+  'surface-sunken': '#0a161b',
+  'surface-accent': '#163846',
+  'surface-tm': '#2c2716',
+  'on-surface': '#e3eaec',
+  'on-surface-variant': '#93a4ab',
+  outline: '#1d3540',
+  'outline-faint': '#162b34',
+  'control-rule': '#6a858f',
+  ornament: '#4a626c',
+  draft: '#3e555e',
   primary: '#62bcd6',
-  'on-primary': '#1b1a17',
+  'on-primary': '#0a161b',
   confirmed: '#9cb37a',
-  'tm-rule': '#92763f',
+  'tm-rule': '#a8801f',
   'caret-rule': '#c4e2ee',
-  'tm-text': '#d3b276',
+  'tm-text': '#f3c867',
   'lookup-active': '#fb923c',
   error: '#e5867a',
   'diff-add-bg': '#2b3a2a',
@@ -210,18 +217,23 @@ const EXPECTED_COLORS_DARK = {
   'word-ink': '#1a1a1a',
   'word-rule': '#767676',
   'cover-1-from': '#46595c',
-  'cover-2-from': '#66533f',
-  'cover-3-from': '#534e63',
-  'cover-4-from': '#57643f',
-  'cover-5-from': '#74493e',
-  'cover-6-from': '#42566f',
   'cover-1-to': '#2f3b3a',
+  'cover-2-from': '#66533f',
   'cover-2-to': '#42362b',
+  'cover-3-from': '#534e63',
   'cover-3-to': '#363343',
+  'cover-4-from': '#57643f',
   'cover-4-to': '#37402b',
+  'cover-5-from': '#74493e',
   'cover-5-to': '#48302a',
+  'cover-6-from': '#42566f',
   'cover-6-to': '#2a3747',
+  'cover-7-from': '#0f6a86',
+  'cover-7-to': '#0a4a5e',
   'on-cover': '#fbfaf6',
+  'surface-nav': '#07131a',
+  'surface-nav-active': '#252f35',
+  'on-nav': '#e3eaec',
 }
 
 /** Cỡ / giãn dòng / nét / kiểu / giãn chữ — nguyên văn §Bảng token typography. */
@@ -279,6 +291,9 @@ const EXPECTED_SPACING = {
   'overlay-max-width': '1120px',
   'head-height': '35px',
   'titlebar-height': '42px',
+  'nav-height': '42px',
+  'lockup-height': '28px',
+  'panel-gap': '14px',
   'status-height': '35px',
   'gutter-width': '21px',
   'read-measure-lg': '62ch',
@@ -299,6 +314,8 @@ const EXPECTED_SPACING = {
 const EXPECTED_ROUNDED = {
   none: '0',
   sm: '2px',
+  control: '8px',
+  panel: '10px',
   DEFAULT: '3px',
   md: '4px',
   window: '9px',
@@ -340,7 +357,7 @@ const EXPECTED_ROUNDED = {
  * 🔵 2026-11-01 (Ice): `typography` lên 21 với `cover-name` — tên Tác phẩm trên bìa 16px / 23px;
  * hàng 17 của bảng `DESIGN.md`.
  */
-const EXPECTED_COUNTS = { colorsPerTheme: 40, typography: 20, families: 4 }
+const EXPECTED_COUNTS = { colorsPerTheme: 46, typography: 20, families: 4 }
 
 // ─────────────────────────────────────────────────────────────────────────────────
 // Hằng số của phép kiểm tương phản — ĐÓNG BĂNG, không đọc từ `tokens.json`
@@ -355,8 +372,8 @@ const LARGE_TEXT_MIN_PX = 24
 
 /** Vai quyết định token được phép làm gì. Vai KHÔNG đổi theo theme, và KHÔNG đổi theo tệp. */
 const EXPECTED_ROLES = {
-  text: ['on-surface', 'on-surface-variant', 'primary', 'on-primary', 'confirmed', 'tm-text', 'lookup-active', 'error'],
-  surface: ['background', 'surface', 'surface-sunken', 'surface-accent', 'surface-tm', 'primary'],
+  text: ['on-surface', 'on-surface-variant', 'primary', 'on-primary', 'confirmed', 'tm-text', 'lookup-active', 'error', 'on-nav'],
+  surface: ['background', 'surface', 'surface-page', 'surface-sunken', 'surface-accent', 'surface-tm', 'primary', 'surface-nav', 'surface-nav-active'],
   stroke: ['outline', 'outline-faint', 'control-rule', 'ornament', 'draft', 'tm-rule', 'caret-rule'],
 }
 
@@ -386,6 +403,30 @@ const EXPECTED_EXCLUDED = new Set([
   'tm-text|primary',
   'lookup-active|primary',
   'error|primary',
+  'on-primary|surface-page',
+  'on-primary|surface-nav',
+  'on-primary|surface-nav-active',
+  'on-nav|background',
+  'on-nav|surface',
+  'on-nav|surface-page',
+  'on-nav|surface-sunken',
+  'on-nav|surface-accent',
+  'on-nav|surface-tm',
+  'on-nav|primary',
+  'on-surface|surface-nav',
+  'on-surface|surface-nav-active',
+  'on-surface-variant|surface-nav',
+  'on-surface-variant|surface-nav-active',
+  'primary|surface-nav',
+  'primary|surface-nav-active',
+  'confirmed|surface-nav',
+  'confirmed|surface-nav-active',
+  'tm-text|surface-nav',
+  'tm-text|surface-nav-active',
+  'lookup-active|surface-nav',
+  'lookup-active|surface-nav-active',
+  'error|surface-nav',
+  'error|surface-nav-active',
 ])
 
 /** Màu đã bị loại khỏi vai chữ — phải vắng mặt hoàn toàn. Khoá đóng băng, lý do đọc từ JSON. */
@@ -502,6 +543,14 @@ const TOKENS_DIR_PREFIX = `src${sep}tokens${sep}`
 const rel = (f) => relative(REPO_ROOT, f)
 /** @param {string} f */
 const isTokenSource = (f) => rel(f).startsWith(TOKENS_DIR_PREFIX)
+
+/** BRAND.md §Logo forbids recolouring the logo, so its SVG keeps its own `fill` values. */
+const BRAND_ASSET_DIR_PREFIX = `src${sep}assets${sep}brand${sep}`
+/** @param {string} relPath */
+const isBrandAssetPath = (relPath) =>
+  relPath.startsWith(BRAND_ASSET_DIR_PREFIX) && relPath.toLowerCase().endsWith('.svg')
+/** @param {string} f */
+const isBrandAsset = (f) => isBrandAssetPath(rel(f))
 
 const componentFiles = files.filter((f) => !isTokenSource(f))
 {
@@ -795,7 +844,7 @@ for (const theme of ['light', 'dark']) {
     }
   }
 }
-if (shapeBad === 0) pass('72 giá trị màu đều đúng hình dạng `#rrggbb`')
+if (shapeBad === 0) pass('92 giá trị màu đều đúng hình dạng `#rrggbb`')
 
 // Mọi deviation đã khai phải THẬT SỰ được dùng. Một mục thừa nghĩa là hoặc ai đó đã
 // lặng lẽ khôi phục giá trị gốc mà quên gỡ mục, hoặc mục được viết ra để chừa sẵn chỗ
@@ -978,7 +1027,7 @@ for (const d of componentDecls) {
 // trong `<style>` của `.vue` bị báo BA lần và `failures` đếm vi phạm mà gọi là "phép kiểm".
 let bTs = 0
 for (const p of parsed) {
-  if (isTokenSource(p.file) || p.isCss) continue
+  if (isTokenSource(p.file) || isBrandAsset(p.file) || p.isCss) continue
   /** @param {number} i */
   const inCss = (i) => p.cssRegions.some((r) => i >= r.start && i < r.end)
   const re = new RegExp(LITERAL_COLOR_RE.source, 'g')
@@ -996,6 +1045,31 @@ for (const p of parsed) {
     fail(`${rel(p.file)}:${lineOf(p.text, match.index)} — màu viết thẳng trong mã: \`${match[0]}\``)
     detail('Nếu đây là một selector/anchor chứ không phải màu: thêm `/* aura-allow-literal: <lý do> */`.')
     bTs += 1
+  }
+}
+
+{
+  /** @type {[string, boolean][]} */
+  const cases = [
+    ['src/assets/brand/thoixao-lockup-dark.svg', true],
+    ['src/assets/brand/nested/mark.SVG', true],
+    ['src/assets/other/thoixao-lockup-dark.svg', false],
+    ['src/assets/brandx/mark.svg', false],
+    ['src/components/brand/mark.svg', false],
+    ['src/assets/brand/Panel.vue', false],
+  ]
+  let bBrandBad = 0
+  for (const [relPath, want] of cases) {
+    const got = isBrandAssetPath(relPath.split('/').join(sep))
+    if (got !== want) {
+      fail(`tự kiểm miễn trừ thư mục brand — \`${relPath}\`: mong ${want ? 'MIỄN' : 'ĐỎ'}, nhận ${got ? 'MIỄN' : 'ĐỎ'}`)
+      bBrandBad += 1
+    }
+  }
+  if (bBrandBad === 0) {
+    const exempt = parsed.filter((p) => isBrandAsset(p.file))
+    if (exempt.length === 0) fail('tự kiểm miễn trừ thư mục brand — không tệp SVG thật nào được miễn: miễn trừ đã chết')
+    else pass(`tự kiểm miễn trừ thư mục brand — ${cases.length} ca; ${exempt.length} tệp SVG thật được miễn: ${exempt.map((p) => rel(p.file)).join(', ')}`)
   }
 }
 
@@ -1534,7 +1608,7 @@ console.log('\nKiểm F — bóng đổ chỉ từ token, không gradient, `z-in
 // `text-shadow` (`--dv-floating-box-shadow`, …) MỚI được phép qua `aura-allow-shadow: <lý
 // do>` — thuộc tính THẬT vẫn không có đường thoát, đúng bất đối xứng ở trên.
 const BANNED_PROPS = new Set(['box-shadow', 'text-shadow'])
-const SHADOW_TOKEN_NAMES = new Set(['popover'])
+const SHADOW_TOKEN_NAMES = new Set(['popover', 'panel'])
 const SHADOW_TOKEN_VALUE_RE = /^var\(\s*--shadow-([a-z0-9-]+)\s*\)$/
 /**
  * @param {string} prop
@@ -1796,15 +1870,9 @@ if (hBad === 0) {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════════
-console.log('\nKiểm G — phân tách panel ĐẢO NGƯỢC giữa hai theme (AC6)')
+console.log('\nKiểm G — một cơ chế tách panel cho cả hai theme: khe `panel-gap`, không đường kẻ')
 // ═════════════════════════════════════════════════════════════════════════════════
-//
-// Không thống nhất hai theme về một cách làm. `outline #3b382f` trên `surface #26241f`
-// chỉ đạt 1,32:1 — gần như vô hình. Bê cách của theme sáng sang theme tối làm ba panel
-// chìm thành một khối nâu.
-//
-// ⚠️ Giới hạn của phép kiểm này, ghi thẳng: nó nghiệm thu Ở TẦNG TOKEN. Không panel nào
-// tồn tại hôm nay (Story 1.14 mới dựng), nên "nhìn thấy khe 2px" là chưa đo được.
+// Token-level only: both themes declare the same gap mechanism, no rule.
 
 const PX_RE = /^(\d+(?:\.\d+)?)px$/
 /** @param {unknown} v */
@@ -1816,53 +1884,30 @@ if (!sepL || !sepD) {
   fail('`panelSeparator` thiếu một trong hai theme')
   gBad += 1
 } else {
-  if (sepL.mechanism === sepD.mechanism) {
-    fail(`hai theme khai CÙNG một cơ chế \`${sepL.mechanism}\` — AC6 đòi hai cơ chế khác nhau`)
-    gBad += 1
-  }
-  if (sepL.mechanism !== 'rule') {
-    fail(`theme sáng phải phân tách bằng NÉT (\`rule\`), đang là \`${sepL.mechanism}\``)
-    gBad += 1
-  }
-  if (sepD.mechanism !== 'gap') {
-    fail(`theme tối phải phân tách bằng KHE (\`gap\`), đang là \`${sepD.mechanism}\``)
-    gBad += 1
-  }
-  // ⚠️ Bốn trường, không phải hai — và ĐƠN VỊ được kiểm. Bản trước chỉ soi `light.borderWidth`
-  // và `dark.gap` bằng `parseFloat`, nên `light.gap: 12px` (theme sáng vừa có nét vừa có khe,
-  // tức hai cơ chế cộng lại) và `dark.gap: 2rem` (`parseFloat` cho 2, qua) đều lọt.
-  if (px(sepL.borderWidth) !== 1) {
-    fail(`theme sáng phải là đường kẻ 1px, đang là \`${sepL.borderWidth}\``)
-    gBad += 1
-  }
-  if (px(sepL.gap) !== 0) {
-    fail(`theme sáng phân tách bằng NÉT nên khe phải là 0px, đang là \`${sepL.gap}\``)
-    gBad += 1
-  }
-  if (sepL.borderColor !== 'outline') {
-    fail(`đường kẻ theme sáng phải dùng token \`outline\`, đang là \`${sepL.borderColor}\``)
-    gBad += 1
-  }
-  if (px(sepD.gap) !== 2) {
-    fail(`khe theme tối phải là 2px để \`background\` lộ ra, đang là \`${sepD.gap}\``)
-    gBad += 1
-  }
-  if (px(sepD.borderWidth) !== 0) {
-    fail(`theme tối phân tách bằng KHE nên KHÔNG có đường kẻ, đang là \`${sepD.borderWidth}\``)
-    gBad += 1
-  }
-  if (sepD.borderColor !== null) {
-    fail(`theme tối không có đường kẻ nên \`borderColor\` phải là \`null\`, đang là \`${sepD.borderColor}\``)
-    gBad += 1
-  }
-  if (String(tokens.rounded?.[sepD.radius]) !== '3px') {
-    fail(`panel theme tối phải bo 3px (\`rounded.DEFAULT\`), đang trỏ \`${sepD.radius}\``)
-    gBad += 1
+  for (const [theme, sep] of [['sáng', sepL], ['tối', sepD]]) {
+    if (sep.mechanism !== 'gap') {
+      fail(`theme ${theme} phải tách panel bằng KHE (\`gap\`), đang là \`${sep.mechanism}\``)
+      gBad += 1
+    }
+    if (px(sep.gap) !== px(EXPECTED_SPACING['panel-gap'])) {
+      fail(`khe theme ${theme} phải bằng \`panel-gap\` ${EXPECTED_SPACING['panel-gap']}, đang là \`${sep.gap}\``)
+      gBad += 1
+    }
+    if (px(sep.borderWidth) !== 0) {
+      fail(`theme ${theme} tách panel bằng KHE nên KHÔNG có đường kẻ, đang là \`${sep.borderWidth}\``)
+      gBad += 1
+    }
+    if (sep.borderColor !== null) {
+      fail(`theme ${theme} không có đường kẻ nên \`borderColor\` phải là \`null\`, đang là \`${sep.borderColor}\``)
+      gBad += 1
+    }
+    if (sep.radius !== 'panel' || String(tokens.rounded?.[sep.radius]) !== EXPECTED_ROUNDED.panel) {
+      fail(`panel theme ${theme} phải bo \`rounded.panel\` ${EXPECTED_ROUNDED.panel}, đang trỏ \`${sep.radius}\``)
+      gBad += 1
+    }
   }
   if (gBad === 0) {
-    pass(`sáng: nét ${sepL.borderWidth} \`${sepL.borderColor}\`, khe ${sepL.gap}`)
-    pass(`tối: khe ${sepD.gap} lộ \`background\`, panel bo ${tokens.rounded?.[sepD.radius]}, không đường kẻ`)
-    pass('hai cơ chế khác nhau — `rule` ≠ `gap`')
+    pass(`hai theme cùng cơ chế \`gap\` ${sepL.gap} lộ \`background\`, panel bo ${tokens.rounded?.[sepL.radius]}, không đường kẻ`)
   }
 }
 
@@ -1952,7 +1997,7 @@ function emittedVarNames(tok) {
 const emittedVars = emittedVarNames(tokens)
 
 /** `ceil(0.85 × live)`, qua `judgeFloor` — bắt một lượt tính RỖNG hoặc gãy nửa chừng. */
-const EMITTED_VAR_FLOOR = 186
+const EMITTED_VAR_FLOOR = 195
 {
   const v = judgeFloor(EMITTED_VAR_FLOOR, emittedVars.size, 'EMITTED_VAR_FLOOR', 'biến do `tokens/index.ts` phát')
   if (!v.ok) {
@@ -2652,18 +2697,17 @@ console.log('')
 console.log(`Tầm quét: ${files.length} tệp (${componentFiles.length} component) · ${allDecls.length} khai báo CSS.`)
 console.log('')
 console.log('Ghi chú cho người rà soát — bốn giới hạn, ghi thẳng thay vì để người sau tự phát hiện:')
-console.log('  1. AC6 nghiệm thu Ở TẦNG TOKEN. Không panel nào tồn tại hôm nay (Story 1.14).')
-console.log('     Kiểm G chứng minh hai cơ chế đã khai và không bị thống nhất; nó KHÔNG chứng')
-console.log('     minh khe 2px hiện ra đúng trên màn hình.')
+console.log('  1. Kiểm G nghiệm thu Ở TẦNG TOKEN: nó chứng minh cơ chế khe đã khai ở cả hai theme,')
+console.log('     KHÔNG chứng minh khe hiện ra đúng trên màn hình (hoThuFrame.test.ts).')
 console.log('  2. Kiểm C kiểm DANH SÁCH ĐÃ KHAI, không phải những cặp tình cờ tồn tại trong mã.')
 console.log('     Khi Story 1.14 dựng panel thật, cặp mới phải được thêm vào `contrast.pairs` —')
 console.log('     phép kiểm đầy đủ (C1) là thứ bắt việc quên thêm.')
-console.log('  3. CHÍN deviation khỏi bảng DESIGN.md đang được áp: `spacing.traffic-light-inset`,')
+console.log('  3. MƯỜI MỘT deviation khỏi bảng DESIGN.md đang được áp: `spacing.traffic-light-inset`,')
 console.log('     `typography.ui-md-strong` (Story 1.14 · AC10),')
 console.log('     `typography.source-latin` (Story 1.16 · QĐ #6), `typography.ui-md-wrap`')
 console.log('     (Story 1.17 · QĐ #7), hai mục `source-hanviet` (`fontSize` 12,5→14,5px · `fontStyle`')
 console.log('     nghiêng→thường; Ice chốt 2026-08-07 vì âm Hán Việt quá nhỏ và khó đọc khi in nghiêng),')
-console.log('     `typography.ui-sm-italic` (trạng thái rỗng nghiêng) và hai bóng `shadows.*.popover`.')
+console.log('     `typography.ui-sm-italic` (trạng thái rỗng nghiêng) hai bóng `shadows.*.popover` và hai bóng `shadows.*.panel`.')
 console.log('     `DESIGN.md` chưa được sửa cho khớp — đó là một lượt riêng của Ice, không phải')
 console.log('     của dev. Xem `deviations` trong `tokens.json`.')
 console.log('  4. Cờ `wraps` là mệnh đề về NỘI DUNG sẽ chạy qua token; không phép kiểm tĩnh nào')

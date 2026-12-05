@@ -94,9 +94,9 @@ export function workCardMeta(work: Pick<WorkRow, 'source_lang' | 'genre' | 'upda
   return { langLabel: sourceLangLabel(work.source_lang), line: parts.length === 0 ? null : parts.join(' · ') }
 }
 
-export const COVER_TONE_COUNT = 6
+export const COVER_TONE_COUNT = 7
 
-/** Stable tone `1..6` for a Work: renaming never recolours its cover. */
+/** Stable tone `1..7` for a Work: renaming never recolours its cover. */
 export function workCoverTone(workId: string): number {
   let hash = 0x811c9dc5
   for (let index = 0; index < workId.length; index += 1) {

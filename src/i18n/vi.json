@@ -469,6 +469,7 @@
   "titlebar.tools.label": "Công cụ",
   "titlebar.tools.menu": "Công cụ",
   "titlebar.layout.group": "Bố cục Workspace",
+  "titlebar.lockup_alt": "Thôi Xao",
   "command.library.rescan": "Quét lại thư mục Library",
   "command.library.choose_root": "Đổi thư mục gốc Library",
   "command.library.forget_orphan": "Gỡ mục mồ côi đang chọn",

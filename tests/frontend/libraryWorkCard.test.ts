@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { setGenreRows } from '../../src/genreState'
-import { genreChoices, genreLabel, workCardMeta } from '../../src/modes/libraryWorkCard'
+import { COVER_TONE_COUNT, genreChoices, genreLabel, workCardMeta, workCoverTone } from '../../src/modes/libraryWorkCard'
 import { SEED_GENRES } from './support/genreSeed'
 
 beforeEach(() => {
@@ -141,5 +141,23 @@ describe('genre list', () => {
     expect(genreLabel('g30')).toBe('Truyện ngắn')
     setGenreRows(SEED_GENRES)
     expect(genreLabel('g30')).toBe('g30')
+  })
+})
+
+describe('workCoverTone', () => {
+  it('picks within 1..7 and every one of the seven tones occurs across work ids', () => {
+    expect(COVER_TONE_COUNT).toBe(7)
+    const seen = new Set<number>()
+    for (let n = 0; n < 200; n += 1) {
+      const tone = workCoverTone(`work-${String(n)}`)
+      expect(tone).toBeGreaterThanOrEqual(1)
+      expect(tone).toBeLessThanOrEqual(7)
+      seen.add(tone)
+    }
+    expect([...seen].sort()).toEqual([1, 2, 3, 4, 5, 6, 7])
+  })
+
+  it('is stable for one work id', () => {
+    expect(workCoverTone('w-1')).toBe(workCoverTone('w-1'))
   })
 })

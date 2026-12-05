@@ -124,6 +124,61 @@
   cursor: default;
 }
 
+/* Nav controls sit on the navigation bar, where the shared hover, pressed and locked shapes would hide the label. */
+.ui-btn--nav {
+  background: none;
+  border-color: transparent;
+  color: var(--color-on-nav);
+}
+
+.ui-btn--nav:hover,
+.ui-btn--nav:active,
+.ui-btn--nav[aria-pressed='true'],
+.ui-btn--nav[aria-expanded='true'] {
+  background: var(--color-surface-nav-active);
+  border-color: transparent;
+  color: var(--color-on-nav);
+}
+
+.ui-btn--nav:disabled,
+.ui-btn--nav:disabled:hover,
+.ui-btn--nav[aria-disabled='true'],
+.ui-btn--nav[aria-disabled='true']:hover {
+  background: none;
+  border: 1px dashed var(--color-control-rule);
+  color: var(--color-on-nav);
+}
+
+.ui-btn--nav:focus-visible {
+  outline: 2px solid var(--color-on-nav);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.ui-seg--nav .ui-seg__item,
+.ui-seg--nav .ui-seg__item:disabled,
+.ui-seg--nav .ui-seg__item:disabled:hover {
+  background: none;
+  color: var(--color-on-nav);
+}
+
+.ui-seg--nav .ui-seg__item:disabled,
+.ui-seg--nav .ui-seg__item:disabled:hover {
+  outline: 1px dashed var(--color-control-rule);
+  outline-offset: -1px;
+  cursor: default;
+}
+
+.ui-seg--nav .ui-seg__item:hover,
+.ui-seg--nav .ui-seg__item[aria-pressed='true'] {
+  background: var(--color-surface-nav-active);
+  color: var(--color-on-nav);
+}
+
+.ui-seg--nav .ui-seg__item:focus-visible {
+  outline-color: var(--color-on-nav);
+}
+
 /* Cover buttons sit on a dark cover, where the shared hover, pressed and locked shapes would hide the label. */
 .ui-btn--cover:hover,
 .ui-btn--cover-plain:hover {

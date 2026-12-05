@@ -11,7 +11,7 @@
  * QUY ƯỚC TÊN BIẾN — chốt MỘT LẦN ở story này, 127 story sau dùng lại.
  * ─────────────────────────────────────────────────────────────────────────────────
  *
- *   --color-<token>       16 màu của theme đang áp        var(--color-on-surface)
+ *   --color-<token>       màu của theme đang áp        var(--color-on-surface)
  *   --family-<họ>         4 họ chữ                        var(--family-read)
  *   --space-<token>       khoảng cách + thước đọc         var(--space-panel-inline)
  *   --radius-<token>      bo góc (`DEFAULT` → `default`)  var(--radius-default)
@@ -32,7 +32,7 @@ import tokens from './tokens.json'
 
 export type Theme = 'light' | 'dark'
 
-/** Tên 16 token màu — dùng được ở kiểu, không chỉ ở lúc chạy. */
+/** Tên token màu — dùng được ở kiểu, không chỉ ở lúc chạy. */
 export type ColorToken = keyof typeof tokens.colors.light
 export type TypographyToken = Exclude<keyof typeof tokens.typography, '$doc'>
 export type FamilyToken = Exclude<keyof typeof tokens.families, '$doc'>
@@ -115,15 +115,7 @@ export function applyTheme(theme: Theme, root: HTMLElement = document.documentEl
     if (isToken(name)) style.setProperty(`--shadow-${name}`, String(value))
   }
 
-  // ── Phân tách panel (AC6) ──────────────────────────────────────────────────────
-  //
-  // ⚠️ Hai theme khai HAI cơ chế khác nhau, và đó là điều kiện nghiệm thu chứ không
-  // phải một chi tiết cài đặt: mặt sáng phân tách bằng NÉT, mặt tối bằng KHE. Bê cách
-  // của theme sáng sang theme tối làm ba panel chìm thành một khối nâu — `outline`
-  // trên `surface` ở theme tối chỉ đạt 1,32:1.
-  //
-  // Story này KHÔNG dựng panel (Story 1.14). Nó chỉ khai cơ chế; `check-tokens.mjs`
-  // canh cho hai theme không bị thống nhất về một cách làm.
+  // ── Phân tách panel: một cơ chế (khe) cho cả hai theme ─────────────────────────
   const sep = tokens.panelSeparator[theme] as unknown as PlainRecord
   style.setProperty('--panel-separator-mechanism', String(sep.mechanism))
   style.setProperty('--panel-gap', String(sep.gap))

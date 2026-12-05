@@ -16,7 +16,7 @@ onBeforeUnmount(() => registerReviewScroller('copy', null))
 </script>
 
 <template>
-  <PanelFrame owner="panel.review_copy" status-key="panel.review_copy.status" :show-status="false">
+  <PanelFrame owner="panel.review_copy" status-key="panel.review_copy.status" :show-status="false" page>
     <ol ref="list" class="review-list" data-review-copy @scroll="onReviewScroll('copy')">
       <template v-for="item in reviewModeCopyItems" :key="item.kind === 'pair' ? item.pair.key : `u${item.row.id}`">
         <li

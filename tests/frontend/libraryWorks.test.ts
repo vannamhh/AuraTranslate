@@ -807,7 +807,7 @@ describe('modes/LibraryMode.vue — lưới Tác phẩm (mount thật), Story 5.
     })
   })
 
-  it('bìa không còn chữ cái đầu; mỗi bìa mang một tông 1..6 ổn định theo work_id', async () => {
+  it('bìa không còn chữ cái đầu; mỗi bìa mang một tông 1..7 ổn định theo work_id', async () => {
     mockInvokeForMount([WORK_EMPTY_NAME, { ...WORK_ROW_A, name: 'zebra' }])
 
     const { default: LibraryMode } = await import('../../src/modes/LibraryMode.vue')
@@ -820,7 +820,7 @@ describe('modes/LibraryMode.vue — lưới Tác phẩm (mount thật), Story 5.
     const covers = wrapper.findAll('[data-library-work-cover]')
     expect(covers).toHaveLength(2)
     for (const cover of covers) {
-      expect(cover.attributes('data-cover-tone')).toMatch(/^[1-6]$/)
+      expect(cover.attributes('data-cover-tone')).toMatch(/^[1-7]$/)
       expect(cover.classes()).toContain(`work-cover--tone-${cover.attributes('data-cover-tone')}`)
     }
   })

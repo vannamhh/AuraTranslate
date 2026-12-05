@@ -22,7 +22,7 @@ onBeforeUnmount(() => registerReviewScroller('mine', null))
 </script>
 
 <template>
-  <PanelFrame owner="panel.review_mine" status-key="panel.review_mine.status" :show-status="false">
+  <PanelFrame owner="panel.review_mine" status-key="panel.review_mine.status" :show-status="false" page>
     <ol ref="list" class="review-list" data-review-mine @scroll="onReviewScroll('mine')">
       <template v-for="item in reviewModeMineItems" :key="item.kind === 'pair' ? item.pair.key : `u${item.segment.id}`">
         <li

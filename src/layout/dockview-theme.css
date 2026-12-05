@@ -32,7 +32,7 @@
   /* ── Nền và đường kẻ ───────────────────────────────────────────────────────── */
   --dv-group-view-background-color: var(--color-surface);
   --dv-tabs-and-actions-container-background-color: var(--color-surface-sunken);
-  --dv-separator-border: var(--color-outline);
+  --dv-separator-border: transparent;
   --dv-paneview-header-border-color: var(--color-outline);
   --dv-paneview-active-outline-color: var(--color-primary);
   --dv-tab-divider-color: var(--color-outline-faint);
@@ -98,9 +98,7 @@
 
   /* ── Hình dạng và kích thước ───────────────────────────────────────────────── */
   /*
-   * 🔴 `--panel-radius` chứ không một con số: nó là `0` ở theme sáng và `3px` ở theme tối
-   * (`panelSeparator.*.radius`), tức chính cơ chế ĐẢO NGƯỢC mà AC6 của Story 1.4 khai và
-   * UX-DR14 đòi. Viết thẳng một giá trị ở đây là thống nhất hai theme về một cách làm.
+   * `--panel-radius` (`panelSeparator.*.radius`), not a literal: the panel shape has one source.
    */
   --dv-border-radius: var(--panel-radius);
   --dv-tab-border-radius: var(--radius-none);
@@ -129,51 +127,30 @@
 }
 
 /*
- * ═════════════════════════════════════════════════════════════════════════════════
- * PHÂN TÁCH PANEL — hai cơ chế, một nguồn (AC6 của Story 1.4 · UX-DR14 · Task 1)
- * ═════════════════════════════════════════════════════════════════════════════════
- *
- * `.dv-groupview` là HỘP PANEL thật kể từ story này: nó bọc CẢ thanh tab (§Quyết định #4A
- * — tab bar của dockview LÀ thanh tiêu đề panel) LẪN thân panel. Nên nét/khe/bo góc thuộc
- * về nó, không thuộc `PanelFrame` — `PanelFrame` chỉ còn giữ vạch tiêu điểm.
- *
- * Bốn biến dưới đây do `applyTheme()` ghi và chúng ĐẢO NGƯỢC giữa hai theme:
- *   sáng → `--panel-border-width: 1px` · `--panel-border-color: var(--color-outline)`
- *          `--panel-gap: 0px`  · `--panel-radius: var(--radius-none)`
- *   tối  → `--panel-border-width: 0px` · `--panel-border-color: transparent`
- *          `--panel-gap: 2px`  · `--panel-radius: var(--radius-default)`
- *
- * ⇒ Một khai báo, hai kết quả. Component không bao giờ phải hỏi mình đang ở theme nào.
+ * Panel separation: one mechanism in both themes. Each leaf panel carries half of
+ * `--panel-gap` as padding, the dock shows `background` through it, and the panel gets
+ * `--panel-radius` plus `--shadow-panel`. No rule is drawn between panels.
  */
 .dockview-theme-aura .dv-groupview {
   box-sizing: border-box;
   border: var(--panel-border-width) solid var(--panel-border-color);
   border-radius: var(--panel-radius);
+  box-shadow: var(--shadow-panel);
 }
 
-/*
- * 🔴 NỬA KHE MỖI BÊN — và đó là số học, không phải khẩu vị.
- *
- * `--panel-gap` là khoảng cách GIỮA HAI PANEL. Mỗi panel tự đệm một nửa, nên hai panel
- * cạnh nhau cộng lại đúng `--panel-gap`. Đệm cả khe mỗi bên cho ra 4px ở theme tối — gấp
- * đôi thứ `panelSeparator.dark.gap` khai, và Kiểm G không bắt được vì nó đọc
- * `tokens.json` chứ không đọc tệp này.
- *
- * ⚠️ `:has(> .dv-groupview)` để chỉ LÁ của lưới được đệm. `.dv-view` xuất hiện ở MỌI tầng
- * splitview lồng nhau; đệm mọi tầng thì khe cộng dồn theo độ sâu và lưới 2×2 với lưới 4
- * cột cho ra hai con số khác nhau. `dockview.css` tự dùng `:has()` (`.dv-resize-container:
- * has(> .dv-groupview)`) nên đây không phải một phụ thuộc trình duyệt mới.
- */
+/* Half the gap per side; only grid leaves are padded, or the gap would grow with splitview depth. */
 .dockview-theme-aura .dv-view:has(> .dv-groupview) {
   box-sizing: border-box;
-  padding: calc(var(--panel-gap) / 2); /* aura-allow-spacing: nửa --panel-gap RUNTIME (0px sáng / 2px tối), không phải khoảng cách lưới cố định */
+  padding: calc(var(--panel-gap) / 2); /* aura-allow-spacing: half of the runtime --panel-gap, not a fixed grid spacing */
 }
 
-/*
- * Vỏ ngoài cùng mang `background` để khe 2px của theme tối có thứ để lộ ra.
- * ⚠️ `--color-background`, không `--color-surface`: hai màu đó khác nhau đúng bằng cái
- * làm cho khe nhìn thấy được.
- */
+/* Dockview clips splitview boxes; release every box on the path to a panel so its shadow is not cut. */
+.dockview-theme-aura .dv-view:has(.dv-groupview),
+.dockview-theme-aura .dv-split-view-container:has(.dv-groupview) {
+  overflow: visible;
+}
+
+/* The dock shell carries `background` so the gap has something to show. */
 .dockview-theme-aura .dv-dockview {
   background-color: var(--color-background);
 }

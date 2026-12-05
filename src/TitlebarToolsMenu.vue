@@ -95,7 +95,7 @@ onBeforeUnmount(() => {
     <button
       ref="trigger"
       type="button"
-      class="tools-trigger ui-btn ui-btn--quiet"
+      class="tools-trigger ui-btn ui-btn--nav"
       aria-haspopup="menu"
       :aria-expanded="toolsMenuIsOpen"
       :disabled="attributionIsOpen"

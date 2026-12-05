@@ -47,7 +47,7 @@ colors-dark:
   primary: '#62bcd6'
   on-primary: '#0a161b'
   confirmed: '#9cb37a'
-  tm-rule: '#b8891f'
+  tm-rule: '#a8801f'
   caret-rule: '#c4e2ee'
   control-rule: '#6a858f'
   tm-text: '#f3c867'
@@ -202,7 +202,7 @@ Bảng màu lấy từ giấy và mực, không lấy từ màn hình.
 - **Lam hồ (`primary #0f6a86`)** là màu nhấn **duy nhất**. Nó chỉ được dùng cho ba việc: thuật ngữ Glossary đã chốt, nhãn nguồn từ điển, và tiêu điểm bàn phím. Không dùng cho nút bấm thông thường, không dùng cho tiêu đề.
   🔵 2026-12-04 (Ice): từ xanh mực `#2f5d63` sang lam Hồ thu — cùng vai, màu trong hơn. Đo với danh sách vai của `scripts/check-tokens.mjs`: 36 cặp chữ/nền mỗi theme vẫn đạt AA, cặp thấp nhất không đổi (sáng 4,93 `confirmed` trên `surface-sunken`; tối 4,52 `on-surface-variant` trên `surface-accent`, trước là 4,51). Mã chưa đổi: `src/tokens/tokens.json` và bảng chép trong `check-tokens.mjs` đi theo story thi công.
 - **Xanh ô liu (`confirmed #5a6b3f`)** chỉ nói một điều: câu này đã xác nhận.
-- **Nâu vàng (`tm-rule #b99a5e`)** chỉ nói một điều: đây là gợi ý từ Translation Memory, chưa ai xác nhận. 🔵 2026-12-05 (Ice): họ TM sang sắc vàng trăng (`tm-rule #aa7b02`/`#b8891f`, `tm-text #7b5d04`/`#f3c867`); vàng trăng không mang nghĩa nào khác trong app.
+- **Nâu vàng (`tm-rule #b99a5e`)** chỉ nói một điều: đây là gợi ý từ Translation Memory, chưa ai xác nhận. 🔵 2026-12-05 (Ice): họ TM sang sắc vàng trăng (`tm-rule #aa7b02`/`#a8801f`, `tm-text #7b5d04`/`#f3c867`); vàng trăng không mang nghĩa nào khác trong app.
 
 🔵 2026-12-05 (Ice, Hồ thu): nền tối nay là lam hồ rất tối `#10232b`, chữ `#e3eaec`; vùng đọc tối giữ giấy ấm `#22231f`. Lý do dưới vẫn đứng.
 
@@ -229,7 +229,7 @@ Bảng màu lấy từ giấy và mực, không lấy từ màn hình.
 | 11 | `primary` | `#0f6a86` | `#62bcd6` | Màu nhấn **duy nhất** — thuật ngữ đã chốt, nhãn nguồn, tiêu điểm. 🔵 2026-12-04 (Ice): từ `#2f5d63` / `#7fb3ba`, lam Hồ thu của thương hiệu Thôi Xao, chroma OKLCH 0,051 → 0,089 |
 | 12 | `on-primary` | `#fbfcfb` | `#0a161b` | Chữ trên nền `primary`. 🔵 2026-12-05 (Ice, Hồ thu): từ `#fbfaf6` / `#1b1a17` |
 | 13 | `confirmed` | `#4f6b3a` | `#9cb37a` | Câu đã xác nhận. 🔵 2026-12-05 (Ice, Hồ thu): từ `#5a6b3f` / `#9cb37a` |
-| 14 | `tm-rule` | `#aa7b02` | `#b8891f` | Vạch gợi ý TM — **là vạch, không phải chữ**. 🔵 2026-10-25: từ `#b99a5e` cả hai theme. 🔵 2026-12-05 (Ice, Hồ thu): từ `#a38347` / `#92763f` |
+| 14 | `tm-rule` | `#aa7b02` | `#a8801f` | Vạch gợi ý TM — **là vạch, không phải chữ**. 🔵 2026-10-25: từ `#b99a5e` cả hai theme. 🔵 2026-12-05 (Ice, Hồ thu): từ `#a38347` / `#92763f`. 🔵 2026-12-05 (Ice): tối `#b8891f` → `#a8801f`, để vạch `confirmed`/`tm-rule` cách nhau 1,58 ≥ 1,5 (`check:commands`) |
 | 15 | `tm-text` | `#7b5d04` | `#f3c867` | Chữ trong khối gợi ý TM. 🔵 2026-12-05 (Ice, Hồ thu): từ `#7a5d25` / `#d3b276` |
 | 16 | `error` | `#8f2f22` | `#e5867a` | Lỗi |
 | 17 | `draft` | `#b3bcc0` | `#3e555e` | Vạch *đã dịch tay, chưa ai ký* — **là vạch, không phải chữ**. 🔵 Story 2.5b. 🔵 2026-10-25: không còn mượn giá trị `ornament`. 🔵 2026-12-05 (Ice, Hồ thu): từ `#b9b3aa` / `#575249` |

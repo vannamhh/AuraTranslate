@@ -1114,6 +1114,7 @@ function paragraphRuns(
   padding-right: 11px; /* aura-allow-spacing: the reserved 10px scrollbar gutter completes the 21px inset */
   overflow: auto;
   scrollbar-gutter: stable;
+  background: var(--color-surface-page);
 }
 
 /* Xem lý do đầy đủ ở `LibraryMode.vue` — `outline: none` chỉ áp cho gốc `tabindex="-1"`,

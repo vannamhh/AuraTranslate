@@ -209,8 +209,9 @@ onMounted(async () => {
       {{ tError(configError) }}
     </p>
 
-    <header class="titlebar" :class="{ 'titlebar--workspace': currentMode === 'workspace' }" :data-tauri-drag-region="titlebarDragRegion">
+    <header class="titlebar" :data-tauri-drag-region="titlebarDragRegion">
       <div class="titlebar-line ui-row">
+        <img class="titlebar-lockup" src="./assets/brand/thoixao-lockup-dark.svg" :alt="t('titlebar.lockup_alt')" draggable="false" />
         <nav class="modes">
           <button
             type="button"
@@ -251,7 +252,7 @@ onMounted(async () => {
 
           <div
             v-if="currentMode === 'workspace'"
-            class="layout-switch ui-seg ui-seg--icons ui-seg--bare"
+            class="layout-switch ui-seg ui-seg--icons ui-seg--bare ui-seg--nav"
             role="group"
             :aria-label="t('titlebar.layout.group')"
           >
@@ -306,7 +307,7 @@ onMounted(async () => {
           <button
             v-if="currentMode === 'library'"
             type="button"
-            class="titlebar-import ui-btn ui-btn--quiet"
+            class="titlebar-import ui-btn ui-btn--nav"
             data-library-import-open
             @click="dispatch('library.import.open')"
           >
@@ -468,14 +469,11 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   flex: none;
-  height: var(--space-titlebar-height);
+  height: var(--space-nav-height);
   padding: 0 var(--space-screen-inline);
-  border-bottom: 1px solid var(--color-outline);
+  background: var(--color-surface-nav);
+  color: var(--color-on-nav);
   user-select: none;
-}
-
-.titlebar--workspace {
-  border-bottom-width: calc(1px - var(--panel-border-width));
 }
 
 :root[data-platform='mac'] .titlebar {
@@ -487,14 +485,19 @@ onMounted(async () => {
   min-width: 0;
 }
 
+.titlebar-lockup {
+  flex: none;
+  height: var(--space-lockup-height);
+  width: auto;
+  margin-right: calc(var(--space-unit) * 3);
+}
+
 .modes {
   display: flex;
   flex: none;
   align-items: baseline;
   gap: 0;
   padding: 0;
-  border-radius: var(--radius-md);
-  background: var(--color-surface-sunken);
 }
 
 .titlebar-work {
@@ -502,14 +505,14 @@ onMounted(async () => {
   min-width: 0;
   margin-left: calc(var(--space-unit) * 2);
   padding-left: calc(var(--space-unit) * 2);
-  border-left: 1px solid var(--color-outline);
+  border-left: 1px solid var(--color-surface-nav-active);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--face-ui-md);
   font-size: var(--font-ui-md);
   line-height: var(--leading-ui-md);
-  color: var(--color-on-surface);
+  color: var(--color-on-nav);
 }
 
 .titlebar-right {
@@ -524,16 +527,15 @@ onMounted(async () => {
   font-family: var(--face-ui-md);
   font-size: var(--font-ui-md);
   line-height: var(--leading-ui-md);
-  color: var(--color-on-surface-variant);
+  color: var(--color-on-nav);
 }
 
 .titlebar-import-chord {
   font-family: var(--face-ui-mono);
   font-size: var(--font-ui-mono);
   padding: 0 calc(var(--space-unit) * 1);
-  border: 1px solid var(--color-outline);
+  border: 1px solid var(--color-surface-nav-active);
   border-radius: 3px;
-  background: var(--color-surface);
 }
 
 .mode-tab {
@@ -544,26 +546,25 @@ onMounted(async () => {
   border: none;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  color: var(--color-on-surface-variant);
+  color: var(--color-on-nav);
   font-family: var(--face-ui-md);
   font-size: var(--font-ui-md);
-  font-weight: var(--weight-ui-md-strong);
+  font-weight: var(--weight-ui-md);
   line-height: var(--leading-ui-md);
   white-space: nowrap;
 }
 
 .mode-tab:hover {
-  background: var(--color-surface);
-  color: var(--color-on-surface);
+  background: var(--color-surface-nav-active);
 }
 
 .mode-tab.on {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  background: var(--color-surface-nav-active);
+  font-weight: var(--weight-ui-md-strong);
 }
 
 .mode-tab:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-on-nav);
   outline-offset: 1px;
 }
 

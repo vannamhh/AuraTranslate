@@ -223,7 +223,7 @@ export function segmentRuleInputOf(
  * 🔴 MỘT LỚP CSS, KHÔNG MỘT MÀU. ĐÂY LÀ ĐIỀU KIỆN ĐỂ CỔNG TOKEN CÒN NHÌN THẤY GÌ
  * ─────────────────────────────────────────────────────────────────────────────
  * Kiểm B của `check-tokens.mjs` đọc **CSS**, không đọc TypeScript. Một hàm trả
- * `'#5a6b3f'` — hay thậm chí `` `var(--color-${rule})` `` để `:style` bind vào — đi qua cổng
+ * một mã hex — hay thậm chí `` `var(--color-${rule})` `` để `:style` bind vào — đi qua cổng
  * mà không một dòng nào được soi, tức mở đúng cái cửa hậu mà AD-34 tồn tại để đóng. Năm màu
  * vạch vì thế khai trong `<style scoped>` của `GridPanel.vue`, mỗi màu một khối
  * `background-color: var(--color-…)` mà cổng đọc được từng chữ.

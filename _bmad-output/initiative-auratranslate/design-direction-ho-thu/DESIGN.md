@@ -69,7 +69,7 @@ colors-dark:
   primary: '#62bcd6'
   on-primary: '#0a161b'
   confirmed: '#9cb37a'
-  tm-rule: '#b8891f'
+  tm-rule: '#a8801f'
   caret-rule: '#c4e2ee'
   tm-text: '#f3c867'
   lookup-active: '#fb923c'
@@ -172,7 +172,7 @@ Chỉ liệt kê token đổi hoặc mới; sáu tông bìa cũ, `diff-*`, `word
 | `primary` | `#0f6a86` | `#62bcd6` |
 | `on-primary` | `#fbfaf6` → `#fbfcfb` | `#1b1a17` → `#0a161b` |
 | `confirmed` | `#5a6b3f` → `#4f6b3a` | `#9cb37a` |
-| `tm-rule` | `#a38347` → `#aa7b02` | `#92763f` → `#b8891f` |
+| `tm-rule` | `#a38347` → `#aa7b02` | `#92763f` → `#a8801f` 🔵 2026-12-05 (Ice): từ `#b8891f`, vì `check:commands` đòi vạch `confirmed`/`tm-rule` cách nhau ≥ 1,5:1 mà `#b8891f` chỉ đạt 1,38; `#a8801f` đạt 1,58, ≥ 3,42 trên sáu nền tối |
 | `caret-rule` | `#0b4d62` → `#0a3140` | `#c4e2ee` |
 | `tm-text` | `#7a5d25` → `#7b5d04` | `#d3b276` → `#f3c867` |
 | `lookup-active` | `#a8430c` | `#fb923c` |
@@ -187,7 +187,7 @@ Chỉ liệt kê token đổi hoặc mới; sáu tông bìa cũ, `diff-*`, `word
 Ghi chú:
 
 - `surface-page` sáng `#fbf9f3` gần như giữ giấy ngà cũ (`#fbfaf6`); tối `#22231f` là giấy ấm đêm.
-- Họ TM theo [mau-thuong-hieu-trong-app.md §A](../branding/mau-thuong-hieu-trong-app.md#a-vàng-trăng-cho-gợi-ý-tm-khuyên-dùng); `surface-tm` sáng chọn `#fbf1d8` (thay `#fdf1d6` của bản nghiên cứu) cho hợp nền lạnh. Tối `tm-text` = vàng trăng, `tm-rule` = vàng trăng đậm.
+- Họ TM theo [mau-thuong-hieu-trong-app.md §A](../branding/mau-thuong-hieu-trong-app.md#a-vàng-trăng-cho-gợi-ý-tm-khuyên-dùng); `surface-tm` sáng chọn `#fbf1d8` (thay `#fdf1d6` của bản nghiên cứu) cho hợp nền lạnh. Tối `tm-text` = vàng trăng, `tm-rule` = vàng trăng đậm. 🔵 2026-12-05 (Ice): `tm-rule` tối nay `#a8801f`, trầm hơn vàng trăng đậm một bậc để tách khỏi vạch `confirmed`.
 - `caret-rule` sáng = lam hồ đêm `#0a3140`, cùng giá trị với `surface-nav` nhưng là hai vai riêng (nét / nền). `on-cover` giữ `#fbfaf6`.
 - Tông bìa 7 "lam hồ" vào vòng chọn theo `work_id` cùng sáu tông kia. Không dành riêng cho loại Tác phẩm nào.
 
@@ -204,7 +204,7 @@ Ghi chú:
 | `on-nav` trên `surface-nav` / `-active` | 12,02 / 8,32 | 15,44 / 11,22 |
 | Lockup trên `surface-nav`: chữ / nhà lam hồ sáng / trăng | 11,83 / 6,34 / 8,69 | 16,16 / 8,67 / 11,88 |
 | `control-rule` trên sáu nền (WCAG 1.4.11 ≥ 3) | 3,20–3,81 | 3,18–4,69 |
-| `tm-rule` trên sáu nền | 3,10–3,68 | 3,93–5,80 |
+| `tm-rule` trên sáu nền | 3,10–3,68 | 3,42–5,05 (🔵 2026-12-05, `#a8801f`; trước 3,93–5,80) |
 | `primary` làm vạch tiêu điểm | 5,02–5,96 | 5,74–8,47 |
 
 `ornament` (2,0–2,8), `draft` (1,6–2,3) và `outline` (1,0–1,4) dưới 3 như hiện tại: là nét trang trí/trạng thái đi kèm chữ hoặc vị trí, không mang nghĩa một mình.
