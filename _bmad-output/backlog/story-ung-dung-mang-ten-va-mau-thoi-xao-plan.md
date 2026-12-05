@@ -30,7 +30,7 @@ context:
 
 ## Boundaries & Constraints
 
-**Always:** AD-23, AD-34. `identifier` `com.auratranslate.desktop`, `~/Documents/AuraTranslate/`, binary/gói Cargo `auratranslate`, đường dẫn `vannamhh/AuraTranslate`, `STORE_EXEMPT`, `.atproj` giữ nguyên. Chỉ ba token `primary`, `surface-accent`, `caret-rule` đổi; vai và số token giữ. Vàng trăng không vào giao diện app. `upgradeCode` = `4623100b-41a7-5b8e-95fa-6db406038c3e` (đo 2026-12-04: `tauri inspect wix-upgrade-code` và `uuid5(NAMESPACE_DNS, "AuraTranslate.exe.app.x64")` cho cùng giá trị). Chữ trong app viết `Thôi Xao` kể cả khi `productName` rơi về `Thoi Xao`. Quyết định (Ice, 2026-12-04): test REQ-09 là vitest dùng `node:crypto`, không thêm phụ thuộc Rust. Quyết định (Ice, 2026-12-04): `release.yml` đổi tên bản cài thành `thoixao_<v>_universal.dmg` và `thoixao_<v>_x64_en-US.msi` trước khi tính checksum và upload; REQ-18 kiểm theo tên phát hành này. Quyết định (Ice, 2026-12-04): script chụp ảnh website viết lại và commit ở `scripts/`. Quyết định (Ice, 2026-12-04): MSI cho REQ-06/REQ-10 lấy từ nhánh tạm có bước `upload-artifact`, chạy CI bấm tay, xoá nhánh sau.
+**Always:** AD-23, AD-34. `identifier` `com.auratranslate.desktop`, `~/Documents/AuraTranslate/`, binary/gói Cargo `auratranslate`, đường dẫn `vannamhh/AuraTranslate`, `STORE_EXEMPT`, `.atproj` giữ nguyên. Chỉ ba token `primary`, `surface-accent`, `caret-rule` đổi; vai và số token giữ. Vàng trăng không vào giao diện app. `upgradeCode` = `4623100b-41a7-5b8e-95fa-6db406038c3e` (đo 2026-12-04: `tauri inspect wix-upgrade-code` và `uuid5(NAMESPACE_DNS, "AuraTranslate.exe.app.x64")` cho cùng giá trị). Chữ trong app viết `Thôi Xao` kể cả khi `productName` rơi về `Thoi Xao`. Quyết định (Ice, 2026-12-04): test REQ-09 là vitest dùng `node:crypto`, không thêm phụ thuộc Rust. Quyết định (Ice, 2026-12-04): `release.yml` đổi tên bản cài thành `thoixao_<v>_universal.dmg` và `thoixao_<v>_x64_en-US.msi` trước khi tính checksum và upload; REQ-18 kiểm theo tên phát hành này. Quyết định (Ice, 2026-12-04): script chụp ảnh website viết lại và commit ở `scripts/`. Quyết định (Ice, 2026-12-04): MSI cho REQ-06/REQ-10 lấy từ nhánh tạm có bước `upload-artifact`, chạy CI bấm tay, xoá nhánh sau. Decision (Ice, 2026-12-05): REQ-06 đạt, tên `Thôi Xao` hiển thị đúng trên macOS và Windows, giữ `productName` có dấu. Quyết định (Ice, 2026-12-05): thư mục cài Windows là `C:\Program Files\ThoiXao\`, không dấu, không dấu cách.
 
 **Never:** Không đổi bảng màu riêng của website (`--teal-primary` …) ngoài favicon và dấu. Không sửa `auratranslate-guide.html`, `guides/`, `scratch/`, ảnh trong `install-guide/`, chuỗi self-check dev (`src/selftest/`), doc comment Rust, user-agent cập nhật. Không đổi `version`. Không tag/phát hành.
 
@@ -114,6 +114,8 @@ context:
 - CI bấm tay 47380313186 (88893167): Windows xanh, artifact `thoixao-msi-preview` có; macOS e2e đỏ ba spec nhập song ngữ, nguyên nhân ở 37e3f5dd và d85703b9, không ở story này (sổ nợ, Chủ: Amelia).
 
 ## Plan Change Log
+
+- 2026-12-05: Ice thấy MSI xem trước cài vào `C:\Program Files\Thôi Xao\`, muốn `ThoiXao`. Tauri 2.11.4 đặt `INSTALLDIR` theo `productName` và không có tuỳ chọn riêng, nên thêm `src-tauri/wix/main.wxs` (template của CLI 2.11.4, chỉ đổi dòng `INSTALLDIR`) qua `bundle.windows.wix.template`. `wixUpgradeCode.test.ts` canh dòng đó và ghim bản CLI để lần nâng CLI buộc chép lại template; gỡ từng mối nối làm test đỏ. Cách dùng WiX fragment với `SetDirectory` không chọn vì chưa đo được trên Windows và dễ va với `RegistrySearch` của `INSTALLDIR`.
 
 ## Review Triage Log
 

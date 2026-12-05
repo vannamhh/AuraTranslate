@@ -4178,9 +4178,11 @@ chưa có ai phán.
 - source_plan: `_bmad-output/backlog/story-ung-dung-mang-ten-va-mau-thoi-xao-plan.md`
   summary: Chưa ai nhìn bản dựng macOS thật mang tên Thôi Xao (Dock, Finder, menu, hộp thoại Giới thiệu, title cửa sổ, icon và độ tràn viền, màu lam Hồ thu hai theme, ảnh website) nên REQ-06, REQ-14, REQ-15, REQ-21 chưa nghiệm thu.
   evidence: chỉ có test Rust/vitest và ảnh chụp bằng script; `tauri build --bundles app,dmg` dựng được `Thôi Xao.app` nhưng `bundle_dmg.sh` lỗi trên máy của agent, nên chưa có `.dmg` để thấy tên tệp và cửa sổ cài; `Decision:` về `productName` có dấu chưa ghi. Chủ: Ice. Trỏ: `story-ung-dung-mang-ten-va-mau-thoi-xao-plan.md` §Verification.
+  → ✅ ĐÃ ĐÓNG 2026-12-05 (story-ung-dung-mang-ten-va-mau-thoi-xao) — Ice kiểm bản macOS thật, mọi thứ hoạt động bình thường.
 - source_plan: `_bmad-output/backlog/story-ung-dung-mang-ten-va-mau-thoi-xao-plan.md`
   summary: Windows chưa kiểm: MSI mới có nâng cấp tại chỗ từ 1.3.0 (REQ-10, `upgradeCode` ghim), tên `Thôi Xao` hiển thị đúng ở Start, Programs and Features, tiêu đề cửa sổ, và tên tệp `thoixao_…msi` sau đổi tên ở `release.yml`.
   evidence: máy hiện tại chỉ có macOS; MSI lấy từ nhánh tạm có `upload-artifact`. Chủ: B7. Trỏ: `story-ung-dung-mang-ten-va-mau-thoi-xao-plan.md` REQ-06, REQ-10.
+  → 🟡 2026-12-05: Ice cài MSI xem trước (CI 47380313186) lên máy Windows, nâng cấp và tên hiển thị đạt. Còn: thư mục cài `ThoiXao` (template WiX riêng) chưa thấy trên MSI thật; tên tệp `thoixao_…msi` chỉ thấy ở lượt release. Chủ: B7.
 - source_plan: `_bmad-output/backlog/story-ung-dung-mang-ten-va-mau-thoi-xao-plan.md`
   summary: INSTALL.md nay gọi app là Thôi Xao ("Thôi Xao.app" Not Opened, Launch Thôi Xao) nhưng ảnh trong `install-guide/` vẫn chụp hộp thoại và cửa sổ mang tên AuraTranslate, nên chữ và ảnh lệch nhau.
   evidence: story cấm đụng ảnh `install-guide/`; chụp lại cần bản cài thật trên macOS và Windows. Chủ: Ice. Trỏ: `INSTALL.md` §macOS Bước 3–5, §Windows Bước 4–5.

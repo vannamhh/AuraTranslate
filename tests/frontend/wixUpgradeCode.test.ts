@@ -26,3 +26,22 @@ describe('bundle.windows.wix.upgradeCode', () => {
     expect(conf.bundle.windows.wix.upgradeCode).toBe(uuidV5(DNS_NAMESPACE, 'AuraTranslate.exe.app.x64'))
   })
 })
+
+describe('bundle.windows.wix.template', () => {
+  const root = join(__dirname, '../..')
+  const conf = JSON.parse(readFileSync(join(root, 'src-tauri/tauri.conf.json'), 'utf8'))
+
+  it('installs into Program Files\\ThoiXao while the product keeps its accented name', () => {
+    expect(conf.productName).toBe('Thôi Xao')
+    expect(conf.bundle.windows.wix.template).toBe('wix/main.wxs')
+    const template = readFileSync(join(root, 'src-tauri', conf.bundle.windows.wix.template), 'utf8')
+    const installDirs = template.match(/<Directory Id="INSTALLDIR"[^>]*>/g)
+    expect(installDirs).toEqual(['<Directory Id="INSTALLDIR" Name="ThoiXao"/>'])
+  })
+
+  it('pins the Tauri CLI the template was copied from, so a bump forces a re-copy', () => {
+    const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+    const template = readFileSync(join(root, 'src-tauri', conf.bundle.windows.wix.template), 'utf8')
+    expect(template).toContain(`main.wxs of Tauri CLI ${pkg.devDependencies['@tauri-apps/cli']},`)
+  })
+})

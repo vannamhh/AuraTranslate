@@ -54,7 +54,8 @@
       "webviewInstallMode": { "type": "offlineInstaller" },
       "wix": {
         "language": "en-US",
-        "upgradeCode": "4623100b-41a7-5b8e-95fa-6db406038c3e"
+        "upgradeCode": "4623100b-41a7-5b8e-95fa-6db406038c3e",
+        "template": "wix/main.wxs"
       }
     }
   }
