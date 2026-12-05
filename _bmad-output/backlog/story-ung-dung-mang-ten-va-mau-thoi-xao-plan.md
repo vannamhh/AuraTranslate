@@ -3,7 +3,7 @@ title: 'Ứng dụng mang tên, màu và icon Thôi Xao'
 type: 'feature'
 ticket: '3'
 created: '2026-12-04'
-status: 'built'
+status: 'done'
 baseline_revision: '5bb375d1cad6e2cd5d903a9da5d6826cb91d3612'
 route: 'full'
 route_source: 'auto'
@@ -75,7 +75,7 @@ context:
 - [x] `NOTICE.txt`, `.github/release-notes.md`, `INSTALL.md`, `tests/frontend/releaseChecksums.test.ts`, `config_invariants.rs` checksum, `release.yml` (bước đổi tên trước `release-checksums.mjs`, cả artifact `.dmg` lẫn `.msi`) -- tên tệp `thoixao_…` -- REQ-17, REQ-18.
 - [x] `website/index.html`, `website/app.js`, `website/style.css`, `website/assets/screenshots/README.md` -- tên, favicon trỏ `assets/brand/thoixao-icon.svg`, dấu `<img>` thay chữ `A` ở đầu trang và chân trang -- REQ-19, REQ-20.
 - [x] `scripts/` script chụp ảnh website (đọc `scripts/AGENTS.md` trước): wdio, cổng 4459, `AURATRANSLATE_E2E_DATA_DIR`/`AURATRANSLATE_E2E_LIBRARY_ROOT` tạm, `sample-content.json`, kiểm kho nằm trong thư mục tạm; chụp lại năm ảnh, cập nhật `website/assets/screenshots/README.md` -- REQ-21. Chạy ngoài sandbox.
-- [ ] Bản dựng macOS `npm run tauri build -- --bundles app,dmg`; gửi Ice bảng tên từng chỗ (REQ-06) và icon (REQ-14, REQ-15); MSI: đẩy nhánh tạm có `upload-artifact`, chạy CI bấm tay, đưa Ice link artifact; xoá nhánh sau khi Ice tải (hỏi Ice trước khi push). Kết quả REQ-06 ghi `Decision:` trong plan; hỏng ⇒ đổi `productName` sang `Thoi Xao` (một dòng, test đọc conf).
+- [x] Bản dựng macOS `npm run tauri build -- --bundles app,dmg`; gửi Ice bảng tên từng chỗ (REQ-06) và icon (REQ-14, REQ-15); MSI: đẩy nhánh tạm có `upload-artifact`, chạy CI bấm tay, đưa Ice link artifact; xoá nhánh sau khi Ice tải (hỏi Ice trước khi push). Kết quả REQ-06 ghi `Decision:` trong plan; hỏng ⇒ đổi `productName` sang `Thoi Xao` (một dòng, test đọc conf).
 - [x] `deferred-work.md` -- phần Ice chưa kiểm kịp: Windows `Chủ: B7`, macOS `Chủ: Ice`.
 
 **Acceptance Criteria:**

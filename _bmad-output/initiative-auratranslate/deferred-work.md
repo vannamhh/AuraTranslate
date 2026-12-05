@@ -4182,6 +4182,7 @@ chưa có ai phán.
 - source_plan: `_bmad-output/backlog/story-ung-dung-mang-ten-va-mau-thoi-xao-plan.md`
   summary: Chưa ai thấy bản macOS có tệp `ThoiXao.app` (tên bản địa hoá) trong app thật: Finder, Dock, Launchpad, menu, hộp Giới thiệu phải hiện `Thôi Xao`; ổ đĩa `.dmg` là `ThoiXao`; hộp thoại Gatekeeper mà INSTALL.md dòng 42, 52 trích nguyên văn có thể đổi chữ.
   evidence: chỉ đo `NSURLLocalizedNameKey` trên bản dựng của agent; Gatekeeper chỉ hiện với tệp tải về có cờ quarantine. Chủ: Ice. Trỏ: `story-ung-dung-mang-ten-va-mau-thoi-xao-plan.md` §Plan Change Log.
+  → 🟡 2026-12-05: Ice kiểm `ThoiXao.app` trong app thật, đạt. Còn chữ hộp thoại Gatekeeper mà INSTALL.md dòng 42, 52 trích, chỉ thấy với bản tải về ở lượt release. Chủ: Ice.
 - source_plan: `_bmad-output/backlog/story-ung-dung-mang-ten-va-mau-thoi-xao-plan.md`
   summary: Windows chưa kiểm: MSI mới có nâng cấp tại chỗ từ 1.3.0 (REQ-10, `upgradeCode` ghim), tên `Thôi Xao` hiển thị đúng ở Start, Programs and Features, tiêu đề cửa sổ, và tên tệp `thoixao_…msi` sau đổi tên ở `release.yml`.
   evidence: máy hiện tại chỉ có macOS; MSI lấy từ nhánh tạm có `upload-artifact`. Chủ: B7. Trỏ: `story-ung-dung-mang-ten-va-mau-thoi-xao-plan.md` REQ-06, REQ-10.
