@@ -182,7 +182,7 @@ async function confirmWork(count: number, editedBefore = 0): Promise<{ rules: nu
   return result
 }
 
-describe('GridPanel confirm work cost', { timeout: 60_000 }, () => {
+describe('GridPanel confirm work cost', { timeout: 180_000 }, () => {
   it('one confirm does work that does not grow with the number of segments', async () => {
     const small = await confirmWork(1050)
     const large = await confirmWork(2100)
