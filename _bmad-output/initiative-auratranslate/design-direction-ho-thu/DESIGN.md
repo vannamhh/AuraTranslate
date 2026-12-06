@@ -109,7 +109,7 @@ rounded:
 spacing:
   panel-gap: 14px
   nav-height: 42px
-  lockup-height: 28px
+  lockup-height: 24px # 🔵 2026-12-06 (Ice): từ 28px, để chân chữ logo trùng baseline nhãn
 shadows:
   light:
     panel: '0 1px 2px rgb(10 49 64 / 0.06), 0 8px 24px rgb(10 49 64 / 0.07)'
@@ -229,7 +229,7 @@ Bóng chỉ cho panel, thẻ, tấm quản lý và lớp nổi (`popover` giữ 
 
 | Thành phần | Quy cách |
 |---|---|
-| **Thanh điều hướng** | Nền `surface-nav`, chữ `on-nav` (cả tab chưa mở; không làm mờ bằng opacity). Trái: lockup tối [thoixao-lockup-dark.svg](../branding/logos/thoixao-lockup-dark.svg) cao 28px, dùng nguyên tệp, không dựng lại chữ; khoảng trống quanh ≥ 9,0/61,8 cạnh dấu ([BRAND.md §Logo](../branding/BRAND.md#logo)). Giữa: tab Thư viện · Dịch · Đọc, tab đang mở nền `surface-nav-active`, chữ đậm 600. Phải: Công cụ |
+| **Thanh điều hướng** | Nền `surface-nav`, chữ `on-nav` (cả tab chưa mở; không làm mờ bằng opacity). Trái: lockup tối [thoixao-lockup-dark.svg](../branding/logos/thoixao-lockup-dark.svg) cao 28px (🔵 2026-12-06 (Ice): 24px, cỡ tối thiểu của BRAND.md, để chân chữ logo trùng baseline nhãn tab/nút mà vẫn giữ khoảng trống 9,0/61,8 phía trên trong thanh 42px; đo trên app: nhãn ở giữa thanh có baseline 24,5, lockup 28px cần baseline ≥ 32), dùng nguyên tệp, không dựng lại chữ; khoảng trống quanh ≥ 9,0/61,8 cạnh dấu ([BRAND.md §Logo](../branding/BRAND.md#logo)). Giữa: tab Thư viện · Dịch · Đọc, tab đang mở nền `surface-nav-active`, chữ đậm 600. Phải: Công cụ |
 | **Đang chọn** (AP-1) | 🔵 2026-12-05 (Story 5): một ngôn ngữ cho tab trong panel, chip lọc, nút và nút icon `aria-pressed`/`aria-expanded`, hàng bảng: nền `surface-accent`, chữ `primary`, không nền mực, không gạch chân. Hàng bảng có thêm vạch trái 2px `primary` (viền trái của hàng, không bóng) và mất vạch trạng thái `confirmed`/`draft` của chính nó. Thẻ Thư viện: viền ngoài 2px `primary`, rê chuột không đổi viền. Nhấn tạm thời là nền `surface-sunken`. Ô tích, nút radio, công tắc bật: nền `primary`, dấu tick/chấm/núm `on-primary` |
 | **Nút** | 🔵 2026-12-05 (Story 5): bo `{rounded.control}` 8px. Chính: nền `primary`, chữ `on-primary`; rê chuột và nhấn giữ nền `primary` và hiện vòng trong 1px `on-primary` (outline lùi vào 2px, vì cổng `check:tokens` cấm box-shadow ngoài token). Phụ = Chìm: không nền, không viền, chữ `on-surface-variant`, rê chuột nền `surface-sunken`; `ui-btn--quiet` chỉ còn là bí danh của Phụ. Nguy hiểm giữ viền `error`. Khoá: nền `surface-sunken`, không viền (không còn nét đứt; riêng ô nhập, ô tích, công tắc khoá giữ viền đứt). Tiêu điểm bàn phím: vòng 2px `primary` cách 1px. Không nút nền mực đen. Nút Duyệt, nút đổi bố cục, Công cụ khi khoá trên thanh điều hướng thì ẩn (`display: none`), không vẽ dáng khoá |
 | **Nhóm phân đoạn** | 🔵 2026-12-05 (Story 5): rãnh `surface-sunken` đệm 2px, không viền ngoài, không vạch ngăn giữa ô; ô đang chọn nền `surface` + viền 1px `outline`, chữ `primary`. Ô chưa chọn bấm được chữ `on-surface`; ô khoá chữ `on-surface-variant`, không phản hồi rê chuột. Nhóm phân đoạn trên thanh điều hướng giữ dáng của thanh |

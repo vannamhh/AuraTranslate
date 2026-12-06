@@ -166,7 +166,7 @@ spacing:
   overlay-max-width: 1120px
   panel-gap: 14px
   nav-height: 42px
-  lockup-height: 28px
+  lockup-height: 24px # 🔵 2026-12-06 (Ice): từ 28px, để chân chữ logo trùng baseline nhãn
 components:
   panel-head: { height: 35px, typography: ui-md, color: on-surface-variant }
   panel-focus-rule: { width: 2px, color: primary }

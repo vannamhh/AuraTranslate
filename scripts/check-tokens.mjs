@@ -292,7 +292,7 @@ const EXPECTED_SPACING = {
   'head-height': '35px',
   'titlebar-height': '42px',
   'nav-height': '42px',
-  'lockup-height': '28px',
+  'lockup-height': '24px',
   'panel-gap': '14px',
   'status-height': '35px',
   'gutter-width': '21px',

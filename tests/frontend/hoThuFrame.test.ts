@@ -129,9 +129,11 @@ describe('navigation bar', () => {
     expect(bar).toMatch(/height:\s*var\(--space-nav-height\)/)
   })
 
-  it('centres the lockup, tabs and right-hand controls on the bar instead of on the text baseline', () => {
-    for (const selector of ['.titlebar-line', '.modes', '.titlebar-right']) {
-      expect(ruleBody(css, selector), selector).toMatch(/align-items:\s*center/)
+  it('sets the lockup wordmark and every label on one baseline', () => {
+    expect(app).toMatch(/class="titlebar-line ui-row"/)
+    expect(ruleBody(css, '.titlebar-line')).not.toMatch(/align-items/)
+    for (const selector of ['.modes', '.titlebar-right']) {
+      expect(ruleBody(css, selector), selector).toMatch(/align-items:\s*baseline/)
     }
     const controls = read('src/tokens/controls.css')
     expect(ruleBody(controls, '.ui-seg--nav.ui-seg--icons .ui-seg__item')).toMatch(/align-items:\s*center/)
@@ -169,7 +171,7 @@ describe('navigation bar', () => {
     expect(app).toMatch(/<img class="titlebar-lockup" src="\.\/assets\/brand\/thoixao-lockup-dark\.svg"/)
     expect(app.indexOf('titlebar-lockup')).toBeLessThan(app.indexOf('<nav class="modes">'))
     expect(ruleBody(css, '.titlebar-lockup')).toMatch(/height:\s*var\(--space-lockup-height\)/)
-    expect(tokens.spacing['lockup-height']).toBe('28px')
+    expect(tokens.spacing['lockup-height']).toBe('24px')
     expect(read('src/assets/brand/thoixao-lockup-dark.svg')).toBe(
       read('_bmad-output/initiative-auratranslate/branding/logos/thoixao-lockup-dark.svg'),
     )

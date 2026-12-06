@@ -482,7 +482,6 @@ onMounted(async () => {
 
 .titlebar-line {
   flex: 1;
-  align-items: center;
   min-width: 0;
 }
 
@@ -496,7 +495,7 @@ onMounted(async () => {
 .modes {
   display: flex;
   flex: none;
-  align-items: center;
+  align-items: baseline;
   gap: 0;
   padding: 0;
 }
@@ -518,7 +517,7 @@ onMounted(async () => {
 
 .titlebar-right {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: calc(var(--space-unit) * 2);
   margin-left: auto;
   padding-left: calc(var(--space-unit) * 2);
