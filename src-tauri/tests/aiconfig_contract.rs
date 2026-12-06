@@ -2055,6 +2055,7 @@ fn quick_auto_requires_dedicated_fields_and_clearing_either_resets_saved_opt_in(
     cleanup_dir(&dir);
 }
 
+#[cfg(target_os = "macos")]
 #[test]
 fn configured_status_asks_the_store_to_search_and_never_reads_the_secret() {
     use auratranslate_lib::commands::aiconfig::{quick_ai_config_get, quick_ai_config_save_key};
@@ -2090,6 +2091,7 @@ fn configured_status_asks_the_store_to_search_and_never_reads_the_secret() {
     cleanup_dir(&root);
 }
 
+#[cfg(target_os = "macos")]
 fn quick_ai_config_delete_quick_key() {
     auratranslate_lib::commands::aiconfig::quick_ai_config_delete_key(AiConfigTier::Global)
         .expect("xoa khoa nhanh that bai");

@@ -29,7 +29,6 @@
 //! tiền tố — Rust tự nó không chặn được `pub(crate)` bị gọi từ một module khác trong CÙNG
 //! crate, nên phép quét văn bản là hàng rào thật, không phải một phép lịch sự.
 
-use std::collections::HashMap;
 use std::fmt;
 
 use keyring::Entry;
@@ -192,27 +191,36 @@ pub(crate) fn delete_account(account: KeyAccount) -> Result<(), KeychainUnavaila
     }
 }
 
-/// Existence check via attribute search; never reads or returns the secret value.
-/// A missing entry is `Ok(false)`, not an error.
+/// Whether the entry exists, never returning its value; on macOS asked by attribute search without
+/// reading the secret. A missing entry is `Ok(false)`, not an error.
 pub(crate) fn configured() -> Result<bool, KeychainUnavailable> {
     configured_account(KeyAccount::Main)
 }
 
 pub(crate) fn configured_account(account: KeyAccount) -> Result<bool, KeychainUnavailable> {
     let entry = entry(account)?;
-    let spec = HashMap::from([("service", KEYCHAIN_SERVICE), ("user", account.as_str())]);
-    match keyring_core::Entry::search(&spec) {
-        Ok(found) => Ok(!found.is_empty()),
-        Err(keyring::Error::NotSupportedByStore(_)) => match entry.get_password() {
-            Ok(_) => Ok(true),
-            Err(keyring::Error::NoEntry) => Ok(false),
+    // Search specs are store-specific: Windows accepts only `pattern`, Secret Service names the
+    // account `username`; only the macOS keychain store takes `service` + `user`.
+    #[cfg(target_os = "macos")]
+    {
+        let spec = std::collections::HashMap::from([
+            ("service", KEYCHAIN_SERVICE),
+            ("user", account.as_str()),
+        ]);
+        match keyring_core::Entry::search(&spec) {
+            Ok(found) => return Ok(!found.is_empty()),
+            Err(keyring::Error::NotSupportedByStore(_)) => {}
             Err(e) => {
-                log_keyring_error("get_password[configured]", &e);
-                Err(KeychainUnavailable)
+                log_keyring_error("search[configured]", &e);
+                return Err(KeychainUnavailable);
             }
-        },
+        }
+    }
+    match entry.get_password() {
+        Ok(_) => Ok(true),
+        Err(keyring::Error::NoEntry) => Ok(false),
         Err(e) => {
-            log_keyring_error("search[configured]", &e);
+            log_keyring_error("get_password[configured]", &e);
             Err(KeychainUnavailable)
         }
     }
