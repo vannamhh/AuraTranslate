@@ -649,7 +649,7 @@ function trapTab(event: KeyboardEvent): void {
   width: 14px;
   height: 14px;
   border: 1px solid var(--color-control-rule);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-default);
   background: var(--color-surface);
 }
 

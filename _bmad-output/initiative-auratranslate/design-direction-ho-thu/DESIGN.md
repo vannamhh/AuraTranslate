@@ -99,11 +99,9 @@ colors-dark:
   surface-nav: '#07131a'
   surface-nav-active: '#252f35'
   on-nav: '#e3eaec'
-rounded:
+rounded: # 🔵 2026-12-06 (Ice): một bo góc 4px; sm 2px, control 8px, panel 10px bỏ
   none: 0
-  sm: 2px
-  control: 8px
-  panel: 10px
+  DEFAULT: 4px
   window: 9px
   full: 9999px
 spacing:
@@ -117,11 +115,11 @@ shadows:
     panel: '0 1px 2px rgb(0 0 0 / 0.30), 0 8px 24px rgb(0 0 0 / 0.25)'
 components:
   nav-bar: { height: '{spacing.nav-height}', background: '{colors.surface-nav}', color: '{colors.on-nav}', active-background: '{colors.surface-nav-active}', mark: 'branding/logos/thoixao-lockup-dark.svg', mark-height: '{spacing.lockup-height}' }
-  panel: { background: '{colors.surface}', radius: '{rounded.panel}', shadow: '{shadows.panel}', gap: '{spacing.panel-gap}' }
-  reading-panel: { background: '{colors.surface-page}', radius: '{rounded.panel}', shadow: '{shadows.panel}' }
+  panel: { background: '{colors.surface}', radius: '{rounded.DEFAULT}', shadow: '{shadows.panel}', gap: '{spacing.panel-gap}' }
+  reading-panel: { background: '{colors.surface-page}', radius: '{rounded.DEFAULT}', shadow: '{shadows.panel}' }
   selected: { background: '{colors.surface-accent}', color: '{colors.primary}', rule: '{colors.primary}' }
-  button-primary: { background: '{colors.primary}', color: '{colors.on-primary}', radius: '{rounded.control}' }
-  button-quiet: { background: transparent, color: '{colors.on-surface-variant}', hover-background: '{colors.surface-sunken}', radius: '{rounded.control}' }
+  button-primary: { background: '{colors.primary}', color: '{colors.on-primary}', radius: '{rounded.DEFAULT}' }
+  button-quiet: { background: transparent, color: '{colors.on-surface-variant}', hover-background: '{colors.surface-sunken}', radius: '{rounded.DEFAULT}' }
   segmented: { track: '{colors.surface-sunken}', on-background: '{colors.surface}', on-color: '{colors.primary}', on-ring: '{colors.outline}' }
   tm-suggestion: { background: '{colors.surface-tm}', rule: '{colors.tm-rule}', color: '{colors.tm-text}' }
 ---
@@ -136,7 +134,7 @@ Bàn viết bên hồ thu: khung app mát và trong như sương hồ, trang vă
 
 Hai điểm đổi so với hệ chung:
 
-- **Chiều sâu bằng bóng mềm.** Panel, thẻ và tấm quản lý nổi trên nền bằng `{shadows.panel}`, bo `{rounded.panel}`; bên trong panel vẫn là đường kẻ mảnh và vạch dọc.
+- **Chiều sâu bằng bóng mềm.** Panel, thẻ và tấm quản lý nổi trên nền bằng `{shadows.panel}`, bo `{rounded.panel}` (🔵 2026-12-06 (Ice): `{rounded.DEFAULT}` 4px); bên trong panel vẫn là đường kẻ mảnh và vạch dọc.
 - **Khung thương hiệu.** Thanh điều hướng lam hồ đêm mang lockup Thôi Xao.
 
 ## Colors
@@ -225,13 +223,15 @@ Bóng chỉ cho panel, thẻ, tấm quản lý và lớp nổi (`popover` giữ 
 
 🔵 Thay câu "bo góc gần như không có": panel/thẻ/tấm `{rounded.panel}` 10px, nút/ô nhập/nhóm phân đoạn `{rounded.control}` 8px, chip và vạch vẫn `sm` 2px, cửa sổ 9px. Vạch dọc vẫn là hình chủ đạo **bên trong** panel (vạch lề trạng thái câu, vạch TM, vạch hàng đang chọn).
 
+🔵 2026-12-06 (Ice): một bo góc duy nhất `{rounded.DEFAULT}` 4px cho mọi thứ, gồm panel, lớp phủ, popup, thẻ, nút, ô nhập, menu, tab, chip, vạch và các hình viên thuốc; chỉ hình tròn thật (radio, công tắc, thanh cuộn) giữ `full`, ô trong nhóm phân đoạn bo 4 − 2 = 2px để lồng vào rãnh; `sm`, `md`, `control`, `panel` bỏ khỏi `tokens.json`.
+
 ## Components
 
 | Thành phần | Quy cách |
 |---|---|
 | **Thanh điều hướng** | Nền `surface-nav`, chữ `on-nav` (cả tab chưa mở; không làm mờ bằng opacity). Trái: lockup tối [thoixao-lockup-dark.svg](../branding/logos/thoixao-lockup-dark.svg) cao 28px (🔵 2026-12-06 (Ice): 24px, cỡ tối thiểu của BRAND.md, để chân chữ logo trùng baseline nhãn tab/nút mà vẫn giữ khoảng trống 9,0/61,8 phía trên trong thanh 42px; đo trên app: nhãn ở giữa thanh có baseline 24,5, lockup 28px cần baseline ≥ 32), dùng nguyên tệp, không dựng lại chữ; khoảng trống quanh ≥ 9,0/61,8 cạnh dấu ([BRAND.md §Logo](../branding/BRAND.md#logo)). Giữa: tab Thư viện · Dịch · Đọc, tab đang mở nền `surface-nav-active`, chữ đậm 600. Phải: Công cụ |
 | **Đang chọn** (AP-1) | 🔵 2026-12-05 (Story 5): một ngôn ngữ cho tab trong panel, chip lọc, nút và nút icon `aria-pressed`/`aria-expanded`, hàng bảng: nền `surface-accent`, chữ `primary`, không nền mực, không gạch chân. Hàng bảng có thêm vạch trái 2px `primary` (viền trái của hàng, không bóng) và mất vạch trạng thái `confirmed`/`draft` của chính nó. Thẻ Thư viện: viền ngoài 2px `primary`, rê chuột không đổi viền. Nhấn tạm thời là nền `surface-sunken`. Ô tích, nút radio, công tắc bật: nền `primary`, dấu tick/chấm/núm `on-primary` |
-| **Nút** | 🔵 2026-12-05 (Story 5): bo `{rounded.control}` 8px. Chính: nền `primary`, chữ `on-primary`; rê chuột và nhấn giữ nền `primary` và hiện vòng trong 1px `on-primary` (outline lùi vào 2px, vì cổng `check:tokens` cấm box-shadow ngoài token). Phụ = Chìm: không nền, không viền, chữ `on-surface-variant`, rê chuột nền `surface-sunken`; `ui-btn--quiet` chỉ còn là bí danh của Phụ. Nguy hiểm giữ viền `error`. Khoá: nền `surface-sunken`, không viền (không còn nét đứt; riêng ô nhập, ô tích, công tắc khoá giữ viền đứt). Tiêu điểm bàn phím: vòng 2px `primary` cách 1px. Không nút nền mực đen. Nút Duyệt, nút đổi bố cục, Công cụ khi khoá trên thanh điều hướng thì ẩn (`display: none`), không vẽ dáng khoá |
+| **Nút** | 🔵 2026-12-05 (Story 5): bo `{rounded.control}` 8px (🔵 2026-12-06 (Ice): `{rounded.DEFAULT}` 4px). Chính: nền `primary`, chữ `on-primary`; rê chuột và nhấn giữ nền `primary` và hiện vòng trong 1px `on-primary` (outline lùi vào 2px, vì cổng `check:tokens` cấm box-shadow ngoài token). Phụ = Chìm: không nền, không viền, chữ `on-surface-variant`, rê chuột nền `surface-sunken`; `ui-btn--quiet` chỉ còn là bí danh của Phụ. Nguy hiểm giữ viền `error`. Khoá: nền `surface-sunken`, không viền (không còn nét đứt; riêng ô nhập, ô tích, công tắc khoá giữ viền đứt). Tiêu điểm bàn phím: vòng 2px `primary` cách 1px. Không nút nền mực đen. Nút Duyệt, nút đổi bố cục, Công cụ khi khoá trên thanh điều hướng thì ẩn (`display: none`), không vẽ dáng khoá |
 | **Nhóm phân đoạn** | 🔵 2026-12-05 (Story 5): rãnh `surface-sunken` đệm 2px, không viền ngoài, không vạch ngăn giữa ô; ô đang chọn nền `surface` + viền 1px `outline`, chữ `primary`. Ô chưa chọn bấm được chữ `on-surface`; ô khoá chữ `on-surface-variant`, không phản hồi rê chuột. Nhóm phân đoạn trên thanh điều hướng giữ dáng của thanh |
 | **Bảng quản lý** | 🔵 2026-12-05 (Story 5): tấm `surface` nổi; hàng kẻ `outline`; Sửa/Xoá là hai nút icon 15px (`edit`, `delete`, `aria-label` và `title`, `tabindex="-1"`) chỉ hiện ở hàng đang chọn hoặc rê chuột (ẩn bằng `visibility` để cột không nhảy); Enter vẫn sửa, Backspace/Delete vẫn xoá hai bước, nhấp đúp vẫn sửa. Thao tác khác (Đẩy lên Toàn cục, Chuyển lên/xuống, Tắt/Bật ở Tác phẩm này, Xuất/Nhập, CSV/TMX) nằm ở thanh dưới bảng, dáng Phụ. Tab vào bảng không vẽ viền quanh cả bảng (hàng đang chọn đã mang vạch trái). Nhãn trên hàng là chữ, không viền, không nét đứt. Vỏ lớp phủ chung: bo 10px, bóng `panel`, chân `surface-sunken` |
 | **Thẻ Tác phẩm** | Bìa tông 1–7, tên serif; "Tiếp tục dịch" và ⋯ chỉ hiện khi chọn/rê; thanh tiến độ 4px `primary`; 🔵 2026-12-05 (Story 5): trạng thái là chữ đậm không nền (`primary` đang dịch, `confirmed` đã xong, `on-surface-variant` tạm dừng và chưa bắt đầu), không nhãn đóng khung; thẻ đang chọn viền ngoài 2px `primary` |
@@ -250,7 +250,7 @@ Là danh sách cấm AP-1…AP-8 của [design-direction-ho-thu.md §Taste dials
 
 Hợp đồng này đổi những chỗ mà cổng đang đóng băng; story thi công phải đổi cùng lúc, không miễn trừ:
 
-- `src/tokens/tokens.json`: 46 màu mỗi theme, `shadows.panel`, `rounded.control`/`rounded.panel`, `panelSeparator` (một cơ chế cho cả hai theme).
+- `src/tokens/tokens.json`: 46 màu mỗi theme, `shadows.panel`, `rounded.control`/`rounded.panel` (🔵 2026-12-06: gộp vào `rounded.DEFAULT` 4px), `panelSeparator` (một cơ chế cho cả hai theme).
 - `scripts/check-tokens.mjs`: `EXPECTED_COLORS_LIGHT`/`_DARK`, `EXPECTED_COUNTS.colorsPerTheme` 40 → 46, `EXPECTED_ROLES.surface` thêm `surface-page`, `surface-nav`, `surface-nav-active`; `on-nav` là chữ chỉ đứng trên hai nền nav, `on-primary` chỉ đứng trên `primary` (cặp loại trừ mới trong `EXPECTED_EXCLUDED` theo đúng mệnh đề đó); `EXPECTED_ROUNDED`, tên bóng của Kiểm F, luật "hai theme hai cơ chế" của `panelSeparator`; `contrast.pairs` thêm 7 cặp `surface-page`, 2 cặp tông bìa 7, 2 cặp `on-nav`. Thanh điều hướng mới cần `rounded`/chiều cao trong `EXPECTED_SPACING` (`nav-height`, `lockup-height`, `panel-gap`).
 - Tài liệu: DESIGN.md chung (§Colors, §Elevation, §Shapes — sửa bằng 🔵), [BRAND.md §Màu](../branding/BRAND.md#màu--hồ-thu) câu "Vàng trăng chỉ dùng cho thương hiệu", quyết định BI-5.
 - Ảnh website (`website/assets/screenshots/`) chụp lại.

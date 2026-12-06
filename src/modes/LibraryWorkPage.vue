@@ -1154,7 +1154,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   height: 98px;
-  border-radius: 4px;
+  border-radius: var(--radius-default);
   background: var(--color-surface-accent);
   color: var(--color-primary);
   font-family: var(--face-read-title);
@@ -1191,7 +1191,7 @@ onBeforeUnmount(() => {
   display: flex;
   height: 7px;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: var(--radius-default);
   background: var(--color-surface-sunken);
 }
 
@@ -1247,7 +1247,7 @@ onBeforeUnmount(() => {
 
 .wp-badge {
   padding: 0 calc(var(--space-unit) * 1);
-  border-radius: 2px;
+  border-radius: var(--radius-default);
   background: var(--color-surface-accent);
   color: var(--color-primary);
   font-weight: var(--weight-ui-md-strong);
@@ -1361,7 +1361,7 @@ onBeforeUnmount(() => {
   grid-template-columns: minmax(0, 1fr);
   min-height: 518px;
   border: 1px solid var(--color-outline);
-  border-radius: 4px;
+  border-radius: var(--radius-default);
   background: var(--color-surface);
 }
 
@@ -1513,7 +1513,7 @@ onBeforeUnmount(() => {
   width: 49px;
   height: 3px;
   overflow: hidden;
-  border-radius: 2px;
+  border-radius: var(--radius-default);
   background: var(--color-surface-sunken);
 }
 
@@ -1541,7 +1541,7 @@ onBeforeUnmount(() => {
 
 .chapter-chip {
   padding: 0 calc(var(--space-unit) * 1);
-  border-radius: 2px;
+  border-radius: var(--radius-default);
   font-family: var(--face-ui-label);
   font-size: var(--font-ui-label);
   background: var(--color-surface-sunken);
@@ -1622,7 +1622,7 @@ onBeforeUnmount(() => {
 .wp-note {
   margin: 0;
   padding: calc(var(--space-unit) * 1) calc(var(--space-unit) * 2);
-  border-radius: 3px;
+  border-radius: var(--radius-default);
   background: var(--color-surface-sunken);
   font-family: var(--face-ui-sm);
   font-size: var(--font-ui-sm);

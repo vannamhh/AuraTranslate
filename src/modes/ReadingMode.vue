@@ -1322,7 +1322,7 @@ function paragraphRuns(
   gap: var(--space-unit);
   margin-inline-start: var(--space-panel-inline);
   background: var(--color-surface);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-default);
   box-shadow: var(--shadow-popover);
 }
 
@@ -1483,7 +1483,7 @@ function paragraphRuns(
   flex: 1 1 auto;
   height: 2px; /* aura-allow-spacing: a drawn 2px rule */
   min-width: 70px;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-default);
   background: var(--color-surface-sunken);
   overflow: hidden;
 }
@@ -1516,7 +1516,7 @@ function paragraphRuns(
   padding-left: var(--space-unit);
   padding-right: var(--space-unit);
   border: 1px solid var(--color-outline);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-default);
   color: var(--color-tm-text);
   font-size: var(--font-ui-sm);
   line-height: var(--leading-ui-sm);

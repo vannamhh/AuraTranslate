@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -38,14 +39,35 @@ describe('Hồ thu tokens', () => {
     }
   })
 
-  it('separates panels by the same 14px gap, no rule and the panel radius, in both themes', () => {
+  it('separates panels by the same 14px gap, no rule and the one corner radius, in both themes', () => {
     for (const theme of ['light', 'dark'] as const) {
-      expect(tokens.panelSeparator[theme]).toMatchObject({ mechanism: 'gap', gap: '14px', borderWidth: '0px', radius: 'panel' })
+      expect(tokens.panelSeparator[theme]).toMatchObject({ mechanism: 'gap', gap: '14px', borderWidth: '0px', radius: 'DEFAULT' })
       expect(tokens.shadows[theme]['panel']).toBeTruthy()
     }
     expect(tokens.spacing['panel-gap']).toBe('14px')
-    expect(tokens.rounded['panel']).toBe('10px')
-    expect(tokens.rounded['control']).toBe('8px')
+  })
+
+  it('has one corner radius, 4px, and every rule in src uses it; full only for true circles', () => {
+    expect(Object.keys(tokens.rounded).filter((k) => !k.startsWith('$')).sort()).toEqual(['DEFAULT', 'full', 'none', 'window'])
+    expect(tokens.rounded['DEFAULT']).toBe('4px')
+    const allowed = /^(var\(--radius-(default|none)\)|var\(--panel-radius\)|calc\(var\(--radius-default\) - 2px\)|((var\(--radius-default\)|0) ?){4})$/
+    const round = new Set(["src/tokens/controls.css .ui-check input[type='radio']", "src/tokens/controls.css .ui-check input[type='radio']:checked::after", 'src/tokens/controls.css .ui-switch__track', 'src/tokens/controls.css .ui-switch__track::after', 'src/tokens/controls.css ::-webkit-scrollbar-thumb'])
+    const files = execSync("git ls-files 'src/*.vue' 'src/*.css'", { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean)
+    const offScale: string[] = []
+    let seen = 0
+    for (const file of files) {
+      const text = stripComments(read(file))
+      for (const m of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        for (const d of m[2]!.matchAll(/(?:^|;|\s)[\w-]*radius:\s*([^;]+)/g)) {
+          seen += 1
+          const value = d[1]!.trim()
+          const where = `${file} ${m[1]!.trim().split('\n').pop()!.trim()}`
+          if (value === 'var(--radius-full)' ? !round.has(where) : !allowed.test(value)) offScale.push(`${where}: ${value}`)
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(50)
+    expect(offScale).toEqual([])
   })
 })
 

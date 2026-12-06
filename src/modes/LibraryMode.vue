@@ -1070,7 +1070,7 @@ const importScreenIsOpen = computed<boolean>(
   width: 35px;
   height: 2px;
   background: var(--color-ornament);
-  border-radius: 1px;
+  border-radius: var(--radius-default);
   margin-bottom: var(--space-unit);
 }
 
@@ -1170,7 +1170,7 @@ const importScreenIsOpen = computed<boolean>(
   margin-top: 14px;
   padding: 13px; /* aura-allow-spacing: 1px border sits inside the 14px inset */
   border: 1px solid var(--color-outline);
-  border-radius: 4px;
+  border-radius: var(--radius-default);
   background: var(--color-surface-sunken);
 }
 
@@ -1230,7 +1230,7 @@ const importScreenIsOpen = computed<boolean>(
   flex-direction: column;
   position: relative;
   border: 1px solid var(--color-outline-faint);
-  border-radius: 4px;
+  border-radius: var(--radius-default);
   background: var(--color-surface);
 }
 
@@ -1248,7 +1248,7 @@ const importScreenIsOpen = computed<boolean>(
   justify-content: space-between;
   height: 133px;
   padding: 13px 13px 14px; /* aura-allow-spacing: 1px card border sits inside the 14px inset */
-  border-radius: 3px 3px 0 0;
+  border-radius: var(--radius-default) var(--radius-default) 0 0;
   background: var(--color-cover-1-from);
 }
 
@@ -1323,7 +1323,7 @@ const importScreenIsOpen = computed<boolean>(
 .work-progress-track {
   margin-bottom: -4px; /* aura-allow-spacing: the 4px bar fills a 7px band, so the row below stays on the grid */
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--radius-default);
   background: var(--color-surface-sunken);
   overflow: hidden;
 }

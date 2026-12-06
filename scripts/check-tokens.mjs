@@ -313,11 +313,7 @@ const EXPECTED_SPACING = {
 
 const EXPECTED_ROUNDED = {
   none: '0',
-  sm: '2px',
-  control: '8px',
-  panel: '10px',
-  DEFAULT: '3px',
-  md: '4px',
+  DEFAULT: '4px',
   window: '9px',
   full: '9999px',
 }
@@ -1901,8 +1897,8 @@ if (!sepL || !sepD) {
       fail(`theme ${theme} không có đường kẻ nên \`borderColor\` phải là \`null\`, đang là \`${sep.borderColor}\``)
       gBad += 1
     }
-    if (sep.radius !== 'panel' || String(tokens.rounded?.[sep.radius]) !== EXPECTED_ROUNDED.panel) {
-      fail(`panel theme ${theme} phải bo \`rounded.panel\` ${EXPECTED_ROUNDED.panel}, đang trỏ \`${sep.radius}\``)
+    if (sep.radius !== 'DEFAULT' || String(tokens.rounded?.[sep.radius]) !== EXPECTED_ROUNDED.DEFAULT) {
+      fail(`panel theme ${theme} phải bo \`rounded.DEFAULT\` ${EXPECTED_ROUNDED.DEFAULT}, đang trỏ \`${sep.radius}\``)
       gBad += 1
     }
   }

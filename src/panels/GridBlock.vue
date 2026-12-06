@@ -510,7 +510,7 @@ defineExpose({ concordanceHighlightOf, chapterAssetsOf, lookupSpanOf })
 }
 
 .rule {
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-default);
 }
 
 /*

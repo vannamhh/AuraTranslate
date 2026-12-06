@@ -472,7 +472,7 @@ function seeAllText(count: number, lowerBound: boolean): string {
   color: var(--color-on-surface-variant);
   background: var(--color-surface);
   border: 1px solid var(--color-outline);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-default);
 }
 
 .search-chip--on {
@@ -490,7 +490,7 @@ function seeAllText(count: number, lowerBound: boolean): string {
   line-height: var(--leading-ui-sm);
   color: var(--color-on-surface-variant);
   background: var(--color-surface-accent);
-  border-radius: 4px;
+  border-radius: var(--radius-default);
 }
 
 .mode-note--relax {
@@ -555,7 +555,7 @@ function seeAllText(count: number, lowerBound: boolean): string {
   top: 7px;
   bottom: 7px;
   width: 2px;
-  border-radius: 2px;
+  border-radius: var(--radius-default);
   background: var(--color-outline-faint);
 }
 
@@ -600,7 +600,7 @@ function seeAllText(count: number, lowerBound: boolean): string {
 
 mark {
   padding: 0 7px;
-  border-radius: 2px;
+  border-radius: var(--radius-default);
   color: var(--color-primary);
   background: var(--color-surface-accent);
   font-weight: var(--weight-ui-md-strong);
@@ -627,7 +627,7 @@ mark {
   width: 35px;
   height: 2px;
   background: var(--color-ornament);
-  border-radius: 1px;
+  border-radius: var(--radius-default);
   margin-bottom: 7px;
 }
 

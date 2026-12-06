@@ -201,7 +201,7 @@ onBeforeUnmount(() => {
   padding: var(--space-panel-block) var(--space-panel-inline);
   background: var(--color-surface);
   border: 1px solid var(--color-control-rule);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-default);
   box-shadow: var(--shadow-popover);
   text-align: start;
   font-family: var(--face-ui-md-wrap);

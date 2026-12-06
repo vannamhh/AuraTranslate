@@ -535,7 +535,7 @@ onMounted(async () => {
   font-size: var(--font-ui-mono);
   padding: 0 calc(var(--space-unit) * 1);
   border: 1px solid var(--color-surface-nav-active);
-  border-radius: 3px;
+  border-radius: var(--radius-default);
 }
 
 .mode-tab {
@@ -544,7 +544,7 @@ onMounted(async () => {
   padding: 0 calc(var(--space-unit) * 3);
   background: none;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-default);
   cursor: pointer;
   color: var(--color-on-nav);
   font-family: var(--face-ui-md);

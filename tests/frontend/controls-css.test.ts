@@ -135,7 +135,7 @@ describe('controls.css follows DESIGN.md §Điều khiển', () => {
     expect(base).toMatch(/background:\s*none/)
     expect(base).toMatch(/border:\s*1px solid transparent/)
     expect(base).toMatch(/color:\s*var\(--color-on-surface-variant\)/)
-    expect(base).toMatch(/border-radius:\s*var\(--radius-control\)/)
+    expect(base).toMatch(/border-radius:\s*var\(--radius-default\)/)
     for (const selector of ['.ui-btn:hover', '.ui-btn:active']) {
       expect(declarations(selector), selector).toMatch(/background:\s*var\(--color-surface-sunken\)/)
     }
@@ -168,9 +168,9 @@ describe('controls.css follows DESIGN.md §Điều khiển', () => {
     expect(CSS).not.toContain('.ui-btn--quiet')
   })
 
-  it('controls take the 8px control radius', () => {
+  it('controls take the one 4px corner radius', () => {
     for (const selector of ['.ui-btn', '.ui-icon-btn', '.ui-field', '.ui-seg']) {
-      expect(declarations(selector), selector).toMatch(/border-radius:\s*var\(--radius-control\)/)
+      expect(declarations(selector), selector).toMatch(/border-radius:\s*var\(--radius-default\)/)
     }
   })
 
@@ -269,7 +269,7 @@ describe('controls.css follows DESIGN.md §Điều khiển', () => {
 
   it('an overlay is a rounded raised sheet with a surface-sunken foot', () => {
     const sheet = declarations('.ui-overlay')
-    expect(sheet).toMatch(/border-radius:\s*var\(--radius-panel\)/)
+    expect(sheet).toMatch(/border-radius:\s*var\(--radius-default\)/)
     expect(sheet).toMatch(/box-shadow:\s*var\(--shadow-panel\)/)
     expect(declarations('.ui-overlay__foot')).toMatch(/background:\s*var\(--color-surface-sunken\)/)
   })
@@ -298,7 +298,7 @@ describe('controls.css follows DESIGN.md §Điều khiển', () => {
     expect(tab).toMatch(/align-items:\s*center/)
     expect(tab).toMatch(/height:\s*28px/)
     expect(tab).toMatch(/padding:\s*0 calc\(var\(--space-unit\) \* 2\)/)
-    expect(tab).toMatch(/border-radius:\s*var\(--radius-control\)/)
+    expect(tab).toMatch(/border-radius:\s*var\(--radius-default\)/)
     expect(tab).not.toMatch(/border-bottom/)
     const focus = declarations('.ui-tab:focus-visible')
     expect(focus).toMatch(/outline:\s*2px solid var\(--color-primary\)/)
@@ -327,7 +327,7 @@ describe('controls.css follows DESIGN.md §Điều khiển', () => {
     const field = declarations('.ui-field')
     expect(field).toMatch(/border:\s*1px solid transparent/)
     expect(field).not.toMatch(/border-bottom/)
-    expect(field).toMatch(/border-radius:\s*var\(--radius-control\)/)
+    expect(field).toMatch(/border-radius:\s*var\(--radius-default\)/)
     expect(field).not.toMatch(/border-radius:[^;]*0 0/)
     expect(field).toMatch(/background:\s*var\(--color-surface-sunken\)/)
   })
@@ -351,7 +351,7 @@ describe('controls.css follows DESIGN.md §Điều khiển', () => {
     const menu = declarations('.ui-menu')
     expect(menu).toMatch(/border:\s*0/)
     expect(menu).toMatch(/box-shadow:\s*var\(--shadow-popover\)/)
-    expect(menu).toMatch(/border-radius:\s*var\(--radius-control\)/)
+    expect(menu).toMatch(/border-radius:\s*var\(--radius-default\)/)
   })
 
   it('a field menu that would run past the right viewport edge aligns to the trigger end', () => {

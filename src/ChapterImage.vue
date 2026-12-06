@@ -95,7 +95,7 @@ function onImageError(): void {
   gap: 7px;
   padding: 7px 7px;
   border: 1px solid var(--color-outline-faint);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-default);
   background-color: var(--color-surface-sunken);
 }
 

@@ -104,7 +104,7 @@
   --dv-tab-border-radius: var(--radius-none);
   --dv-sash-border-radius: var(--radius-none);
   --dv-dropdown-border-radius: var(--radius-default);
-  --dv-tab-group-chip-border-radius: var(--radius-sm);
+  --dv-tab-group-chip-border-radius: var(--radius-default);
 
   --dv-tabs-and-actions-container-height: var(--space-head-height);
   --dv-tabs-and-actions-container-font-size: var(--font-ui-md);

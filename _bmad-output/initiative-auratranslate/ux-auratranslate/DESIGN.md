@@ -141,13 +141,9 @@ fonts-bundled:
   weights: 'Latin dùng font biến thiên nên phủ trọn dải nét 200–900 chỉ với 3 tệp — nét 600 và 700 trong bảng token được lo trọn, không cần đóng gói thêm. CJK chỉ Regular, để ghìm dung lượng.'
   size-budget: 'ĐÃ ĐO 2026-08-03 (Story 1.1). Trên đĩa 25,991 MiB cho 4 tệp (23,405 CJK + 2,586 Latin) — ước 21,6 MB của bản trước quá thấp vì phần CJK là 23,4 MiB chứ không phải 19 MB. Chênh lệch .dmg thật: 20,300 MiB = 21,29 MB (1,337 → 21,637 MiB). Tổng với database 130 MB hiện tại = 151,29 MB, DƯỚI trần NFR6. .msi chưa đo được trên macOS (tauri-cli từ chối target msi) — ước 16,0–20,3 MiB, đóng ở Story 1.3. RỦI RO: trần 150–200 MB là trần của CẢ BẢN CÀI ĐÃ GỒM FONT, nên phép tính là trừ dư địa chứ không cộng lên trần — 200 − 21,29 font − 1,40 baseline app RỖNG − 130 ba nguồn đầu = còn ~47 MB cho các nguồn từ điển còn lại, chỉ mục FTS phụ, VÀ toàn bộ mã sản phẩm chưa viết. Đối chiếu lại ở Story 1.9. 🔄 **CẬP NHẬT 2026-08-05 (NFR6 sửa lần hai):** trần nâng lên **400.000.000 byte**; payload thật đo được **343.991.430 byte** với BẢY nguồn (dư 56.008.570). Mọi con số "dư địa ~47 MB" ở dòng này là **bản ghi tại thời điểm 2026-08-03**, không còn là ràng buộc đang sống — xem `prd.md` §7.2.'
   region-variant: 'CHỐT TC 2026-08-03 (Story 1.1) — NotoSerifCJKtc-Regular.otf. Lý do: phạm vi dự án là dịch thuật tổng quát chứ không phải ngách truyện mạng, và hai lớp từ điển Cổ hán văn + HVTĐTD đều là ngữ liệu cổ văn. Khác biệt nặng nhất không phải dáng chữ mà là VỊ TRÍ DẤU CÂU: TC đặt 「，。」 giữa ô chữ, SC đặt góc dưới trái — hiện ở mọi dòng. Chi phí đổi ý bằng 0: hai tệp lệch nhau 1.176 byte. Vẫn bắt buộc bản vùng ĐẦY ĐỦ (NotoSerifCJKtc), KHÔNG dùng bản subset theo ngôn ngữ (NotoSerifTC).'
-rounded:
+rounded: # 🔵 2026-12-06 (Ice): một bo góc 4px; sm, md, control, panel bỏ, DEFAULT 3px → 4px
   none: 0
-  sm: 2px
-  DEFAULT: 3px
-  md: 4px
-  control: 8px
-  panel: 10px
+  DEFAULT: 4px
   window: 9px
   full: 9999px
 spacing:
@@ -170,7 +166,7 @@ spacing:
 components:
   panel-head: { height: 35px, typography: ui-md, color: on-surface-variant }
   panel-focus-rule: { width: 2px, color: primary }
-  segment-gutter-rule: { width: 2px, radius: sm, inset-left: 8px }
+  segment-gutter-rule: { width: 2px, radius: DEFAULT, inset-left: 8px } # 🔵 2026-12-06: từ sm
   source-chip: { typography: ui-label, color: primary }
   record-rule: { width: 2px, color: outline-faint, padding-left: 12px }
   grid-row-divider: { height: 1px, color: outline-faint }
@@ -179,7 +175,7 @@ components:
   grid-state-col: { width: 108px, typography: ui-label, color: on-surface-variant }
   grid-empty-cell: { min-height: 1.95em, border-bottom: 1px dashed outline }
   grid-row-omitted: { color: on-surface-variant, decoration: line-through }
-  control: { height-lg: 35px, height-md: 28px, radius: 3px, border: control-rule, field-background: surface-sunken, check-size: 14px }
+  control: { height-lg: 35px, height-md: 28px, radius: 4px, border: control-rule, field-background: surface-sunken, check-size: 14px }
 ---
 
 ## Brand & Style
@@ -578,7 +574,7 @@ Bo góc gần như không có: `3px` mặc định, `2px` cho vạch và chip. C
 | Nguy hiểm | Viền 1px và chữ `error` (🔵 2026-12-05: giữ viền, đây là bậc duy nhất của nút còn viền) (7,74:1 sáng · 5,92:1 tối) | Hành động có chữ **Xoá** làm mất thứ không lấy lại được trong app ("Xoá khoá"). 🔵 2026-10-28 (Ice duyệt): bậc thứ năm; `error` thêm đúng việc này, ngoài câu lỗi |
 | Khoá | 🔵 2026-12-05: nền `surface-sunken`, không viền, chữ `on-surface-variant`, không phản hồi rê chuột. Nút trên thanh điều hướng khi khoá thì ẩn (`display: none`). Trước đó: viền **đứt** 1px `outline`; ô nhập, ô tích, công tắc khoá vẫn viền đứt | Mọi bậc khi `disabled` — khác dáng, không chỉ khác màu |
 
-Cao 28px (24px ở dạng nhỏ trong hàng điều khiển và thanh trạng thái), bo `3px` (🔵 2026-12-05: bo `--radius-control` 8px, cả nút, nút icon, ô nhập và nhóm phân đoạn), chữ `ui-md`. 🔵 2026-10-29 (Ice): dạng nhỏ bỏ, mọi nút trong hàng điều khiển và thanh trạng thái cao 28px; form 35px. 🔵 2026-10-28: chiều cao theo thang ba bậc ở §Điều khiển (thêm 32px cho form). Nút chính **không** dùng `primary`: màu nhấn giữ đúng ba việc ở §Colors. 🔵 2026-12-05 (Story 5, Hồ thu): câu này hết đúng, nút Chính nay nền `primary`. 🔵 2026-10-28, Ice chọn giữ dáng mockup `library-luoi-rong.html` cho nút trên bìa thẻ Library: "Tiếp tục dịch" nền `primary` ở thẻ đang chọn (`ui-btn--cover-on`), nền `surface` chữ `primary` ở thẻ rê chuột (`ui-btn--cover`), `⋯` nền `surface` chữ `on-surface-variant` (`ui-btn--cover-plain`). Một hành động có cặp huỷ ("Dịch câu này" / "Huỷ dịch") hiện **một** nút ở **cùng một chỗ**, đổi theo trạng thái, để hàng nút không nhảy bố cục.
+Cao 28px (24px ở dạng nhỏ trong hàng điều khiển và thanh trạng thái), bo `3px` (🔵 2026-12-05: bo `--radius-control` 8px, cả nút, nút icon, ô nhập và nhóm phân đoạn) (🔵 2026-12-06 (Ice): một bo góc `--radius-default` 4px cho cả app, panel và lớp phủ cũng vậy; chỉ hình tròn thật giữ `full`), chữ `ui-md`. 🔵 2026-10-29 (Ice): dạng nhỏ bỏ, mọi nút trong hàng điều khiển và thanh trạng thái cao 28px; form 35px. 🔵 2026-10-28: chiều cao theo thang ba bậc ở §Điều khiển (thêm 32px cho form). Nút chính **không** dùng `primary`: màu nhấn giữ đúng ba việc ở §Colors. 🔵 2026-12-05 (Story 5, Hồ thu): câu này hết đúng, nút Chính nay nền `primary`. 🔵 2026-10-28, Ice chọn giữ dáng mockup `library-luoi-rong.html` cho nút trên bìa thẻ Library: "Tiếp tục dịch" nền `primary` ở thẻ đang chọn (`ui-btn--cover-on`), nền `surface` chữ `primary` ở thẻ rê chuột (`ui-btn--cover`), `⋯` nền `surface` chữ `on-surface-variant` (`ui-btn--cover-plain`). Một hành động có cặp huỷ ("Dịch câu này" / "Huỷ dịch") hiện **một** nút ở **cùng một chỗ**, đổi theo trạng thái, để hàng nút không nhảy bố cục.
 
 **Câu dịch tham khảo** *(🔵 2026-11-01, FR154–FR155)*. Nằm dưới chữ gốc, cùng cột với chữ gốc, không viền và không nền riêng. Chữ `read-sm`, màu `on-surface`, riêng khối đã loại và câu đang chảy dùng `on-surface-variant` để không nổi hơn chữ gốc. Dòng nguồn `ui-sm`, màu `on-surface-variant`. Không dùng `primary`, `tm-rule` hay `confirmed`, vì câu này không phải bản dịch đã qua ai. Khối dịch ở tầng khối giữ nguyên vạch lề và độ lùi của khối.
 
@@ -614,7 +610,7 @@ Cả bốn cặp đạt 3:1, và đạt cả 4,5:1 của chữ. Hàng `surface-a
 
 🔵 2026-10-29 (Ice): thang 32/28/24 thành **28/28/35**: bậc `sm` 24px bỏ, chỗ nào dùng `sm` chuyển sang `md`; `lg` 32 → 35; đệm ngang 12 · 8 → 14 · 7. Chip lọc, `ui-seg--sm` và nút biểu tượng `--sm` cũng thành 28px. Bậc 28px trong thanh trạng thái 35px còn 3,5px mỗi bên; các mục canh baseline, cả nhóm nằm giữa thanh.
 
-Chữ luôn `ui-md`, bo `3px`, viền 1px (🔵 2026-12-05: bo 8px; nút Phụ và nút icon không viền). Nút chỉ có biểu tượng là ô vuông cạnh bằng chiều cao của bậc (thay ô 26px cố định). Chip lọc dùng bậc `sm`, bo `2px` (§Shapes), không bo tròn viên thuốc.
+Chữ luôn `ui-md`, bo `3px`, viền 1px (🔵 2026-12-05: bo 8px; nút Phụ và nút icon không viền) (🔵 2026-12-06: bo 4px). Nút chỉ có biểu tượng là ô vuông cạnh bằng chiều cao của bậc (thay ô 26px cố định). Chip lọc dùng bậc `sm`, bo `2px` (§Shapes), không bo tròn viên thuốc.
 
 🔵 2026-10-28, Ice chọn: thanh lọc Quản lý Glossary chạy trọn bậc `md` 28px, chip ở đó mang `ui-chip--md`. Nút phân đoạn `ui-seg` cao 28px tính cả viền; hàng toàn bậc `sm` (thanh tiêu đề, Chế độ đọc) dùng `ui-seg--sm` 24px. 🔵 2026-10-29 (Ice): `ui-seg--sm` cao 28px như bậc `md`.
 
