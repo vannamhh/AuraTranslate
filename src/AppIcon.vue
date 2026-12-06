@@ -12,6 +12,8 @@ export type AppIconName =
   | 'layout-top'
   | 'review'
   | 'search'
+  | 'edit'
+  | 'delete'
   | 'font-smaller'
   | 'font-default'
   | 'font-larger'
@@ -134,6 +136,13 @@ defineProps<{ name: AppIconName }>()
       stroke-width="1.6"
       stroke-linecap="round"
     />
+    <template v-else-if="name === 'edit'">
+      <path d="M2.5 13.5l.6-3.1 7.4-7.4a1.4 1.4 0 0 1 2 0l.5.5a1.4 1.4 0 0 1 0 2l-7.4 7.4z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+      <path d="M9.5 4l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.3" />
+    </template>
+    <template v-else-if="name === 'delete'">
+      <path d="M2.5 4h11M6 4V2.5h4V4M4 4l.6 9.5h6.8L12 4M6.75 6.5v4.5M9.25 6.5v4.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+    </template>
     <template v-else-if="name === 'search'">
       <circle cx="6.75" cy="6.75" r="4.75" fill="none" stroke="currentColor" stroke-width="1.4" />
       <path d="M10.25 10.25L14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />

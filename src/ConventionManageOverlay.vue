@@ -3,6 +3,7 @@ import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { t, tError } from './i18n'
 import { dispatch } from './commands'
 import { focusReturnTargetOnOpen } from './commands/focus'
+import AppIcon from './AppIcon.vue'
 import SelectMenu from './SelectMenu.vue'
 import ConventionIgnoreCard from './ConventionIgnoreCard.vue'
 import type { ConventionRuleWire, ConventionTierFilter } from './config/convention'
@@ -227,24 +228,6 @@ function trapTab(event: KeyboardEvent): void {
       <header class="cvm-head">
         <h2 id="cvm-title" class="cvm-title">{{ t('convention.manage.title') }}</h2>
         <div class="cvm-head-actions">
-          <button
-            type="button"
-            class="ui-btn"
-            data-convention-export
-            :disabled="conventionManageBusy || conventionManageEditing || conventionManageExchangeBusy"
-            @click="dispatch('convention.manage.export')"
-          >
-            {{ t('convention.manage.export') }}
-          </button>
-          <button
-            type="button"
-            class="ui-btn"
-            data-convention-import-open
-            :disabled="conventionManageBusy || conventionManageEditing || conventionManageExchangeBusy"
-            @click="dispatch('convention.manage.import')"
-          >
-            {{ t('convention.manage.import') }}
-          </button>
           <button type="button" class="cvm-close ui-btn ui-btn--quiet" data-convention-manage-close @click="dispatch('convention.manage.close')">
             {{ t('convention.manage.close') }}
           </button>
@@ -465,7 +448,7 @@ function trapTab(event: KeyboardEvent): void {
                   {{ t(rule.tier === 'work' ? 'convention.manage.cell_tier_work' : 'convention.manage.cell_tier_global') }}
                 </td>
                 <td class="cvm-cell-meta">
-                  <span class="cvm-badge" :class="{ 'cvm-badge-shadowed': rule.status === 'shadowed' }">{{ t(stateKey(rule)) }}</span>
+                  <span class="cvm-badge">{{ t(stateKey(rule)) }}</span>
                   <span v-if="i === conventionManageCursor && conventionManageDeletePending" class="cvm-note cvm-error">
                     <!-- aura-allow-text: result of t(). -->
                     {{ deleteHint(rule) }}
@@ -480,47 +463,33 @@ function trapTab(event: KeyboardEvent): void {
                       {{ t('convention.manage.cancel') }}
                     </button>
                   </template>
-                  <template v-else>
+                  <span v-else class="ui-row-acts">
                     <button
                       type="button"
-                      class="cvm-act ui-btn ui-btn--quiet"
+                      class="ui-icon-btn"
                       data-convention-edit
-                      :tabindex="i === conventionManageCursor ? 0 : -1"
+                      tabindex="-1"
+                      :aria-label="t('convention.manage.edit')"
+                      :title="t('convention.manage.edit')"
+                      @mousedown.prevent
                       @click="dispatch('convention.manage.edit')"
                     >
-                      {{ t('convention.manage.edit') }}
-                    </button>
-                    <button
-                      v-if="conventionRuleCanDisable(rule)"
-                      type="button"
-                      class="cvm-act ui-btn ui-btn--quiet"
-                      data-convention-disable
-                      :tabindex="i === conventionManageCursor ? 0 : -1"
-                      @click="dispatch('convention.manage.disable')"
-                    >
-                      {{ t('convention.manage.disable_in_work') }}
-                    </button>
-                    <button
-                      v-if="conventionRuleCanEnable(rule)"
-                      type="button"
-                      class="cvm-act ui-btn ui-btn--quiet"
-                      data-convention-enable
-                      :tabindex="i === conventionManageCursor ? 0 : -1"
-                      @click="dispatch('convention.manage.enable')"
-                    >
-                      {{ t('convention.manage.enable_in_work') }}
+                      <AppIcon name="edit" />
                     </button>
                     <button
                       type="button"
-                      class="cvm-act ui-btn"
-                      :class="{ 'ui-btn--danger': i === conventionManageCursor && conventionManageDeletePending }"
+                      class="ui-icon-btn"
+                      :class="{ 'cvm-act-danger': i === conventionManageCursor && conventionManageDeletePending }"
                       data-convention-delete
-                      :tabindex="i === conventionManageCursor ? 0 : -1"
+                      tabindex="-1"
+                      :aria-label="t(i === conventionManageCursor && conventionManageDeletePending ? 'convention.manage.delete_confirm' : 'convention.manage.delete')"
+                      :title="t(i === conventionManageCursor && conventionManageDeletePending ? 'convention.manage.delete_confirm' : 'convention.manage.delete')"
+                      @mousedown.prevent
                       @click="dispatch('convention.manage.delete')"
                     >
-                      {{ t(i === conventionManageCursor && conventionManageDeletePending ? 'convention.manage.delete_confirm' : 'convention.manage.delete') }}
+                      <AppIcon name="delete" />
                     </button>
-                  </template>
+                  </span>
                 </td>
               </tr>
             </tbody>
@@ -528,6 +497,47 @@ function trapTab(event: KeyboardEvent): void {
           <p class="cvm-note">{{ t('convention.manage.hint') }}</p>
         </template>
       </template>
+
+      <div class="cvm-bar">
+        <button
+          v-if="conventionManageTab === 'rules' && currentRule !== null && conventionRuleCanDisable(currentRule)"
+          :disabled="conventionManageBusy || conventionManageEditing"
+          type="button"
+          class="cvm-act ui-btn"
+          data-convention-disable
+          @click="dispatch('convention.manage.disable')"
+        >
+          {{ t('convention.manage.disable_in_work') }}
+        </button>
+        <button
+          v-if="conventionManageTab === 'rules' && currentRule !== null && conventionRuleCanEnable(currentRule)"
+          :disabled="conventionManageBusy || conventionManageEditing"
+          type="button"
+          class="cvm-act ui-btn"
+          data-convention-enable
+          @click="dispatch('convention.manage.enable')"
+        >
+          {{ t('convention.manage.enable_in_work') }}
+        </button>
+        <button
+          type="button"
+          class="ui-btn"
+          data-convention-export
+          :disabled="conventionManageBusy || conventionManageEditing || conventionManageExchangeBusy"
+          @click="dispatch('convention.manage.export')"
+        >
+          {{ t('convention.manage.export') }}
+        </button>
+        <button
+          type="button"
+          class="ui-btn"
+          data-convention-import-open
+          :disabled="conventionManageBusy || conventionManageEditing || conventionManageExchangeBusy"
+          @click="dispatch('convention.manage.import')"
+        >
+          {{ t('convention.manage.import') }}
+        </button>
+      </div>
 
       </div>
 
@@ -648,6 +658,10 @@ function trapTab(event: KeyboardEvent): void {
   line-height: var(--leading-ui-md);
 }
 
+.cvm-table:focus-visible {
+  outline: none; /* aura-allow-outline-none: the focused row carries the 2px primary bar, no frame around the whole table */
+}
+
 .cvm-table th,
 .cvm-table td {
   padding: calc(var(--space-unit) * 1) calc(var(--space-unit) * 2);
@@ -717,6 +731,20 @@ function trapTab(event: KeyboardEvent): void {
   background: var(--color-surface-accent);
 }
 
+.cvm-row-current > td:first-child {
+  position: relative;
+  border-left: 2px solid var(--color-primary);
+}
+
+.cvm-row-current.cvm-row-bar-work > td:first-child::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-left: 2px solid var(--color-confirmed);
+}
+
 .cvm-row-shadowed > td:first-child {
   padding-left: calc(var(--space-unit) * 5);
 }
@@ -741,16 +769,21 @@ function trapTab(event: KeyboardEvent): void {
   white-space: nowrap;
 }
 
+.cvm-act-danger {
+  color: var(--color-error);
+}
+
+.cvm-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-unit);
+}
+
 .cvm-badge {
   font-family: var(--face-ui-sm);
   font-size: var(--font-ui-sm);
   line-height: var(--leading-ui-sm);
   color: var(--color-on-surface-variant);
-  border: 1px solid var(--color-outline);
-  padding: 0 6px; /* aura-allow-spacing: right/left border sits inside the 7px inset */
-}
-
-.cvm-badge-shadowed {
-  border-style: dashed;
+  padding: 0 calc(var(--space-unit) * 1);
 }
 </style>

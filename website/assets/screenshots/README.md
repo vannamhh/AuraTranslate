@@ -14,4 +14,4 @@ Script `scripts/capture-website-screenshots.mjs` (kèm `e2e/capture/website-scre
 | `reading.png` | Đọc bản dịch và phân biệt câu chưa xác nhận |
 | `export.png` | Xem trước xuất DOCX hai cột |
 
-Ảnh chụp ngày 2026-12-04; các số trong ảnh thuộc tác phẩm minh họa, không phải số đo hiệu năng hay quy mô dữ liệu sản phẩm.
+Ảnh chụp ngày 2026-12-06; các số trong ảnh thuộc tác phẩm minh họa, không phải số đo hiệu năng hay quy mô dữ liệu sản phẩm.

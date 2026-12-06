@@ -27,6 +27,7 @@ import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { t, tError } from './i18n'
 import { dispatch } from './commands'
 import { focusReturnTargetOnOpen } from './commands/focus'
+import AppIcon from './AppIcon.vue'
 import SelectMenu from './SelectMenu.vue'
 import { useSelectionSurface } from './panels/selectionContract'
 import type { GlossaryCategory, GlossaryEntry } from './config/glossary'
@@ -608,6 +609,7 @@ function onKeydown(event: KeyboardEvent): void {
           role="grid"
           tabindex="-1"
           :aria-label="t('glossary.manage.list_label')"
+          :title="t('glossary.manage.list_label')"
           :aria-activedescendant="manageCurrentRow === null ? undefined : manageOptionId(manageCurrentRow)"
         >
           <thead>
@@ -651,6 +653,31 @@ function onKeydown(event: KeyboardEvent): void {
                   {{ t('glossary.manage.delete_confirm_badge') }}
                 </span>
                 <span class="gm-sr-only">{{ t(row.translation === null ? 'glossary.manage.status_pending' : 'glossary.manage.status_confirmed') }}</span>
+                <span v-if="!manageEditing" class="ui-row-acts gm-row-acts">
+                  <button
+                    type="button"
+                    class="ui-icon-btn"
+                    tabindex="-1"
+                    :aria-label="t('glossary.manage.edit')"
+                    :title="t('glossary.manage.edit')"
+                    @mousedown.prevent
+                    @click="aimRow(i); dispatch('glossary.manage.edit')"
+                  >
+                    <AppIcon name="edit" />
+                  </button>
+                  <button
+                    type="button"
+                    class="ui-icon-btn"
+                    :class="{ 'gm-act-danger': i === manageCursor && manageDeletePending }"
+                    tabindex="-1"
+                    :aria-label="t(i === manageCursor && manageDeletePending ? 'glossary.manage.delete_confirm_button' : 'glossary.manage.delete')"
+                    :title="t(i === manageCursor && manageDeletePending ? 'glossary.manage.delete_confirm_button' : 'glossary.manage.delete')"
+                    @mousedown.prevent
+                    @click="aimRow(i); dispatch('glossary.manage.delete')"
+                  >
+                    <AppIcon name="delete" />
+                  </button>
+                </span>
               </div></td>
               <td>
                 <input
@@ -771,18 +798,6 @@ function onKeydown(event: KeyboardEvent): void {
       </p>
 
       <div v-if="!manageEditing" class="gm-actions">
-        <button type="button" class="gm-act ui-btn" :disabled="manageCurrentRow === null" @click="dispatch('glossary.manage.edit')">
-          {{ t('glossary.manage.edit') }}
-        </button>
-        <button
-          type="button"
-          class="gm-act ui-btn"
-          :class="{ 'gm-act-danger': manageDeletePending, 'ui-btn--danger': manageDeletePending }"
-          :disabled="manageCurrentRow === null"
-          @click="dispatch('glossary.manage.delete')"
-        >
-          {{ t(manageDeletePending ? 'glossary.manage.delete_confirm_button' : 'glossary.manage.delete') }}
-        </button>
         <button type="button" class="gm-act ui-btn" :disabled="manageCurrentRow === null" @click="dispatch('glossary.manage.promote')">
           {{ t('glossary.manage.promote') }}
         </button>
@@ -993,8 +1008,7 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 .gm-list:focus-visible {
-  outline: none;
-  border-color: var(--color-primary);
+  outline: none; /* aura-allow-outline-none: the focused row carries the 2px primary bar, no frame around the whole table */
 }
 
 .gm-list th {
@@ -1029,6 +1043,33 @@ function onKeydown(event: KeyboardEvent): void {
 
 .gm-row-current {
   background: var(--color-surface-accent);
+}
+
+.gm-row-current > td:first-child {
+  position: relative;
+  border-left: 2px solid var(--color-primary);
+}
+
+.gm-row-current.gm-row-bar-work > td:first-child::before,
+.gm-row-current.gm-row-bar-pending > td:first-child::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-left: 2px solid var(--color-confirmed);
+}
+
+.gm-row-current.gm-row-bar-pending > td:first-child::before {
+  border-left: 2px dashed var(--color-draft);
+}
+
+.gm-row-acts {
+  margin-left: auto;
+}
+
+.gm-row-acts .gm-act-danger {
+  color: var(--color-error);
 }
 
 .gm-row-shadowed > td:first-child {
@@ -1159,7 +1200,6 @@ function onKeydown(event: KeyboardEvent): void {
 
 .gm-badge-delete-pending {
   color: var(--color-error);
-  border-color: var(--color-error);
 }
 
 .gm-term {
@@ -1171,19 +1211,7 @@ function onKeydown(event: KeyboardEvent): void {
   font-size: var(--font-ui-sm);
   line-height: var(--leading-ui-sm);
   color: var(--color-on-surface-variant);
-  border: 1px solid var(--color-outline);
-  padding: 0 6px; /* aura-allow-spacing: right/left border sits inside the 7px inset */
-}
-
-.gm-badge-shadowed {
-  /*
-   * 🔵 SỬA 2026-08-24 (vòng rà ba lớp) — bỏ `color: var(--color-error)`. Nó là MÃ CHẾT: huy
-   * hiệu này chỉ render bên trong `.gm-row-shadowed`, và `.gm-row-shadowed .gm-badge-shadowed`
-   * ở trên có độ đặc hiệu (0,2,0) cao hơn (0,1,0) nên luôn thắng bất kể thứ tự nguồn. Kết quả
-   * thật trên màn hình là viền đỏ + chữ xám, không phải chữ đỏ. Chữ xám ĐÚNG chủ ý đã ghi ở
-   * khối trên; dòng bị bỏ mới là dòng lạc.
-   */
-  border-color: var(--color-error);
+  padding: 0 calc(var(--space-unit) * 1);
 }
 
 .gm-badge-pending {

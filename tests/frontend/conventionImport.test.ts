@@ -196,12 +196,12 @@ describe('xem trước nhập', () => {
 })
 
 describe('lớp phủ', () => {
-  it('Export and Import are the first two Tab stops, ahead of Close', async () => {
+  it('Export and Import sit in the bottom bar and are reachable by Tab', async () => {
     await manage.openConventionManage()
     const wrapper = mount(ManageOverlay, { attachTo: document.body })
     const root = wrapper.find('.cvm-scrim')
     const order: string[] = []
-    for (let i = 0; i < 3; i += 1) {
+    for (let i = 0; i < 30; i += 1) {
       await root.trigger('keydown', { key: 'Tab' })
       const active = document.activeElement as HTMLElement
       order.push(
@@ -214,7 +214,10 @@ describe('lớp phủ', () => {
               : 'other',
       )
     }
-    expect(order).toEqual(['export', 'import', 'close'])
+    expect(order).toContain('export')
+    expect(order).toContain('import')
+    expect(wrapper.find('.cvm-bar [data-convention-export]').exists()).toBe(true)
+    expect(wrapper.find('.cvm-bar [data-convention-import-open]').exists()).toBe(true)
     wrapper.unmount()
   })
 
@@ -289,7 +292,7 @@ describe('lớp phủ', () => {
     const root = wrapper.find('.cvi-scrim')
     const panelEl = wrapper.find('.cvi-panel').element
     const seen: HTMLElement[] = []
-    for (let i = 0; i < 12; i += 1) {
+    for (let i = 0; i < 30; i += 1) {
       await root.trigger('keydown', { key: 'Tab' })
       const active = document.activeElement as HTMLElement
       expect(panelEl.contains(active)).toBe(true)

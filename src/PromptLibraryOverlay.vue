@@ -1246,12 +1246,7 @@ function onEscape(): void {
   font-size: var(--font-ui-sm);
   line-height: var(--leading-ui-sm);
   color: var(--color-primary);
-  border: 1px solid var(--color-outline);
-  padding: 0 6px; /* aura-allow-spacing: right/left border sits inside the 7px inset */
-}
-
-.pl-radio-label .pl-badge {
-  margin-block: -1px; /* aura-allow-spacing: the borders overhang the 21px line so the badge text stays on the label baseline */
+  padding: 0 calc(var(--space-unit) * 1);
 }
 
 .pl-badge-info {
@@ -1260,7 +1255,6 @@ function onEscape(): void {
 
 .pl-badge-shadowed {
   color: var(--color-on-surface-variant);
-  border-color: var(--color-error);
 }
 
 .pl-ed {

@@ -559,7 +559,7 @@ function trapTab(event: KeyboardEvent): void {
 .crv-scan-bar > i {
   display: block;
   height: 100%;
-  background: var(--color-on-surface);
+  background: var(--color-primary);
 }
 
 .crv-note {
@@ -654,8 +654,8 @@ function trapTab(event: KeyboardEvent): void {
 }
 
 .crv-ck > i.crv-ck--on {
-  background: var(--color-on-surface);
-  border-color: var(--color-on-surface);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
 }
 
 .crv-ck > i.crv-ck--on::after {
@@ -663,8 +663,8 @@ function trapTab(event: KeyboardEvent): void {
   width: 8px; /* aura-allow-spacing: the tick is a drawn 8x4 shape inside the 14px box */
   height: 4px; /* aura-allow-spacing: tick shape, see width */
   margin-top: -2px; /* aura-allow-spacing: optical centring of the tick inside the 14px box */
-  border-left: 2px solid var(--color-surface);
-  border-bottom: 2px solid var(--color-surface);
+  border-left: 2px solid var(--color-on-primary);
+  border-bottom: 2px solid var(--color-on-primary);
   transform: rotate(-45deg);
 }
 

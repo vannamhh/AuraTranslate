@@ -472,10 +472,9 @@ describe('Nhịp xác nhận xoá — hai nhịp trong CÙNG lớp phủ (cụm 
   function expectNoPendingUi(wrapper: ReturnType<typeof mount>, i18n: typeof import('../../src/i18n')): void {
     expect(wrapper.find('.gm-badge-delete-pending').exists()).toBe(false)
     expect(wrapper.text()).not.toContain(i18n.t('glossary.manage.delete_confirm_hint'))
-    const deleteButton = wrapper.get('.gm-actions button:nth-of-type(2)')
-    expect(deleteButton.text()).toBe(i18n.t('glossary.manage.delete'))
+    const deleteButton = wrapper.get('.gm-row-current .gm-row-acts button:nth-of-type(2)')
+    expect(deleteButton.attributes('aria-label')).toBe(i18n.t('glossary.manage.delete'))
     expect(deleteButton.classes()).not.toContain('gm-act-danger')
-    expect(deleteButton.classes()).not.toContain('ui-btn--danger')
   }
 
   /** Khẳng định "ĐANG ở nhịp chờ" NHÌN THẤY được — badge, câu hint, nhãn nút đổi, class nguy
@@ -484,10 +483,9 @@ describe('Nhịp xác nhận xoá — hai nhịp trong CÙNG lớp phủ (cụm 
     expect(wrapper.find('.gm-badge-delete-pending').exists()).toBe(true)
     expect(wrapper.find('.gm-badge-delete-pending').text()).toBe(i18n.t('glossary.manage.delete_confirm_badge'))
     expect(wrapper.text()).toContain(i18n.t('glossary.manage.delete_confirm_hint'))
-    const deleteButton = wrapper.get('.gm-actions button:nth-of-type(2)')
-    expect(deleteButton.text()).toBe(i18n.t('glossary.manage.delete_confirm_button'))
+    const deleteButton = wrapper.get('.gm-row-current .gm-row-acts button:nth-of-type(2)')
+    expect(deleteButton.attributes('aria-label')).toBe(i18n.t('glossary.manage.delete_confirm_button'))
     expect(deleteButton.classes()).toContain('gm-act-danger')
-    expect(deleteButton.classes()).toContain('ui-btn--danger')
   }
 
   it('⑪ nhịp MỘT ngay sau khi mở lớp phủ: hàng vào trạng thái chờ xác nhận, 0 lượt IPC, VÀ giao diện đổi đúng', async () => {

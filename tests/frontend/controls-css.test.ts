@@ -26,25 +26,31 @@ function declarations(selector: string): string {
 }
 
 describe('controls.css follows DESIGN.md §Điều khiển', () => {
-  it('keyboard focus recolours the border of bordered controls and keeps the ring on Primary', () => {
-    for (const selector of ['.ui-btn:focus-visible', '.ui-icon-btn:focus-visible', '.ui-field:focus-visible', '.ui-chip:focus-visible', '.ui-check input:focus-visible']) {
+  it('keyboard focus recolours the border of bordered controls and draws a 2px primary ring on borderless buttons', () => {
+    for (const selector of ['.ui-field:focus-visible', '.ui-chip:focus-visible', '.ui-check input:focus-visible']) {
       const body = declarations(selector)
       expect(body, selector).toMatch(/outline:\s*none/)
       expect(body, selector).toMatch(/border-color:\s*var\(--color-primary\)/)
     }
-    expect(declarations('.ui-btn--primary:focus-visible')).toMatch(/outline:\s*2px solid var\(--color-primary\)/)
+    for (const selector of ['.ui-btn:focus-visible', '.ui-icon-btn:focus-visible']) {
+      const body = declarations(selector)
+      expect(body, selector).toMatch(/outline:\s*2px solid var\(--color-primary\)/)
+      expect(body, selector).toMatch(/outline-offset:\s*1px/)
+      expect(body, selector).not.toMatch(/outline:\s*none/)
+    }
   })
 
-  it('Danger hover recolours only the border, to on-surface-variant, and keeps the error text', () => {
-    expect(declarations('.ui-btn:hover')).toMatch(/border-color:\s*var\(--color-on-surface-variant\)/)
+  it('Secondary hover never recolours a border, and Danger keeps its error border and text', () => {
+    expect(declarations('.ui-btn:hover')).not.toMatch(/border/)
     const hoverDanger = TOP_LEVEL.filter((rule) =>
       rule.selectors.some((sel) => /\.ui-btn--danger/.test(sel) && /:hover/.test(sel)),
     )
     for (const rule of hoverDanger) expect(rule.body).not.toMatch(/(^|[;\s])(border-color|border|color)\s*:/)
+    expect(declarations('.ui-btn--danger')).toMatch(/border-color:\s*var\(--color-error\)/)
   })
 
   it('focus rules come after hover rules, so focus wins', () => {
-    for (const control of ['.ui-btn', '.ui-field', '.ui-chip', '.ui-icon-btn']) {
+    for (const control of ['.ui-field', '.ui-chip']) {
       const hover = CSS.indexOf(`${control}:hover`)
       const focus = CSS.indexOf(`${control}:focus-visible`)
       expect(hover, `${control}:hover`).toBeGreaterThanOrEqual(0)
@@ -95,8 +101,8 @@ describe('controls.css follows DESIGN.md §Điều khiển', () => {
     expect(declarations('.ui-field')).toMatch(/(^|;)\s*height:\s*28px/)
   })
 
-  it('a segment zeroes its border width, so the locked rule\'s dashed style cannot draw a medium-width left border on the first segment', () => {
-    expect(declarations('.ui-seg__item')).toMatch(/(^|;)\s*border:\s*0\s*(;|$)/)
+  it('a segment carries a transparent 1px border, so the chosen cell\'s ring appears without moving the label', () => {
+    expect(declarations('.ui-seg__item')).toMatch(/(^|;)\s*border:\s*1px solid transparent\s*(;|$)/)
   })
 
   it('a segment wrapped in its own form still fills the segmented control, because the form is a flex container', () => {
@@ -124,17 +130,42 @@ describe('controls.css follows DESIGN.md §Điều khiển', () => {
     expect(on).toMatch(/(^|;)\s*color:\s*var\(--color-on-primary\)/)
   })
 
-  it('Secondary hover fills surface-sunken; pressed, open and current share the outline fill with an on-surface border', () => {
-    expect(declarations('.ui-btn:hover')).toMatch(/background:\s*var\(--color-surface-sunken\)/)
-    for (const selector of ['.ui-btn:active', ".ui-btn[aria-pressed='true']", ".ui-btn[aria-expanded='true']"]) {
+  it('Secondary is borderless; hover and press fill surface-sunken; pressed and open take surface-accent with primary text', () => {
+    const base = declarations('.ui-btn')
+    expect(base).toMatch(/background:\s*none/)
+    expect(base).toMatch(/border:\s*1px solid transparent/)
+    expect(base).toMatch(/color:\s*var\(--color-on-surface-variant\)/)
+    expect(base).toMatch(/border-radius:\s*var\(--radius-control\)/)
+    for (const selector of ['.ui-btn:hover', '.ui-btn:active']) {
+      expect(declarations(selector), selector).toMatch(/background:\s*var\(--color-surface-sunken\)/)
+    }
+    for (const selector of [".ui-btn[aria-pressed='true']", ".ui-btn[aria-expanded='true']", ".ui-icon-btn[aria-pressed='true']", ".ui-icon-btn[aria-expanded='true']"]) {
       const body = declarations(selector)
-      expect(body, selector).toMatch(/background:\s*var\(--color-outline\)/)
-      expect(body, selector).toMatch(/border-color:\s*var\(--color-on-surface\)/)
+      expect(body, selector).toMatch(/background:\s*var\(--color-surface-accent\)/)
+      expect(body, selector).toMatch(/color:\s*var\(--color-primary\)/)
     }
-    for (const selector of ['.ui-btn--quiet:active', ".ui-btn--quiet[aria-pressed='true']", ".ui-icon-btn[aria-pressed='true']", ".ui-icon-btn[aria-expanded='true']"]) {
-      expect(declarations(selector), selector).toMatch(/background:\s*var\(--color-outline\)/)
+    expect(CSS.indexOf(".ui-btn[aria-pressed='true']")).toBeGreaterThan(CSS.indexOf('.ui-btn:active'))
+  })
+
+  it('Primary is a primary fill with on-primary text and an inner on-primary ring on hover and press', () => {
+    const primary = declarations('.ui-btn--primary')
+    expect(primary).toMatch(/background:\s*var\(--color-primary\)/)
+    expect(primary).toMatch(/(^|;)\s*color:\s*var\(--color-on-primary\)/)
+    for (const selector of ['.ui-btn--primary:hover:not(:disabled):not(:focus-visible)', '.ui-btn--primary:active:not(:disabled):not(:focus-visible)']) {
+      const body = declarations(selector)
+      expect(body, selector).toMatch(/background:\s*var\(--color-primary\)/)
+      expect(body, selector).toMatch(/outline:\s*1px solid var\(--color-on-primary\)/)
     }
-    expect(declarations('.ui-btn--quiet:hover')).toMatch(/background:\s*none/)
+  })
+
+  it('the Quiet tier has no rule of its own: it is the Secondary shape', () => {
+    expect(CSS).not.toContain('.ui-btn--quiet')
+  })
+
+  it('controls take the 8px control radius', () => {
+    for (const selector of ['.ui-btn', '.ui-icon-btn', '.ui-field', '.ui-seg']) {
+      expect(declarations(selector), selector).toMatch(/border-radius:\s*var\(--radius-control\)/)
+    }
   })
 
   it('cover buttons keep their fill on hover and while their menu is open', () => {
@@ -161,16 +192,87 @@ describe('controls.css follows DESIGN.md §Điều khiển', () => {
     expect(declarations('.ui-chip--md')).toMatch(/(^|;)\s*height:\s*28px/)
   })
 
-  it('locked filters wrapped in a label take the dashed locked shape', () => {
-    expect(declarations('.ui-chip:has(input:disabled)')).toMatch(/border-style:\s*dashed/)
-    expect(declarations('.ui-seg__item:has(input:disabled)')).toMatch(/border-left-style:\s*dashed/)
+  it('locked buttons, icon buttons and chips are a surface-sunken fill without a border; locked fields keep the dashed shape', () => {
+    for (const selector of ['.ui-btn:disabled', '.ui-icon-btn:disabled', '.ui-chip:disabled', '.ui-chip:has(input:disabled)']) {
+      const body = declarations(selector)
+      expect(body, selector).toMatch(/background:\s*var\(--color-surface-sunken\)/)
+      expect(body, selector).not.toMatch(/dashed/)
+    }
+    expect(declarations('.ui-btn:disabled')).toMatch(/border:\s*1px solid transparent/)
+    expect(declarations('.ui-seg__item:disabled')).not.toMatch(/dashed|border/)
     expect(declarations('.ui-field:disabled')).toMatch(/border-style:\s*dashed/)
-    expect(declarations('.ui-btn:disabled')).toMatch(/border:\s*1px dashed/)
   })
 
-  it('a label wrapping a checked hidden radio takes the chosen fill', () => {
-    expect(declarations('.ui-chip:has(input:checked)')).toMatch(/background:\s*var\(--color-on-surface\)/)
-    expect(declarations('.ui-seg__item:has(input:checked)')).toMatch(/background:\s*var\(--color-on-surface\)/)
+  it('no button, icon button, chip or segment rule draws a dashed border', () => {
+    const shapes = rulesOf(CSS).filter((rule) => rule.selectors.some((sel) => /\.ui-(btn|icon-btn|chip|seg)/.test(sel)))
+    expect(shapes.length).toBeGreaterThan(0)
+    for (const rule of shapes) expect(rule.body, rule.selectors.join(', ')).not.toMatch(/dashed/)
+  })
+
+  it('a label wrapping a checked hidden radio takes the chosen shape', () => {
+    expect(declarations('.ui-chip:has(input:checked)')).toMatch(/background:\s*var\(--color-surface-accent\)/)
+    expect(declarations('.ui-seg__item:has(input:checked)')).toMatch(/background:\s*var\(--color-surface\)/)
+  })
+
+  it('a segmented control is a surface-sunken groove with a floating chosen cell and no rule between cells', () => {
+    const groove = declarations('.ui-seg')
+    expect(groove).toMatch(/background:\s*var\(--color-surface-sunken\)/)
+    expect(groove).toMatch(/(^|;)\s*border:\s*0/)
+    const chosen = declarations(".ui-seg__item[aria-pressed='true']")
+    expect(chosen).toMatch(/background:\s*var\(--color-surface\)/)
+    expect(chosen).toMatch(/border-color:\s*var\(--color-outline\)/)
+    expect(chosen).toMatch(/(^|;)\s*color:\s*var\(--color-primary\)/)
+    expect(declarations('.ui-seg__item')).toMatch(/(^|;)\s*color:\s*var\(--color-on-surface\)/)
+    expect(declarations('.ui-seg__item:disabled')).toMatch(/color:\s*var\(--color-on-surface-variant\)/)
+    expect(CSS).not.toContain('.ui-seg__item + .ui-seg__item')
+  })
+
+  it('an enabled unchosen segment cell rises to surface on hover; locked, chosen and nav cells do not', () => {
+    const hover = CSS.match(/\.ui-seg:not\(\.ui-seg--nav\) \.ui-seg__item:hover([^{]*)\{([^}]*)\}/)
+    expect(hover, 'segment hover rule').not.toBeNull()
+    expect(hover![2]).toMatch(/background:\s*var\(--color-surface\)/)
+    for (const guard of [':not(:disabled)', ":not([aria-pressed='true'])", ":not([aria-selected='true'])", ':not(:has(input:checked))']) expect(hover![1], guard).toContain(guard)
+  })
+
+  it('Primary hover and press never override the keyboard focus ring', () => {
+    expect(CSS).toMatch(/\.ui-btn--primary:hover:not\(:disabled\):not\(:focus-visible\)/)
+    expect(CSS).toMatch(/\.ui-btn--primary:active:not\(:disabled\):not\(:focus-visible\)/)
+  })
+
+  it('a chosen pill and tab take surface-accent with primary text; no control fills with on-surface', () => {
+    for (const selector of ['.ui-chip--on', ".ui-tab[aria-selected='true']"]) {
+      const body = declarations(selector)
+      expect(body, selector).toMatch(/background:\s*var\(--color-surface-accent\)/)
+      expect(body, selector).toMatch(/(^|;)\s*color:\s*var\(--color-primary\)/)
+    }
+    expect(CSS).not.toMatch(/background[^;]*var\(--color-on-surface\)/)
+  })
+
+  it('a checked box, radio and switch take primary with an on-primary mark', () => {
+    expect(declarations('.ui-check input:checked')).toMatch(/background:\s*var\(--color-primary\)/)
+    expect(declarations("[aria-checked='true'] > .ui-switch__track")).toMatch(/background:\s*var\(--color-primary\)/)
+    expect(declarations("[aria-checked='true'] > .ui-switch__track::after")).toMatch(/background:\s*var\(--color-on-primary\)/)
+    expect(declarations(".ui-check input[type='checkbox']:checked::after")).toMatch(/var\(--color-on-primary\)/)
+  })
+
+  it('row actions stay hidden until the row is hovered, selected or current, and keep their column', () => {
+    expect(declarations('.ui-row-acts')).toMatch(/visibility:\s*hidden/)
+    expect(CSS).toMatch(/:is\(tr, li, \[role='row'\]\):hover \.ui-row-acts[^{]*\{[^}]*visibility:\s*visible/)
+    expect(CSS).toContain(":is(tr, li, [role='row'])[aria-selected='true'] .ui-row-acts")
+  })
+
+  it('an overlay is a rounded raised sheet with a surface-sunken foot', () => {
+    const sheet = declarations('.ui-overlay')
+    expect(sheet).toMatch(/border-radius:\s*var\(--radius-panel\)/)
+    expect(sheet).toMatch(/box-shadow:\s*var\(--shadow-panel\)/)
+    expect(declarations('.ui-overlay__foot')).toMatch(/background:\s*var\(--color-surface-sunken\)/)
+  })
+
+  it('a locked navigation control is not drawn', () => {
+    for (const selector of ['.ui-btn--nav:disabled', '.ui-seg--nav .ui-seg__item:disabled', '.ui-seg--nav .ui-seg__item:disabled:hover']) {
+      expect(declarations(selector), selector).toMatch(/display:\s*none/)
+    }
+    expect(declarations('.ui-seg--nav:not(:has(.ui-seg__item:not(:disabled)))')).toMatch(/display:\s*none/)
   })
 
   it('a locked switch takes the dashed track and ignores hover', () => {
@@ -179,10 +281,12 @@ describe('controls.css follows DESIGN.md §Điều khiển', () => {
     expect(declarations('.ui-switch:disabled')).toMatch(/cursor:\s*default/)
   })
 
-  it('a selected tab takes the on-surface underline and strong weight, and focus recolours the underline to primary after hover', () => {
+  it('a selected tab takes the surface-accent fill, primary text and strong weight, with no underline; focus recolours the underline to primary after hover', () => {
     const selected = declarations(".ui-tab[aria-selected='true']")
-    expect(selected).toMatch(/border-bottom-color:\s*var\(--color-on-surface\)/)
+    expect(selected).toMatch(/background:\s*var\(--color-surface-accent\)/)
+    expect(selected).toMatch(/(^|;)\s*color:\s*var\(--color-primary\)/)
     expect(selected).toMatch(/font-weight:\s*var\(--weight-ui-md-strong\)/)
+    expect(selected).not.toMatch(/border-bottom/)
     const focus = declarations('.ui-tab:focus-visible')
     expect(focus).toMatch(/outline:\s*none/)
     expect(focus).toMatch(/border-bottom-color:\s*var\(--color-primary\)/)

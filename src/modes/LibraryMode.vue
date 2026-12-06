@@ -1230,17 +1230,9 @@ const importScreenIsOpen = computed<boolean>(
   background: var(--color-surface);
 }
 
-.work-cell:focus-visible {
-  outline: none;
-  border-color: var(--color-primary);
-}
-
-.work-cell:hover {
-  border-color: var(--color-primary);
-}
-
+.work-cell:focus-visible,
 .work-cell--current {
-  border-color: var(--color-primary);
+  outline: 2px solid var(--color-primary);
 }
 
 .work-cover {
@@ -1325,8 +1317,8 @@ const importScreenIsOpen = computed<boolean>(
 }
 
 .work-progress-track {
-  margin-bottom: -3px; /* aura-allow-spacing: the 3px bar fills a 7px band, so the row below stays on the grid */
-  height: 3px;
+  margin-bottom: -4px; /* aura-allow-spacing: the 4px bar fills a 7px band, so the row below stays on the grid */
+  height: 4px;
   border-radius: 2px;
   background: var(--color-surface-sunken);
   overflow: hidden;
@@ -1334,7 +1326,7 @@ const importScreenIsOpen = computed<boolean>(
 
 .work-progress-fill {
   height: 100%;
-  background: var(--color-confirmed);
+  background: var(--color-primary);
 }
 
 .work-stat {
@@ -1354,26 +1346,16 @@ const importScreenIsOpen = computed<boolean>(
 }
 
 .work-status {
-  padding: 0 7px;
-  border-radius: 2px;
   font-weight: var(--weight-ui-md-strong);
   color: var(--color-on-surface-variant);
-  background: var(--color-surface-sunken);
 }
 
 .work-status--in_progress {
   color: var(--color-primary);
-  background: var(--color-surface-accent);
 }
 
 .work-status--done {
   color: var(--color-confirmed);
-  background: var(--color-surface-sunken);
-}
-
-.work-status--paused {
-  color: var(--color-tm-text);
-  background: var(--color-surface-tm);
 }
 
 .work-status--not_started {

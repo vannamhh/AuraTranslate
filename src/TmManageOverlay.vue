@@ -4,6 +4,7 @@ import { t, tError } from './i18n'
 import type { IpcError } from './i18n'
 import { dispatch } from './commands'
 import { focusReturnTargetOnOpen } from './commands/focus'
+import AppIcon from './AppIcon.vue'
 import SelectMenu from './SelectMenu.vue'
 import { useSelectionSurface } from './panels/selectionContract'
 import { historyTimeLabel } from './panels/segmentHistoryTime'
@@ -667,6 +668,7 @@ function onKeydown(event: KeyboardEvent): void {
             role="grid"
             tabindex="-1"
             :aria-label="t('tm.manage.list_label')"
+            :title="t('tm.manage.list_label')"
             :aria-activedescendant="
               tmManageCurrentRow === null ? undefined : optionId(tmManageCurrentRow.tier, tmManageCurrentRow.unit_id)
             "
@@ -735,20 +737,32 @@ function onKeydown(event: KeyboardEvent): void {
                     {{ t('tm.manage.delete_confirm_badge') }}
                   </span>
                 </span>
-                <span role="gridcell" class="tm-row-acts tm-cell">
+                <span role="gridcell" class="tm-row-acts ui-row-acts tm-cell">
                   <form @submit.prevent="dispatch('tm.manage.edit')">
-                    <button type="submit" class="tm-act ui-btn" :disabled="tmManageSaving || tmManageEditing">
-                      {{ t('tm.manage.edit') }}
+                    <button
+                      type="submit"
+                      class="ui-icon-btn"
+                      tabindex="-1"
+                      :aria-label="t('tm.manage.edit')"
+                      :title="t('tm.manage.edit')"
+                      :disabled="tmManageSaving || tmManageEditing"
+                      @mousedown.prevent
+                    >
+                      <AppIcon name="edit" />
                     </button>
                   </form>
                   <form @submit.prevent="dispatch('tm.manage.delete')">
                     <button
                       type="submit"
-                      class="tm-act ui-btn"
-                      :class="{ 'tm-act-danger ui-btn--danger': i === tmManageCursor && tmManageDeletePending }"
+                      class="ui-icon-btn"
+                      :class="{ 'tm-act-danger': i === tmManageCursor && tmManageDeletePending }"
+                      tabindex="-1"
+                      :aria-label="t(i === tmManageCursor && tmManageDeletePending ? 'tm.manage.delete_confirm_button' : 'tm.manage.delete')"
+                      :title="t(i === tmManageCursor && tmManageDeletePending ? 'tm.manage.delete_confirm_button' : 'tm.manage.delete')"
                       :disabled="tmManageSaving || tmManageEditing"
+                      @mousedown.prevent
                     >
-                      {{ t(i === tmManageCursor && tmManageDeletePending ? 'tm.manage.delete_confirm_button' : 'tm.manage.delete') }}
+                      <AppIcon name="delete" />
                     </button>
                   </form>
                 </span>
@@ -1192,8 +1206,7 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 .tm-list:focus-visible {
-  outline: none;
-  border-color: var(--color-primary);
+  outline: none; /* aura-allow-outline-none: the focused row carries the 2px primary bar, no frame around the whole table */
 }
 
 .tm-list-head,
@@ -1206,6 +1219,7 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 .tm-list-head {
+  border-left: 2px solid transparent;
   padding-top: calc(var(--space-unit) * 1);
   padding-bottom: 6px; /* aura-allow-spacing: 1px bottom border sits inside the 7px inset */
   border-bottom: 1px solid var(--color-outline);
@@ -1230,6 +1244,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 .tm-row {
   position: relative;
+  border-left: 2px solid transparent;
   border-bottom: 1px solid var(--color-outline);
   font-family: var(--face-ui-md);
   font-size: var(--font-ui-md);
@@ -1261,6 +1276,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 .tm-row-current {
   background: var(--color-surface-accent);
+  border-left-color: var(--color-primary);
 }
 
 .tm-row-delete-pending {
@@ -1269,7 +1285,6 @@ function onKeydown(event: KeyboardEvent): void {
 
 .tm-badge-delete-pending {
   color: var(--color-error);
-  border-color: var(--color-error);
 }
 
 .tm-cell {
@@ -1314,9 +1329,11 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 .tm-row-acts {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--space-unit) * 1);
+  align-items: flex-start;
+}
+
+.tm-row-acts .tm-act-danger {
+  color: var(--color-error);
 }
 
 .tm-row-acts form {
@@ -1338,8 +1355,7 @@ function onKeydown(event: KeyboardEvent): void {
   font-size: var(--font-ui-sm);
   line-height: var(--leading-ui-sm);
   color: var(--color-on-surface-variant);
-  border: 1px solid var(--color-outline);
-  padding: 0 6px; /* aura-allow-spacing: right/left border sits inside the 7px inset */
+  padding: 0 calc(var(--space-unit) * 1);
 }
 
 .tm-date {

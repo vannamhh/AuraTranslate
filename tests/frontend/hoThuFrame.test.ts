@@ -139,15 +139,18 @@ describe('navigation bar', () => {
     expect(tokens.colors.light['surface-nav']).not.toBe(tokens.colors.light['surface-nav-active'])
   })
 
-  it('disabled nav items keep a visible dashed marker and no hover fill', () => {
+  it('locked nav items are not drawn', () => {
     const controls = read('src/tokens/controls.css')
-    for (const selector of ['.ui-seg--nav .ui-seg__item:disabled', '.ui-seg--nav .ui-seg__item:disabled:hover']) {
-      const body = ruleBody(controls, selector)
-      expect(body, selector).toMatch(/outline:\s*1px dashed var\(--color-control-rule\)/)
-      expect(body, selector).toMatch(/cursor:\s*default/)
-      expect(body, selector).toMatch(/outline-offset:\s*-1px/)
+    for (const selector of ['.ui-seg--nav .ui-seg__item:disabled', '.ui-seg--nav .ui-seg__item:disabled:hover', '.ui-btn--nav:disabled', '.ui-btn--nav:disabled:hover']) {
+      expect(ruleBody(controls, selector), selector).toMatch(/display:\s*none/)
     }
-    expect(ruleBody(controls, '.ui-btn--nav:disabled')).toMatch(/1px dashed var\(--color-control-rule\)/)
+    expect(stripComments(controls)).not.toMatch(/\.ui-(seg|btn)--nav[^{]*\{[^}]*dashed/)
+  })
+
+  it('the layout switch and the Review button are still locked by the state that hides them', () => {
+    const app = read('src/App.vue')
+    expect(app).toContain(':disabled="reviewModeIsOpen || attributionIsOpen"')
+    expect(app).toContain(':disabled="attributionIsOpen"')
   })
 
   it('tab focus ring is on-nav', () => {

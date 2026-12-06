@@ -316,8 +316,8 @@ describe('Settings control states drawn by ui-*', () => {
 
   it('a locked scope segment that is pressed keeps the chosen fill: the pressed rule follows the disabled rule', () => {
     const css = read('src/tokens/controls.css')
-    const disabled = css.indexOf('.ui-seg__item:disabled')
-    const pressed = css.indexOf(".ui-seg__item[aria-pressed='true']")
+    const disabled = css.indexOf('\n.ui-seg__item:disabled')
+    const pressed = css.indexOf("\n.ui-seg__item[aria-pressed='true']")
     expect(disabled).toBeGreaterThan(-1)
     expect(pressed).toBeGreaterThan(disabled)
   })

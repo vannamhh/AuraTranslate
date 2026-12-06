@@ -1451,11 +1451,6 @@ function paragraphRuns(
   gap: var(--space-unit);
 }
 
-.level-seg .ui-seg__item[aria-pressed='true'] {
-  background: var(--color-surface-accent);
-  color: var(--color-primary);
-}
-
 .progress-line {
   display: flex;
   align-items: center;

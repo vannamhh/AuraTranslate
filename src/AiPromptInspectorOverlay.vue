@@ -1112,7 +1112,7 @@ const resultUsage = computed(() => {
 }
 
 .aip-bar-source_segment {
-  background: var(--color-on-surface);
+  background: var(--color-on-surface-variant);
 }
 
 .aip-brow {
