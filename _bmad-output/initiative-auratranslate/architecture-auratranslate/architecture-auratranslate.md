@@ -9,7 +9,7 @@ paradigm: 'Hexagonal liều thấp (ports & adapters) trong Rust core, webview m
 scope: 'Toàn bộ AuraTranslate v1 — mười nhóm năng lực C1–C10, 131 FR, 19 NFR'
 status: final
 created: '2026-08-02'
-updated: '2026-12-01'
+updated: '2026-12-06'
 binds: [C1, C2, C3, C4, C5, C6, C7, C8, C9, C10]
 sources:
   - '_bmad-output/initiative-auratranslate/prd-auratranslate/prd-auratranslate.md'
@@ -381,6 +381,7 @@ graph TD
 - **Binds:** C6
 - **Prevents:** một bề mặt tấn công tự tạo ra; vi phạm NFR11/FR67.
 - **Rule:** dùng crate `keyring` **trực tiếp trong Rust**, không dùng `tauri-plugin-keyring` — một Tauri plugin tồn tại để phơi API ra JavaScript, đúng thứ NFR11 cấm. Khoá không bao giờ đi qua IPC. Frontend chỉ biết trạng thái *"đã cấu hình / chưa cấu hình"* và nhận token đang stream.
+- 🔵 2026-12-06: "đã cấu hình" hỏi sự tồn tại của mục qua `keyring_core::Entry::search`, không đọc bí mật (AD-72).
 
 ### AD-30 — Lược đồ có phiên bản; mở tiến, không bao giờ mở lùi
 
@@ -2133,6 +2134,36 @@ graph TD
   - Ý định đã ký: `plan-lop-go-roi-dao-duy-anh.md` (khối frozen, Decisions 2026-12-01).
   - Mã đọc ở `11aeaa480fd4ab9057888436b5b046df629795a0`: `src-tauri/src/core/dict/layer.rs` (`order_key`), `src-tauri/src/core/dict/mod.rs` (`priority_order`, tầng gom âm Hán Việt), `src-tauri/src/commands/dict.rs` (`source_order`, `order_by_user`), `src-tauri/src/core/scope/store.rs` (`KEY_DICT_ORDER`).
 
+### AD-72 — "Đã cấu hình" là câu hỏi *có mục khoá hay không*, hỏi bằng `search` của `keyring-core`, không bao giờ đọc bí mật
+
+- **Binds:** C6. Các chỗ trong mã:
+  - `src-tauri/src/core/aiconfig/keychain.rs`: `configured_account` (và `configured`) đổi từ `get_password` sang `keyring_core::Entry::search` với spec `service` + `user`. `read`, `set`, `delete` không đổi, vẫn qua `keyring::Entry`.
+  - `src-tauri/Cargo.toml`: `keyring-core = "=1.0.0"` chuyển từ `[dev-dependencies]` sang `[dependencies]`, 0 gói mới vào `Cargo.lock`.
+  - `src-tauri/tests/aiconfig_contract.rs`: `keyring_core::mock::Store::search` trả mọi credential đã từng dựng cho cặp (service, user), kể cả khi đã xoá khoá, và bỏ qua lỗi tiêm bằng `set_error` (`mock.rs:274`). Test lắp một kho bọc quanh mock: `search` chỉ giữ credential còn khoá và chuyển lỗi tiêm thành lỗi của search, như kho thật chỉ liệt kê mục có thật.
+  - Không đổi: vỏ `ai_config_get` dò keychain trước khi lấy khoá `OpenWorkState`; `key_configured: Option<bool>` qua IPC giữ hình dạng.
+- **Prevents:**
+  1. **Đọc bí mật chỉ để trả một bit.** `get_password` là lượt đọc dữ liệu, nên macOS soát ACL của mục theo danh tính mã. Binary khác danh tính với binary đã tạo mục (mỗi lần dựng lại bản debug) chờ 2,12–2,23 s rồi nhận -128 "User canceled the operation", và lượt `ai_config_get` đầu tiên sau khi mở Tác phẩm chậm đúng bấy nhiêu.
+  2. **"Chưa rõ" giả.** Cùng lỗi đó làm `key_configured` thành `None` dù khoá có trong keychain.
+  3. **Mã riêng từng nền tảng chạy song song với kho của `keyring`.** Gọi thẳng `security-framework` phải tự chép lựa chọn keychain (miền User) của `apple-native-keyring-store`, và trôi lặng lẽ khi `keyring` đổi kho.
+- **Rule:**
+  1. **Nghĩa của "đã cấu hình"** (Ice chốt 2026-12-06): keychain có mục mang đúng `service` = `KEYCHAIN_SERVICE` và `account` của `KeyAccount`. Có mục nhưng không đọc được vẫn là đã cấu hình; lỗi đọc lộ ra ở lượt gọi AI, qua đường lỗi keychain hiện có.
+  2. **Phép kiểm không bao giờ đọc dữ liệu của mục.** Đường này chỉ gọi `keyring_core::Entry::search`; không `get_password`, không `get_secret`, không lượt đọc dữ liệu nào khác.
+  3. **Kho thật được lắp trước lượt search.** `search` dùng kho mặc định của tiến trình, mà kho thật chỉ được lắp bởi `LazyLock` của lượt `keyring::Entry::new` đầu tiên (`keyring-4.1.6/src/v1.rs:108-121`). Phép kiểm dựng `keyring::Entry` trước rồi mới search. Không có kho (`NoDefaultStore`) là lỗi keychain, không bao giờ là `false`.
+  4. **Ánh xạ kết quả:** một mục trở lên là `Ok(true)`; danh sách rỗng là `Ok(false)`; lỗi khác (trừ `NotSupportedByStore`, mục 5) là `Err(KeychainUnavailable)` như cũ, ghi log qua `log_keyring_error`.
+  5. **Kho không hỗ trợ search thì quay về `get_password`.** Trait `CredentialStoreApi` của `keyring-core` mặc định trả `NotSupportedByStore` (`keyring-core-1.0.0/src/api.rs:220`). Kho Windows và Secret Service chưa được đọc nguồn trên máy macOS; đường quay về giữ hành vi cũ ở đó cho tới khi có lượt kiểm trên Windows (`B7`).
+  6. **Không đổi:** khoá không đi qua IPC (AD-29); `read`, `set`, `delete` vẫn qua crate `keyring`; `keyring-core` chỉ được gọi cho `search` và cho `mock::Store` của test.
+- **Hệ quả:** `keyring-core` thành phụ thuộc production, đảo §Never của spec 4.3 ("production không khai tên nó"); hàng Stack sửa theo. Khoá hỏng hay bị macOS chặn không còn lộ ra lúc mở Tác phẩm, chỉ ở lượt gọi AI đầu tiên.
+- **Phương án bị loại:**
+  - **Gọi thẳng `security-framework` trên macOS** (cold 12,2–12,9 ms, đo cùng điều kiện): nhanh hơn ~6 ms nhưng mắc Prevents 3, thêm một hàng Stack, và nhánh đó đi vòng qua kho mock nên `cargo test` trên macOS hỏi keychain thật của máy. Ice loại 2026-12-06.
+  - **Không sửa mã** (chỉ bản debug dựng lại mới chậm): để nguyên Prevents 2. Bản phát hành chưa có `signingIdentity`, nên một lượt cập nhật có thể chịu cùng lỗi; chưa đo.
+  - **Dò trước lúc khởi động rồi nhớ kết quả:** vẫn đọc bí mật, chỉ dời 2 s sang luồng nền, và giữ kết quả cũ khi người dùng đổi khoá ngoài app. Ice không chọn.
+
+  → bằng chứng:
+  - Ý định đã ký: `plan-ai-config-get-cho-keychain.md` (khối frozen).
+  - Đo (macOS, bản debug của app qua `e2e/measure/continue-translation-cold.e2e.mjs`): `keychain::configured()` 2,12–2,23 s, `PlatformFailure` -128.
+  - Đo (macOS, crate tạm ký ad-hoc, mục thật `com.auratranslate.desktop`/`ai_provider_api_key` do binary khác tạo, 3 lượt): `keyring_core::Entry::search` cold 17,8–18,5 ms, các lượt sau ~0,3 ms; `security-framework` trực tiếp cold 12,2–12,9 ms; không lượt nào bật hộp thoại; account không tồn tại trả rỗng.
+  - Mã đọc ở `b43cac15ddc13da9432ef86a2bcec1dedc5cb529`: `src-tauri/src/core/aiconfig/keychain.rs` (`configured_account`), `src-tauri/src/commands/aiconfig.rs` (`ai_config_get`). Nguồn đã tải: `keyring-core-1.0.0/src/lib.rs:182` (`Entry::search`), `src/mock.rs:274`, `apple-native-keyring-store-1.0.1/src/keychain.rs:251-286` (search chỉ `load_attributes`).
+
 ## Consistency Conventions
 
 | Concern | Convention |
@@ -2188,7 +2219,7 @@ Kiểm chứng trên crates.io và tài liệu chính thức ngày 2026-08-02.
 | `docx-rs` | 0.4.22 | MIT ⚠️ |
 | `sha2` *(🔵 2026-11-01, AD-64; `Cargo.toml` phụ thuộc trực tiếp, đã có sẵn trong `Cargo.lock`; đọc `LICENSE-MIT`, `LICENSE-APACHE` trong nguồn đã tải)* | 0.10.9 | MIT OR Apache-2.0 ✓ |
 | `keyring` *(provenance sửa lại — xem ngay dưới)* | 4.1.6 | MIT OR Apache-2.0 ✓ |
-| `keyring-core` *(`[dev-dependencies]` — cài `keyring_core::mock::Store` cho test; production không khai tên nó, xem `Cargo.toml`)* | 1.0.0 | MIT OR Apache-2.0 ✓ |
+| `keyring-core` *(🔵 2026-12-06, AD-72: phụ thuộc production, chỉ cho `Entry::search` của phép kiểm "đã cấu hình"; test vẫn cài `keyring_core::mock::Store`; giấy phép đã rà ở lượt chín bên dưới, 0 gói mới)* | 1.0.0 | MIT OR Apache-2.0 ✓ |
 | `reqwest` *(feature `blocking` bật — 0 crate mới)* | **0.13.4** | MIT OR Apache-2.0 ✓ |
 | `dom_smoothie` *(core::webimport::Extractor)* | 0.18.0 | MIT ✓ |
 | `chardetng` *(core::webimport — dò bảng mã)* | 1.0.0 | Apache-2.0 OR MIT ✓ |
