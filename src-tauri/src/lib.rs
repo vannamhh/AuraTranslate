@@ -1551,6 +1551,7 @@ pub fn run() {
                 app.manage(ExitFlush::default());
             }
             wire_exit_flush(app);
+            std::thread::spawn(crate::core::matching::warm);
             Ok(())
         });
 

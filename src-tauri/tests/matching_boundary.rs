@@ -745,3 +745,36 @@ fn the_warm_jieba_check_would_actually_flag_a_removed_call() {
         "loi goi trong open_adjacent_chapter phai duoc chinh ham do nhan ra"
     );
 }
+
+fn setup_body(lib_source: &str) -> &str {
+    let start = lib_source
+        .find(".setup(move |app| {")
+        .expect("khong tim thay `.setup(move |app| {` trong lib.rs");
+    let end = lib_source[start..]
+        .find("\n        });")
+        .map(|i| start + i)
+        .expect("khong tim thay dau dong cua closure `setup`");
+    &lib_source[start..end]
+}
+
+fn setup_warms_jieba(body: &str) -> bool {
+    code_lines(body).any(|(_, code)| code.contains("thread::spawn(crate::core::matching::warm)"))
+}
+
+#[test]
+fn app_setup_warms_jieba_on_a_background_thread() {
+    let lib_source = std::fs::read_to_string(src_root().join("lib.rs")).expect("doc lib.rs");
+    assert!(
+        setup_warms_jieba(setup_body(&lib_source)),
+        "`setup` (lib.rs) khong con dung `Jieba` tren luong nen -- lan mo Chuong tieng Trung \
+         dau tien cua tien trinh se lai cho dung tu dien ngay tren duong mo."
+    );
+}
+
+#[test]
+fn the_setup_warm_check_ignores_a_commented_out_call() {
+    let commented = "        .setup(move |app| {\n            // std::thread::spawn(crate::core::matching::warm);\n            Ok(())\n        });";
+    assert!(!setup_warms_jieba(setup_body(commented)));
+    let live = "        .setup(move |app| {\n            std::thread::spawn(crate::core::matching::warm);\n            Ok(())\n        });";
+    assert!(setup_warms_jieba(setup_body(live)));
+}

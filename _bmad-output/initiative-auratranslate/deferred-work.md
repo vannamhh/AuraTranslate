@@ -1554,6 +1554,7 @@ chưa có ai phán.
   → 2026-09-24 (xếp nợ) — giao theo `sprint-change-proposal-2026-09-24-epic-11-tra-no-nen.md`. Khớp yếu: story nhận tự quyết đóng hay chuyển chủ khi soạn spec. **Chủ: Story 10.9.**
   → 🔵 2026-10-20 (rà nợ 10.9) — vị trí hiện tại `chapter.rs:151,270,472`, chưa đổi. **Chủ: Story 10.9.**
   → 2026-10-21 (Story 10.9) — Bộ đo NFR3/4/5 của 10.9 (`6-18-ban-do/REPORT.md`, 2026-10-21) chỉ đo tìm kiếm Library, khởi động và bộ nhớ nhàn, không đo độ trễ mở Chương tiếng Trung trước/sau lượt hâm `Jieba`; mục chưa có số. **Chủ: Ice.**
+  → 🟡 2026-12-06 (`plan-tiep-tuc-dich-lan-dau-cham.md`) — đo trên webview thật (wdio, bản DEBUG, Tác phẩm tiếng Trung 88 hàng, `e2e/measure/continue-translation-cold.e2e.mjs`, đường "Tiếp tục dịch" → `read_open_chapter`): trước khi sửa, lượt đầu của tiến trình chờ 2 420–2 610 ms, trong đó `read_open_chapter` 2 109 ms vì dựng `Jieba`; lượt hai 182–198 ms. Sau khi hâm `Jieba` trên luồng nền lúc khởi động và biên dịch bản dev ở `opt-level = 3` (hai thay đổi đo chung, không tách): lượt đầu 289–405 ms, `read_open_chapter` 2–9 ms, đo sau khi app đã mount và quét lại xong. Còn hở: số trên bản release/đóng gói, và `open_adjacent_chapter` lạnh. **Chủ: Ice.**
 
 ## Deferred from: 3-4b-danh-dau-thuat-ngu-o-cot-nguyen-van-cua-luoi (2026-08-21)
 
@@ -1640,6 +1641,10 @@ chưa có ai phán.
   → 2026-09-24 (xếp nợ) — giao theo `sprint-change-proposal-2026-09-24-epic-11-tra-no-nen.md`. Khớp yếu: story nhận tự quyết đóng hay chuyển chủ khi soạn spec. **Chủ: Story 10.9.**
   → 🔵 2026-10-20 (rà nợ 10.9) — vị trí hiện tại `chapter.rs:151,270,472`, chưa đổi. **Chủ: Story 10.9.**
   → 2026-10-21 (Story 10.9) — Bộ đo NFR3/4/5 của 10.9 (`6-18-ban-do/REPORT.md`, 2026-10-21) chỉ đo tìm kiếm Library, khởi động và bộ nhớ nhàn, không đo khung hình trong lúc mở Chương; câu hỏi đứng hình hay chậm chưa có số. **Chủ: Ice.**
+  → 🔵 2026-12-06 (`plan-tiep-tuc-dich-lan-dau-cham.md`) — tiền đề đổi: lượt hâm `Jieba` nay chạy trên luồng nền lúc khởi động, nên `read_open_chapter` chỉ còn chờ nó khi Chương mở trước lúc luồng ấy xong. Độ dài cửa sổ đó trong app chưa đo, và câu hỏi đứng hình hay chậm vẫn chưa có số. **Chủ: Ice.**
+- source_plan: `_bmad-output/initiative-auratranslate/plan-tiep-tuc-dich-lan-dau-cham.md`
+  summary: Hâm `Jieba` lúc khởi động làm MỌI phiên giữ thường trú từ điển `Jieba` (đo đỉnh ~60 MB ở crate tạm) và thêm 0,2–0,3 s CPU nền, kể cả khi không có Tác phẩm tiếng Trung; NFR5 (< 300 MB) và NFR4 vốn đã vượt (Story 10.9). Danh sách crate `[profile.dev.package.*]` chép tay từ đồ thị `jieba-rs 0.10.3`, không cổng nào canh khi đổi phiên bản.
+  evidence: chưa đo chênh bộ nhớ thường trú và thời gian khởi động trước/sau bằng bàn đo `6-18-ban-do`. **Chủ: Ice.**
 - source_spec: `_bmad-output/implementation-artifacts/3-4b-danh-dau-thuat-ngu-o-cot-nguyen-van-cua-luoi.md`
   summary: **Bề mặt ĐÁNH DẤU thuật ngữ chưa có một spec e2e nào — lượt chạy e2e 2026-08-21 chứng
     minh KHÔNG HỒI QUY, không chứng minh tính năng mới hoạt động trên WKWebView.**

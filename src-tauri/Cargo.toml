@@ -244,6 +244,26 @@ strip = true
 inherits = "release"
 panic = "unwind"
 
+# Jieba builds its dictionary at runtime; unoptimized, the build takes seconds.
+[profile.dev.package.jieba-rs]
+opt-level = 3
+[profile.dev.package.cedarwood]
+opt-level = 3
+[profile.dev.package.libflate]
+opt-level = 3
+[profile.dev.package.libflate_lz77]
+opt-level = 3
+[profile.dev.package.include-flate]
+opt-level = 3
+[profile.dev.package.adler32]
+opt-level = 3
+[profile.dev.package.crc32fast]
+opt-level = 3
+[profile.dev.package.dary_heap]
+opt-level = 3
+[profile.dev.package.no_std_io2]
+opt-level = 3
+
 # ── Lint ────────────────────────────────────────────────────────────────────────────
 #
 # 🔴 NÂNG DUY NHẤT `unused_must_use` LÊN `deny` (Cụm C, C5, Ice chốt 2026-08-25) — KHÔNG
