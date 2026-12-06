@@ -4208,3 +4208,6 @@ chưa có ai phán.
 - source_plan: `_bmad-output/initiative-auratranslate/plan-ai-config-get-cho-keychain.md`
   summary: Kho Windows (và Secret Service) chưa được đọc nguồn xem có `search` không; nếu không, `configured_account` quay về `get_password` (AD-72 mục 5) và `ai_config_get` chưa đo trên Windows.
   evidence: chỉ kiểm trên macOS (mock có search; kho Apple search chỉ `load_attributes`). Cần đo `ai_config_get` lượt đầu trên MSI thật. Chủ: B7.
+- source_plan: `_bmad-output/initiative-auratranslate/plan-ai-config-get-cho-keychain.md`
+  summary: Lần mở màn Dịch đầu tiên sau khi bật app làm luồng webview bận ~300 ms (162–213 ms tới lúc hàng hiện, rồi 120–140 ms nữa), các lần sau 75–85 ms; Vue chỉ ~55–80 ms (`DockviewPortals`), ~200 ms còn lại chưa rõ nguồn.
+  evidence: bàn đo `e2e/measure/continue-translation-cold.e2e.mjs` (dòng "JS bận", "vue"), macOS, debug `--features wdio`, 7 lần mở lạnh 2026-12-06; vẽ trước 951 chữ Hán bằng font CJK không đổi số. Cần bản Timelines của Safari Web Inspector để phân bố layout với JS. Chủ: Ice.

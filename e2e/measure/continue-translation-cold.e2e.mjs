@@ -40,6 +40,12 @@ async function install() {
       requestAnimationFrame(loop)
     }
     requestAnimationFrame(loop)
+    B.beats = []
+    setInterval(() => { B.beats.push(performance.now()) }, 5)
+    const app = document.querySelector('#app')?.__vue_app__
+    if (app) app.config.performance = true
+    B.measures = []
+    new PerformanceObserver((list) => { for (const e of list.getEntries()) B.measures.push({ name: e.name, startTime: e.startTime, duration: e.duration }) }).observe({ entryTypes: ['measure'] })
   })
 }
 
@@ -55,6 +61,8 @@ async function round(label, workId) {
     await new Promise((res) => setTimeout(res, 300))
     B.log.length = 0
     B.frames.length = 0
+    B.beats.length = 0
+    B.measures.length = 0
     const t0 = performance.now()
     const ok = await chapters.continueCurrentLibraryTranslation()
     const tResolved = performance.now()
@@ -77,7 +85,25 @@ async function round(label, workId) {
       const g = B.frames[i] - B.frames[i - 1]
       if (g > 50) gaps.push({ at: Math.round(B.frames[i - 1] - t0), ms: Math.round(g) })
     }
+    const busy = []
+    for (let i = 1; i < B.beats.length; i += 1) {
+      const g = B.beats[i] - B.beats[i - 1]
+      if (g > 30) busy.push({ at: Math.round(B.beats[i - 1] - t0), ms: Math.round(g) })
+    }
+    const all = B.measures
+    const agg = new Map()
+    for (const e of all) {
+      const a = agg.get(e.name) ?? { n: 0, ms: 0, first: e.startTime }
+      a.n += 1; a.ms += e.duration
+      agg.set(e.name, a)
+    }
+    const net = [...agg.entries()]
+      .sort((a, b) => b[1].ms - a[1].ms)
+      .slice(0, 30)
+      .map(([name, a]) => ({ cmd: `${name} ×${a.n}`, at: Math.round(a.first - t0), ms: Math.round(a.ms) }))
     done({
+      busy,
+      net,
       ok,
       resolvedMs: Math.round(tResolved - t0),
       rowsMs: tRows === null ? null : Math.round(tRows - t0),
@@ -90,6 +116,8 @@ async function round(label, workId) {
   console.log(`\n[bench] ${label}: ok=${r.ok} continue() trả về ${r.resolvedMs} ms · hàng đầu ${r.rowsMs} ms · ${r.rows} hàng`)
   for (const e of r.ipc) console.log(`[bench]   ipc +${e.at} ms  ${e.cmd}  ${e.ms ?? 'CHƯA XONG'} ms${e.err ? ' (lỗi)' : ''}${e.note ? `  ${e.note}` : ''}`)
   for (const g of r.gaps) console.log(`[bench]   khung trễ +${g.at} ms  ${g.ms} ms`)
+  for (const b of r.busy) console.log(`[bench]   JS bận +${b.at} ms  ${b.ms} ms`)
+  for (const e of r.net) console.log(`[bench]   vue +${e.at} ms  ${e.cmd}  ${e.ms} ms`)
   if (r.pending.length > 0) console.log(`[bench]   còn bay: ${r.pending.join(', ')}`)
 }
 
