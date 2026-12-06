@@ -48,6 +48,7 @@ async function openBilingualWork() {
     targetColumn: 1,
     hasHeader: false,
     tableIndex: null,
+    paragraphBlocks: true,
   })
   await invoke('confirm_bilingual_import', {
     name: `Story 12-14 -- only mine ${Date.now()}`,
@@ -61,6 +62,7 @@ async function openBilingualWork() {
     regroupings: [],
     tableIndex: null,
     importMismatchedRows: false,
+    paragraphBlocks: true,
   })
   await resetPanelState()
   await browser.keys(['Meta', '2'])
