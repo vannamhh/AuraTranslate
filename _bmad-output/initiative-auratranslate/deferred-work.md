@@ -4205,3 +4205,6 @@ chưa có ai phán.
 - source_plan: `_bmad-output/backlog/story-mot-ngon-ngu-chon-va-bo-khung-thua-ho-thu-plan.md`
   summary: e2e `story-12-14-tm-only-mine` đỏ cả hai ca vì gọi `preview_bilingual_import_from_file` thiếu khoá `paragraphBlocks`, lệnh đã đòi khoá này từ 7e900a0f (2026-12-02).
   evidence: đỏ ở lượt e2e 2026-12-06 (macOS, `--features wdio`) với "missing required key paragraphBlocks" tại `e2e/specs/story-12-14-tm-only-mine.e2e.mjs:43`; spec sửa lần cuối 2026-10-20, không do Story 5. Nightly e2e sẽ đỏ theo. Chủ: Ice.
+- source_plan: `_bmad-output/initiative-auratranslate/plan-ai-config-get-cho-keychain.md`
+  summary: Kho Windows (và Secret Service) chưa được đọc nguồn xem có `search` không; nếu không, `configured_account` quay về `get_password` (AD-72 mục 5) và `ai_config_get` chưa đo trên Windows.
+  evidence: chỉ kiểm trên macOS (mock có search; kho Apple search chỉ `load_attributes`). Cần đo `ai_config_get` lượt đầu trên MSI thật. Chủ: B7.

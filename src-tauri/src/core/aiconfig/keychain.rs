@@ -1,5 +1,5 @@
 //! Bí mật khoá API — Story 4.3, FR65/FR67/NFR11. Đây là chỗ DUY NHẤT ngoài `core/ai/` được
-//! phép gọi tên crate `keyring` (AD-29, `core/ai/mod.rs`) — khoá API là một domain CẤU HÌNH
+//! phép gọi tên crate `keyring` và `keyring_core` (AD-29, `core/ai/mod.rs`) — khoá API là một domain CẤU HÌNH
 //! hai tầng cùng `core/aiconfig/mod.rs`, không phải logic dịch, và cùng lý lẽ đó nó không
 //! biết `TranslationProvider`, không gọi ra mạng, không tên `crate::core::ai`/`super::ai`.
 //!
@@ -9,8 +9,8 @@
 //! Quyết định Ice 2026-09-17 (§Intent spec 4.3): FR68 chỉ khai `provider`/`model`/tham số
 //! sinh là hai tầng; FR67 và các AC của story này không nhắc gì đến tầng. Một khoá theo
 //! từng Tác phẩm sẽ cần một định danh Tác phẩm ổn định làm một phần tên account CỘNG một
-//! câu hỏi "mồ côi" chưa app nào trả lời được (không cơ chế nào liệt được các entry đã có
-//! trong keychain, nên xoá một Tác phẩm sẽ để lại một bí mật không ai còn tìm ra). Vì vậy
+//! câu hỏi "mồ côi" chưa app nào trả lời được (không có danh mục nào theo dõi các entry đã
+//! tạo theo Tác phẩm, nên xoá một Tác phẩm sẽ để lại một bí mật không ai còn tìm ra). Vì vậy
 //! `set`/`delete`/`configured`/`read` dưới đây KHÔNG nhận tham số tầng — khác hẳn
 //! `store::write_field`/`clear_field` của năm trường kia, hai bảng này KHÔNG cùng hình
 //! dạng dù sống cạnh nhau. Từ chối một yêu cầu ở tầng Tác phẩm là việc của tầng LỆNH
@@ -29,6 +29,7 @@
 //! tiền tố — Rust tự nó không chặn được `pub(crate)` bị gọi từ một module khác trong CÙNG
 //! crate, nên phép quét văn bản là hàng rào thật, không phải một phép lịch sự.
 
+use std::collections::HashMap;
 use std::fmt;
 
 use keyring::Entry;
@@ -191,20 +192,27 @@ pub(crate) fn delete_account(account: KeyAccount) -> Result<(), KeychainUnavaila
     }
 }
 
-/// Trạng thái "đã cấu hình / chưa cấu hình" — KHÔNG BAO GIỜ trả giá trị (§Always spec 4.3:
-/// "the frontend may learn only configured / not configured"). "Không có entry" không phải
-/// lỗi — nó là I/O Matrix hàng đầu tiên, "not configured" là một trạng thái, không phải một
-/// lỗi (đúng bất biến toàn epic, epic-4-context.md §UX).
+/// Existence check via attribute search; never reads or returns the secret value.
+/// A missing entry is `Ok(false)`, not an error.
 pub(crate) fn configured() -> Result<bool, KeychainUnavailable> {
     configured_account(KeyAccount::Main)
 }
 
 pub(crate) fn configured_account(account: KeyAccount) -> Result<bool, KeychainUnavailable> {
-    match entry(account)?.get_password() {
-        Ok(_) => Ok(true),
-        Err(keyring::Error::NoEntry) => Ok(false),
+    let entry = entry(account)?;
+    let spec = HashMap::from([("service", KEYCHAIN_SERVICE), ("user", account.as_str())]);
+    match keyring_core::Entry::search(&spec) {
+        Ok(found) => Ok(!found.is_empty()),
+        Err(keyring::Error::NotSupportedByStore(_)) => match entry.get_password() {
+            Ok(_) => Ok(true),
+            Err(keyring::Error::NoEntry) => Ok(false),
+            Err(e) => {
+                log_keyring_error("get_password[configured]", &e);
+                Err(KeychainUnavailable)
+            }
+        },
         Err(e) => {
-            log_keyring_error("get_password[configured]", &e);
+            log_keyring_error("search[configured]", &e);
             Err(KeychainUnavailable)
         }
     }

@@ -14,8 +14,10 @@
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, Once};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, Once, OnceLock};
+
+use keyring_core::api::{CredentialApi, CredentialStoreApi};
 
 use auratranslate_lib::commands::aiconfig::{
     AiConfigFieldValue, AiConfigTierWire, AiNotReadyReason, ai_config_clear_field,
@@ -54,6 +56,78 @@ const KEYCHAIN_ACCOUNT: &str = "ai_provider_api_key";
 /// that calls it, or touches, asserts on or injects into the key, must hold this lock.
 static KEYCHAIN_KEY_TEST_LOCK: Mutex<()> = Mutex::new(());
 
+static SECRET_READS: AtomicUsize = AtomicUsize::new(0);
+static SEARCHES: AtomicUsize = AtomicUsize::new(0);
+static INNER_MOCK: OnceLock<Arc<keyring_core::mock::Store>> = OnceLock::new();
+
+/// Wraps a mock credential and counts `get_secret` calls.
+/// `as_any` returns the inner mock so `set_error` can still downcast.
+#[derive(Debug)]
+struct CountingCred(keyring_core::Entry);
+
+impl CredentialApi for CountingCred {
+    fn set_secret(&self, secret: &[u8]) -> keyring_core::Result<()> {
+        self.0.set_secret(secret)
+    }
+    fn get_secret(&self) -> keyring_core::Result<Vec<u8>> {
+        SECRET_READS.fetch_add(1, Ordering::SeqCst);
+        self.0.get_secret()
+    }
+    fn delete_credential(&self) -> keyring_core::Result<()> {
+        self.0.delete_credential()
+    }
+    fn get_credential(&self) -> keyring_core::Result<Option<Arc<keyring_core::Credential>>> {
+        self.0.get_credential().map(|_| None)
+    }
+    fn get_specifiers(&self) -> Option<(String, String)> {
+        self.0.get_specifiers()
+    }
+    fn as_any(&self) -> &dyn std::any::Any {
+        self.0.as_any()
+    }
+}
+
+fn wrap(entry: keyring_core::Entry) -> keyring_core::Entry {
+    keyring_core::Entry::new_with_credential(Arc::new(CountingCred(entry)))
+}
+
+/// Wraps `mock::Store`; its `search` drops deleted credentials and surfaces injected errors,
+/// as a real store would.
+#[derive(Debug)]
+struct SearchableMockStore(Arc<keyring_core::mock::Store>);
+
+impl CredentialStoreApi for SearchableMockStore {
+    fn vendor(&self) -> String {
+        self.0.vendor()
+    }
+    fn id(&self) -> String {
+        self.0.id()
+    }
+    fn build(
+        &self,
+        service: &str,
+        user: &str,
+        modifiers: Option<&HashMap<&str, &str>>,
+    ) -> keyring_core::Result<keyring_core::Entry> {
+        self.0.build(service, user, modifiers).map(wrap)
+    }
+    fn search(&self, spec: &HashMap<&str, &str>) -> keyring_core::Result<Vec<keyring_core::Entry>> {
+        SEARCHES.fetch_add(1, Ordering::SeqCst);
+        let mut live = Vec::new();
+        for entry in self.0.search(spec)? {
+            match entry.get_password() {
+                Ok(_) => live.push(wrap(entry)),
+                Err(keyring_core::Error::NoEntry) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(live)
+    }
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+}
+
 /// Cài mock-store CHỈ MỘT LẦN cho cả nhị phân này — PHẢI chạy trước LƯỢT CHẠM keychain
 /// ĐẦU TIÊN, không chỉ trước lượt `set` đầu tiên.
 ///
@@ -91,10 +165,12 @@ fn install_mock_keychain_store_once() {
              NoDefaultStore lam MOI ca sau do bao xanh ma khong kiem gi ca)"
         );
 
-        keyring_core::set_default_store(
-            keyring_core::mock::Store::new()
-                .expect("keyring_core::mock::Store::new that bai -- khong the tao kho gia lap"),
-        );
+        let inner = keyring_core::mock::Store::new()
+            .expect("keyring_core::mock::Store::new that bai -- khong the tao kho gia lap");
+        INNER_MOCK
+            .set(inner.clone())
+            .expect("kho mock bao ben trong chi cai mot lan");
+        keyring_core::set_default_store(Arc::new(SearchableMockStore(inner)));
     });
 }
 
@@ -139,12 +215,15 @@ fn read_raw_mock_key_value() -> Result<String, keyring_core::Error> {
 fn count_mock_key_entries() -> usize {
     // Cùng lý do `inject_one_shot_keychain_error` tự cài mock -- xem doc-comment ở đó.
     install_mock_keychain_store_once();
-    keyring_core::Entry::search(&HashMap::from([
-        ("service", KEYCHAIN_SERVICE),
-        ("user", KEYCHAIN_ACCOUNT),
-    ]))
-    .expect("keyring_core::Entry::search that bai")
-    .len()
+    INNER_MOCK
+        .get()
+        .expect("mock chua duoc cai")
+        .search(&HashMap::from([
+            ("service", KEYCHAIN_SERVICE),
+            ("user", KEYCHAIN_ACCOUNT),
+        ]))
+        .expect("mock::Store::search that bai")
+        .len()
 }
 
 /// Đưa mock về "chưa cấu hình" TRƯỚC một ca — các ca chia sẻ đúng MỘT credential (xem
@@ -1974,4 +2053,44 @@ fn quick_auto_requires_dedicated_fields_and_clearing_either_resets_saved_opt_in(
     }
     drop(global);
     cleanup_dir(&dir);
+}
+
+#[test]
+fn configured_status_asks_the_store_to_search_and_never_reads_the_secret() {
+    use auratranslate_lib::commands::aiconfig::{quick_ai_config_get, quick_ai_config_save_key};
+    let _guard = KEYCHAIN_KEY_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let root = temp_dir("key-search-only");
+    let global = open_global(&root);
+    reset_key_to_not_configured();
+    quick_ai_config_delete_quick_key();
+    ai_config_save_key(AiConfigTier::Global, "sk-main").expect("luu khoa chinh that bai");
+    quick_ai_config_save_key(AiConfigTier::Global, "sk-quick").expect("luu khoa nhanh that bai");
+
+    let reads_before = SECRET_READS.load(Ordering::SeqCst);
+    let searches_before = SEARCHES.load(Ordering::SeqCst);
+    let main = ai_config_get(Some(&global), None).expect("doc ai_config that bai");
+    let quick = quick_ai_config_get(Some(&global)).expect("doc quick that bai");
+
+    assert_eq!(main.key_configured, Some(true));
+    assert_eq!(quick.key_configured, Some(true));
+    assert!(
+        SEARCHES.load(Ordering::SeqCst) >= searches_before + 2,
+        "ca hai lenh phai hoi bang search"
+    );
+    assert_eq!(
+        SECRET_READS.load(Ordering::SeqCst),
+        reads_before,
+        "phep kiem da cau hinh khong duoc doc bi mat"
+    );
+
+    quick_ai_config_delete_quick_key();
+    drop(global);
+    cleanup_dir(&root);
+}
+
+fn quick_ai_config_delete_quick_key() {
+    auratranslate_lib::commands::aiconfig::quick_ai_config_delete_key(AiConfigTier::Global)
+        .expect("xoa khoa nhanh that bai");
 }

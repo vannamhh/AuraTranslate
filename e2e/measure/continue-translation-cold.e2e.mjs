@@ -25,7 +25,12 @@ async function install() {
       B.log.push(e)
       const p = origFetch(input, init)
       p.then(
-        () => { e.resp = performance.now() },
+        (r) => {
+          e.resp = performance.now()
+          if (e.cmd === 'ai_config_get') {
+            r.clone().json().then((j) => { e.note = `key_configured=${JSON.stringify(j?.key_configured)}` }, () => {})
+          }
+        },
         () => { e.resp = performance.now(); e.err = true },
       )
       return p
@@ -65,6 +70,7 @@ async function round(label, workId) {
       at: Math.round(e.req - t0),
       ms: e.resp === null ? null : Math.round(e.resp - e.req),
       err: e.err === true,
+      note: e.note ?? '',
     }))
     const gaps = []
     for (let i = 1; i < B.frames.length; i += 1) {
@@ -82,7 +88,7 @@ async function round(label, workId) {
     })
   }, workId)
   console.log(`\n[bench] ${label}: ok=${r.ok} continue() trả về ${r.resolvedMs} ms · hàng đầu ${r.rowsMs} ms · ${r.rows} hàng`)
-  for (const e of r.ipc) console.log(`[bench]   ipc +${e.at} ms  ${e.cmd}  ${e.ms ?? 'CHƯA XONG'} ms${e.err ? ' (lỗi)' : ''}`)
+  for (const e of r.ipc) console.log(`[bench]   ipc +${e.at} ms  ${e.cmd}  ${e.ms ?? 'CHƯA XONG'} ms${e.err ? ' (lỗi)' : ''}${e.note ? `  ${e.note}` : ''}`)
   for (const g of r.gaps) console.log(`[bench]   khung trễ +${g.at} ms  ${g.ms} ms`)
   if (r.pending.length > 0) console.log(`[bench]   còn bay: ${r.pending.join(', ')}`)
 }
