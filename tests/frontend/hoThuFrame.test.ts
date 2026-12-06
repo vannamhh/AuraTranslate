@@ -129,6 +129,14 @@ describe('navigation bar', () => {
     expect(bar).toMatch(/height:\s*var\(--space-nav-height\)/)
   })
 
+  it('centres the lockup, tabs and right-hand controls on the bar instead of on the text baseline', () => {
+    for (const selector of ['.titlebar-line', '.modes', '.titlebar-right']) {
+      expect(ruleBody(css, selector), selector).toMatch(/align-items:\s*center/)
+    }
+    const controls = read('src/tokens/controls.css')
+    expect(ruleBody(controls, '.ui-seg--nav.ui-seg--icons .ui-seg__item')).toMatch(/align-items:\s*center/)
+  })
+
   it('every tab is on-nav without opacity; the open tab is surface-nav-active at 600', () => {
     const tab = ruleBody(css, '.mode-tab')
     expect(tab).toMatch(/color:\s*var\(--color-on-nav\)/)

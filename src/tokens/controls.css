@@ -139,6 +139,11 @@
   color: var(--color-on-nav);
 }
 
+/* No text shares the navigation bar's icon cells, so the icon centres instead of sitting on a baseline. */
+.ui-seg--nav.ui-seg--icons .ui-seg__item {
+  align-items: center;
+}
+
 .ui-seg--nav .ui-seg__item:disabled,
 .ui-seg--nav .ui-seg__item:disabled:hover {
   display: none;
