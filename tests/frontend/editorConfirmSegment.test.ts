@@ -103,6 +103,8 @@ vi.mock('../../src/config/segment', async (importOriginal) => {
     readOpenChapterSegments: readFixtureWithUnlinked,
     saveSegmentTargets: recordSaveOrdered,
     confirmSegment: recordConfirm,
+    // The position timer outlives each module instance and can fire after the environment is torn down.
+    saveChapterPosition: async () => ({ error: null }),
     setSegmentOmitted: async (segmentId: number, omitted: boolean) => ({
       outcome: { segment_id: segmentId, is_omitted: omitted },
       error: null,
