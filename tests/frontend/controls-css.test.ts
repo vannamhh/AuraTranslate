@@ -301,14 +301,29 @@ describe('controls.css follows DESIGN.md §Điều khiển', () => {
     const both = `${declarations('.ui-field')};${declarations('textarea.ui-field')}`
     const value = (body: string, prop: string): string | undefined =>
       [...body.matchAll(new RegExp(`(?:^|[;\\s])${prop}\\s*:\\s*([^;]+)`, 'g'))].map((m) => m[1]!.trim().replace(/\s+/g, ' ')).at(-1)
-    for (const prop of ['padding', 'font-family', 'font-size', 'line-height']) {
+    for (const prop of ['padding', 'border-bottom-width', 'font-family', 'font-size', 'line-height']) {
       const expected = value(both, prop)
       expect(expected, `ui-field ${prop}`).toBeDefined()
       const actual = value(mirror, prop)
       expect(actual, `.pl-ta-mirror ${prop}`).toBe(expected)
     }
-    expect(value(both, 'border')).toMatch(/^1px /)
-    expect(value(mirror, 'border')).toMatch(/^1px /)
+    expect(value(both, 'border')).toMatch(/^0 /)
+    expect(value(mirror, 'border')).toMatch(/^0 /)
+  })
+
+  it('a field is an underline: no side or top border, a 1px control-rule bottom rule, square bottom corners', () => {
+    const field = declarations('.ui-field')
+    expect(field).toMatch(/border:\s*0 solid var\(--color-control-rule\)/)
+    expect(field).toMatch(/border-bottom-width:\s*1px/)
+    expect(field).toMatch(/border-radius:\s*var\(--radius-control\) var\(--radius-control\) 0 0/)
+  })
+
+  it('an unchosen chip has no border and no fill, and hover fills surface-sunken', () => {
+    const chip = declarations('.ui-chip')
+    expect(chip).toMatch(/border:\s*1px solid transparent/)
+    expect(chip).toMatch(/background:\s*none/)
+    expect(declarations('.ui-chip:hover')).toMatch(/background:\s*var\(--color-surface-sunken\)/)
+    expect(declarations('.ui-chip:hover')).not.toMatch(/border-color/)
   })
 
   it('the prompt editor stays transparent over its mirror even when locked, outranking .ui-field:disabled', () => {

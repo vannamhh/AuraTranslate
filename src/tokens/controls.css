@@ -281,8 +281,9 @@
   min-width: 0;
   height: 28px;
   padding: 0 calc(var(--space-unit) * 1);
-  border: 1px solid var(--color-control-rule);
-  border-radius: var(--radius-control);
+  border: 0 solid var(--color-control-rule);
+  border-bottom-width: 1px;
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
   background: var(--color-surface-sunken);
   color: var(--color-on-surface);
   font-family: var(--face-ui-md);
@@ -351,7 +352,7 @@ textarea.ui-field {
   display: block;
   height: auto;
   min-height: calc(var(--space-unit) * 12);
-  padding: 6px calc(var(--space-unit) * 1); /* aura-allow-spacing: 6px plus the 1px border is one 7px step (DESIGN.md §Lưới 7px) */
+  padding: calc(var(--space-unit) * 1) calc(var(--space-unit) * 1) 6px; /* aura-allow-spacing: 6px plus the 1px bottom rule is one 7px step (DESIGN.md §Lưới 7px) */
   font-family: var(--face-ui-md-wrap);
   font-size: var(--font-ui-md-wrap);
   line-height: var(--leading-ui-md-wrap);
@@ -615,9 +616,9 @@ summary.ui-field {
   gap: calc(var(--space-unit) * 1);
   height: 28px;
   padding: 0 calc(var(--space-unit) * 1);
-  border: 1px solid var(--color-control-rule);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background: none;
   color: var(--color-on-surface-variant);
   font-family: var(--face-ui-md);
   font-size: var(--font-ui-md);
@@ -630,7 +631,7 @@ summary.ui-field {
 }
 
 .ui-chip:hover {
-  border-color: var(--color-on-surface-variant);
+  background: var(--color-surface-sunken);
 }
 
 .ui-chip:focus-visible,
