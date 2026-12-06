@@ -557,7 +557,7 @@ onBeforeUnmount(() => {
           ref="renameInput"
           v-model="chapterRenameDraft"
           type="text"
-          class="ui-field ui-field--medium"
+          class="ui-field ui-field--medium ui-field--on-sunken"
           autocomplete="off"
           data-library-chapter-rename-input
           @keydown.enter="dispatch('library.chapter_rename')"

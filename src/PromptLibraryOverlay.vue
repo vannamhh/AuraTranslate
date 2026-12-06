@@ -1372,9 +1372,8 @@ function onEscape(): void {
 .pl-ta-mirror {
   grid-area: 1 / 1;
   margin: 0;
-  padding: calc(var(--space-unit) * 1) calc(var(--space-unit) * 1) 6px; /* aura-allow-spacing: matches textarea.ui-field so mirror and textarea text coincide */
-  border: 0 solid transparent;
-  border-bottom-width: 1px;
+  padding: 6px; /* aura-allow-spacing: matches textarea.ui-field so mirror and textarea text coincide */
+  border: 1px solid transparent;
   overflow: hidden;
   pointer-events: none;
   white-space: pre-wrap;
@@ -1430,7 +1429,7 @@ function onEscape(): void {
 
 .pl-kind {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: calc(var(--space-unit) * 3);
   padding-bottom: 6px; /* aura-allow-spacing: 1px bottom border sits inside the 7px inset */
   margin-bottom: var(--space-panel-block);

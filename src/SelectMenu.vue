@@ -18,6 +18,7 @@ const props = defineProps<{
   triggerText?: string
   active?: boolean
   disabled?: boolean
+  fillSurface?: boolean
   name?: string
   optionAttr?: string
   columns?: 2 | 3
@@ -66,6 +67,7 @@ async function focusPicked(): Promise<void> {
     :aria-label="triggerAria"
     :active="active"
     :disabled="disabled"
+    :fill-surface="fillSurface"
     :class="{ 'menu--columns': columns !== undefined }"
     @open="focusPicked"
   >

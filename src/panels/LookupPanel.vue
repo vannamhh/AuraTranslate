@@ -1023,7 +1023,7 @@ onBeforeUnmount(() => {
  */
 .lookup-tabs {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-panel-inline);
 }
 

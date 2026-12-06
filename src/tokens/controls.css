@@ -241,7 +241,7 @@
 }
 
 .ui-icon-btn[aria-pressed='true'],
-.ui-icon-btn[aria-expanded='true'] {
+.ui-icon-btn[aria-haspopup][aria-expanded='true'] {
   background: var(--color-surface-accent);
   color: var(--color-primary);
 }
@@ -280,10 +280,9 @@
   gap: calc(var(--space-unit) * 1);
   min-width: 0;
   height: 28px;
-  padding: 0 calc(var(--space-unit) * 1);
-  border: 0 solid var(--color-control-rule);
-  border-bottom-width: 1px;
-  border-radius: var(--radius-control) var(--radius-control) 0 0;
+  padding: 0 6px; /* aura-allow-spacing: 6px plus the 1px border is one 7px step (DESIGN.md §Lưới 7px) */
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
   background: var(--color-surface-sunken);
   color: var(--color-on-surface);
   font-family: var(--face-ui-md);
@@ -318,7 +317,7 @@
 }
 
 .ui-field:hover {
-  border-color: var(--color-on-surface-variant);
+  border-color: var(--color-control-rule);
 }
 
 .ui-field.is-invalid {
@@ -327,8 +326,8 @@
 
 .ui-field:focus,
 .ui-field:focus-visible {
-  outline: none;
-  border-color: var(--color-primary);
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
 }
 
 .ui-field:disabled,
@@ -352,7 +351,7 @@ textarea.ui-field {
   display: block;
   height: auto;
   min-height: calc(var(--space-unit) * 12);
-  padding: calc(var(--space-unit) * 1) calc(var(--space-unit) * 1) 6px; /* aura-allow-spacing: 6px plus the 1px bottom rule is one 7px step (DESIGN.md §Lưới 7px) */
+  padding: 6px; /* aura-allow-spacing: 6px plus the 1px border is one 7px step (DESIGN.md §Lưới 7px) */
   font-family: var(--face-ui-md-wrap);
   font-size: var(--font-ui-md-wrap);
   line-height: var(--leading-ui-md-wrap);
@@ -368,8 +367,8 @@ summary.ui-field {
 }
 
 .ui-field__caret {
+  flex: none;
   color: var(--color-on-surface-variant);
-  font-size: var(--font-ui-sm);
 }
 
 .ui-check {
@@ -565,8 +564,9 @@ summary.ui-field {
   padding: calc(var(--space-unit) * 1) 0;
   list-style: none;
   background: var(--color-surface);
-  border: 1px solid var(--color-control-rule);
-  border-radius: var(--radius-default);
+  border: 0;
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-popover);
 }
 
 .ui-menu-item {
@@ -734,10 +734,12 @@ summary.ui-field {
 
 .ui-tab {
   appearance: none;
-  padding: 0 calc(var(--space-unit) * 1);
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 calc(var(--space-unit) * 2);
   border: none;
-  border-bottom: 2px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-control);
   background: none;
   color: var(--color-on-surface-variant);
   font-family: var(--face-ui-md);
@@ -757,8 +759,8 @@ summary.ui-field {
 }
 
 .ui-tab:focus-visible {
-  outline: none;
-  border-bottom-color: var(--color-primary);
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 .ui-kbd {

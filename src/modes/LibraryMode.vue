@@ -451,7 +451,7 @@ const importScreenIsOpen = computed<boolean>(
           ref="searchInput"
           v-model="librarySearchQuery"
           type="text"
-          class="search-input ui-field ui-field--full"
+          class="search-input ui-field ui-field--full ui-field--on-sunken"
           autocomplete="off"
           :placeholder="t('mode.library.search_placeholder')"
           :aria-label="t('mode.library.search_placeholder')"
@@ -503,6 +503,7 @@ const importScreenIsOpen = computed<boolean>(
       <div class="chips">
         <DropdownMenu
           variant="field"
+          fill-surface
           :label="statusChipLabel"
           :active="libraryStatusFilter.size > 0"
           data-library-chip="status"
@@ -562,6 +563,7 @@ const importScreenIsOpen = computed<boolean>(
 
         <SelectMenu
           variant="field"
+          fill-surface
           name="library-genre"
           option-attr="data-library-chip-option"
           :model-value="libraryGenreFilter ?? ''"
@@ -579,6 +581,7 @@ const importScreenIsOpen = computed<boolean>(
 
         <SelectMenu
           variant="field"
+          fill-surface
           name="library-source-lang"
           option-attr="data-library-chip-option"
           :model-value="librarySourceLangFilter ?? ''"
@@ -596,6 +599,7 @@ const importScreenIsOpen = computed<boolean>(
 
         <SelectMenu
           variant="field"
+          fill-surface
           name="library-sort"
           option-attr="data-library-chip-option"
           :model-value="librarySortKey"

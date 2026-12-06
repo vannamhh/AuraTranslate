@@ -614,11 +614,6 @@ function trapTab(event: KeyboardEvent): void {
   border-bottom: 1px solid var(--color-outline);
 }
 
-.li-tabs .ui-tab {
-  padding: calc(var(--space-unit) * 1) 0;
-  margin-bottom: -1px; /* aura-allow-spacing: overlaps the 1px rule under the tab row */
-}
-
 .li-tabpanel {
   display: flex;
   flex-direction: column;

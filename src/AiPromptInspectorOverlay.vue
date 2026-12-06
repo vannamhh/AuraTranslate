@@ -808,7 +808,7 @@ const resultUsage = computed(() => {
 
 .aip-tabs {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: calc(var(--space-unit) * 3);
   padding-bottom: 6px; /* aura-allow-spacing: 1px bottom border sits inside the 7px inset */
   margin-bottom: calc(var(--space-unit) * 2);

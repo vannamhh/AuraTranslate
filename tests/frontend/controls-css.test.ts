@@ -27,12 +27,12 @@ function declarations(selector: string): string {
 
 describe('controls.css follows DESIGN.md §Điều khiển', () => {
   it('keyboard focus recolours the border of bordered controls and draws a 2px primary ring on borderless buttons', () => {
-    for (const selector of ['.ui-field:focus-visible', '.ui-chip:focus-visible', '.ui-check input:focus-visible']) {
+    for (const selector of ['.ui-chip:focus-visible', '.ui-check input:focus-visible']) {
       const body = declarations(selector)
       expect(body, selector).toMatch(/outline:\s*none/)
       expect(body, selector).toMatch(/border-color:\s*var\(--color-primary\)/)
     }
-    for (const selector of ['.ui-btn:focus-visible', '.ui-icon-btn:focus-visible']) {
+    for (const selector of ['.ui-btn:focus-visible', '.ui-icon-btn:focus-visible', '.ui-field:focus-visible']) {
       const body = declarations(selector)
       expect(body, selector).toMatch(/outline:\s*2px solid var\(--color-primary\)/)
       expect(body, selector).toMatch(/outline-offset:\s*1px/)
@@ -139,12 +139,18 @@ describe('controls.css follows DESIGN.md §Điều khiển', () => {
     for (const selector of ['.ui-btn:hover', '.ui-btn:active']) {
       expect(declarations(selector), selector).toMatch(/background:\s*var\(--color-surface-sunken\)/)
     }
-    for (const selector of [".ui-btn[aria-pressed='true']", ".ui-btn[aria-expanded='true']", ".ui-icon-btn[aria-pressed='true']", ".ui-icon-btn[aria-expanded='true']"]) {
+    for (const selector of [".ui-btn[aria-pressed='true']", ".ui-btn[aria-expanded='true']", ".ui-icon-btn[aria-pressed='true']", ".ui-icon-btn[aria-haspopup][aria-expanded='true']"]) {
       const body = declarations(selector)
       expect(body, selector).toMatch(/background:\s*var\(--color-surface-accent\)/)
       expect(body, selector).toMatch(/color:\s*var\(--color-primary\)/)
     }
     expect(CSS.indexOf(".ui-btn[aria-pressed='true']")).toBeGreaterThan(CSS.indexOf('.ui-btn:active'))
+  })
+
+  it('an icon button that only discloses content looks the same expanded or collapsed', () => {
+    const chosen = TOP_LEVEL.filter((rule) => /background:\s*var\(--color-surface-accent\)/.test(rule.body)).flatMap((rule) => rule.selectors)
+    expect(chosen).not.toContain(".ui-icon-btn[aria-expanded='true']")
+    for (const sel of chosen.filter((s) => s.startsWith('.ui-icon-btn') && s.includes('aria-expanded'))) expect(sel).toContain('[aria-haspopup]')
   })
 
   it('Primary is a primary fill with on-primary text and an inner on-primary ring on hover and press', () => {
@@ -281,15 +287,22 @@ describe('controls.css follows DESIGN.md §Điều khiển', () => {
     expect(declarations('.ui-switch:disabled')).toMatch(/cursor:\s*default/)
   })
 
-  it('a selected tab takes the surface-accent fill, primary text and strong weight, with no underline; focus recolours the underline to primary after hover', () => {
+  it('a selected tab is a 28px centred box with the surface-accent fill, primary text and strong weight and no underline; focus draws a primary ring after hover', () => {
     const selected = declarations(".ui-tab[aria-selected='true']")
     expect(selected).toMatch(/background:\s*var\(--color-surface-accent\)/)
     expect(selected).toMatch(/(^|;)\s*color:\s*var\(--color-primary\)/)
     expect(selected).toMatch(/font-weight:\s*var\(--weight-ui-md-strong\)/)
     expect(selected).not.toMatch(/border-bottom/)
+    const tab = declarations('.ui-tab')
+    expect(tab).toMatch(/display:\s*inline-flex/)
+    expect(tab).toMatch(/align-items:\s*center/)
+    expect(tab).toMatch(/height:\s*28px/)
+    expect(tab).toMatch(/padding:\s*0 calc\(var\(--space-unit\) \* 2\)/)
+    expect(tab).toMatch(/border-radius:\s*var\(--radius-control\)/)
+    expect(tab).not.toMatch(/border-bottom/)
     const focus = declarations('.ui-tab:focus-visible')
-    expect(focus).toMatch(/outline:\s*none/)
-    expect(focus).toMatch(/border-bottom-color:\s*var\(--color-primary\)/)
+    expect(focus).toMatch(/outline:\s*2px solid var\(--color-primary\)/)
+    expect(focus).not.toMatch(/border-bottom/)
     expect(CSS.indexOf('.ui-tab:focus-visible')).toBeGreaterThan(CSS.indexOf('.ui-tab:hover'))
     expect(CSS.indexOf('.ui-tab:focus-visible')).toBeGreaterThan(CSS.indexOf(".ui-tab[aria-selected='true']"))
   })
@@ -301,21 +314,56 @@ describe('controls.css follows DESIGN.md §Điều khiển', () => {
     const both = `${declarations('.ui-field')};${declarations('textarea.ui-field')}`
     const value = (body: string, prop: string): string | undefined =>
       [...body.matchAll(new RegExp(`(?:^|[;\\s])${prop}\\s*:\\s*([^;]+)`, 'g'))].map((m) => m[1]!.trim().replace(/\s+/g, ' ')).at(-1)
-    for (const prop of ['padding', 'border-bottom-width', 'font-family', 'font-size', 'line-height']) {
+    for (const prop of ['padding', 'border', 'font-family', 'font-size', 'line-height']) {
       const expected = value(both, prop)
       expect(expected, `ui-field ${prop}`).toBeDefined()
       const actual = value(mirror, prop)
       expect(actual, `.pl-ta-mirror ${prop}`).toBe(expected)
     }
-    expect(value(both, 'border')).toMatch(/^0 /)
-    expect(value(mirror, 'border')).toMatch(/^0 /)
+    expect(value(both, 'border')).toMatch(/^1px solid/)
   })
 
-  it('a field is an underline: no side or top border, a 1px control-rule bottom rule, square bottom corners', () => {
+  it('a field has no visible border at rest: a transparent 1px border, full control radius, surface-sunken fill', () => {
     const field = declarations('.ui-field')
-    expect(field).toMatch(/border:\s*0 solid var\(--color-control-rule\)/)
-    expect(field).toMatch(/border-bottom-width:\s*1px/)
-    expect(field).toMatch(/border-radius:\s*var\(--radius-control\) var\(--radius-control\) 0 0/)
+    expect(field).toMatch(/border:\s*1px solid transparent/)
+    expect(field).not.toMatch(/border-bottom/)
+    expect(field).toMatch(/border-radius:\s*var\(--radius-control\)/)
+    expect(field).not.toMatch(/border-radius:[^;]*0 0/)
+    expect(field).toMatch(/background:\s*var\(--color-surface-sunken\)/)
+  })
+
+  it('a field on a background or surface-sunken container fills surface through the modifier', () => {
+    expect(declarations('.ui-field--on-sunken')).toMatch(/background:\s*var\(--color-surface\)/)
+    const read = (f: string): string => readFileSync(join(__dirname, '../../src', f), 'utf8')
+    const library = read('modes/LibraryMode.vue')
+    expect(library).toMatch(/class="search-input ui-field[^"]*ui-field--on-sunken"/)
+    expect((library.match(/^\s+fill-surface$/gm) ?? []).length).toBe(4)
+    expect(read('DropdownMenu.vue')).toContain("'ui-field--on-sunken': fillSurface === true")
+  })
+
+  it('field states stay visible without a border: hover control-rule, invalid error, primary focus ring', () => {
+    expect(declarations('.ui-field:hover')).toMatch(/border-color:\s*var\(--color-control-rule\)/)
+    expect(declarations('.ui-field.is-invalid')).toMatch(/border-color:\s*var\(--color-error\)/)
+    expect(declarations('.ui-field:focus-visible')).not.toMatch(/outline:\s*none/)
+  })
+
+  it('an open menu is a floating block: no border, popover shadow, control radius', () => {
+    const menu = declarations('.ui-menu')
+    expect(menu).toMatch(/border:\s*0/)
+    expect(menu).toMatch(/box-shadow:\s*var\(--shadow-popover\)/)
+    expect(menu).toMatch(/border-radius:\s*var\(--radius-control\)/)
+  })
+
+  it('a field menu that would run past the right viewport edge aligns to the trigger end', () => {
+    const source = readFileSync(join(__dirname, '../../src/DropdownMenu.vue'), 'utf8')
+    expect(source).toMatch(/getBoundingClientRect\(\)\.right\s*>\s*document\.documentElement\.clientWidth/)
+    expect(source).toMatch(/\.menu--field\.menu--align-end \.menu-panel\s*\{[^}]*left:\s*auto/)
+  })
+
+  it('menu carets are the chevron icon, not a text glyph', () => {
+    const source = readFileSync(join(__dirname, '../../src/DropdownMenu.vue'), 'utf8')
+    expect(source).toContain('name="chevron"')
+    expect(source).not.toContain('▾')
   })
 
   it('an unchosen chip has no border and no fill, and hover fills surface-sunken', () => {

@@ -3,7 +3,8 @@ const mountedMenus = new Set<HTMLDetailsElement>()
 </script>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import AppIcon from './AppIcon.vue'
 
 const props = defineProps<{
   variant: 'chip' | 'more' | 'field'
@@ -13,14 +14,24 @@ const props = defineProps<{
   active?: boolean
   ariaLabel?: string
   disabled?: boolean
+  fillSurface?: boolean
 }>()
 
 const emit = defineEmits<{ open: [] }>()
 
 const root = useTemplateRef<HTMLDetailsElement>('root')
+const panel = useTemplateRef<HTMLElement>('panel')
+const alignEnd = ref(false)
 
 function closeMenu(): void {
   if (root.value !== null) root.value.open = false
+}
+
+async function placePanel(): Promise<void> {
+  alignEnd.value = false
+  await nextTick()
+  if (root.value === null || panel.value === null || !root.value.open) return
+  alignEnd.value = panel.value.getBoundingClientRect().right > document.documentElement.clientWidth
 }
 
 function onToggle(): void {
@@ -33,6 +44,7 @@ function onToggle(): void {
     if (other !== root.value && other.open) other.open = false
   }
   emit('open')
+  void placePanel()
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -82,24 +94,23 @@ onBeforeUnmount(() => {
   <details
     ref="root"
     class="menu"
-    :class="['menu--' + variant, { 'menu--active': active === true, 'menu--disabled': disabled === true }]"
+    :class="['menu--' + variant, { 'menu--active': active === true, 'menu--disabled': disabled === true, 'menu--align-end': alignEnd }]"
     data-dropdown-menu
     @toggle="onToggle"
     @keydown="onKeydown"
   >
     <summary
       class="menu-trigger"
-      :class="variant === 'chip' ? ['ui-chip', { 'ui-chip--on': active === true, 'ui-chip--md': size === 'md' }] : variant === 'field' ? 'ui-field ui-field--full' : ['ui-btn', triggerClass ?? 'ui-btn--quiet']"
+      :class="variant === 'chip' ? ['ui-chip', { 'ui-chip--on': active === true, 'ui-chip--md': size === 'md' }] : variant === 'field' ? ['ui-field ui-field--full', { 'ui-field--on-sunken': fillSurface === true }] : ['ui-btn', triggerClass ?? 'ui-btn--quiet']"
       :aria-label="ariaLabel"
       :aria-disabled="disabled === true ? 'true' : undefined"
       :tabindex="disabled === true ? -1 : undefined"
     >
       <!-- aura-allow-text: label is the output of t() or a user-typed filter value. -->
       <span class="menu-label">{{ label }}</span>
-      <!-- aura-allow-text: decorative glyph, hidden from assistive tech. -->
-      <span v-if="variant !== 'more'" class="menu-caret" :class="{ 'ui-field__caret': variant === 'field' }" aria-hidden="true">▾</span>
+      <AppIcon v-if="variant !== 'more'" name="chevron" class="menu-caret" :class="{ 'ui-field__caret': variant === 'field' }" />
     </summary>
-    <div class="menu-panel ui-menu">
+    <div ref="panel" class="menu-panel ui-menu">
       <slot />
     </div>
   </details>
@@ -112,6 +123,10 @@ onBeforeUnmount(() => {
 
 .menu-trigger {
   list-style: none;
+}
+
+.menu-caret {
+  color: var(--color-on-surface-variant);
 }
 
 .menu-trigger::-webkit-details-marker {
@@ -134,6 +149,11 @@ onBeforeUnmount(() => {
   left: 0;
   max-height: 238px;
   overflow-y: auto;
+}
+
+.menu--field.menu--align-end .menu-panel {
+  right: 0;
+  left: auto;
 }
 
 .menu--field.menu--columns .menu-panel {

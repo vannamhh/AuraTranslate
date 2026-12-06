@@ -784,7 +784,7 @@ function onKeydown(event: KeyboardEvent): void {
             ref="editInput"
             v-model="tmManageEditTarget"
             type="text"
-            class="tm-input ui-field ui-field--lg"
+            class="tm-input ui-field ui-field--lg ui-field--on-sunken"
             autocomplete="off"
             :disabled="tmManageSaving"
           />

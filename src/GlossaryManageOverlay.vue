@@ -661,7 +661,7 @@ function onKeydown(event: KeyboardEvent): void {
                     :aria-label="t('glossary.manage.edit')"
                     :title="t('glossary.manage.edit')"
                     @mousedown.prevent
-                    @click="aimRow(i); dispatch('glossary.manage.edit')"
+                    @click="dispatch('glossary.manage.edit')"
                   >
                     <AppIcon name="edit" />
                   </button>
@@ -673,7 +673,7 @@ function onKeydown(event: KeyboardEvent): void {
                     :aria-label="t(i === manageCursor && manageDeletePending ? 'glossary.manage.delete_confirm_button' : 'glossary.manage.delete')"
                     :title="t(i === manageCursor && manageDeletePending ? 'glossary.manage.delete_confirm_button' : 'glossary.manage.delete')"
                     @mousedown.prevent
-                    @click="aimRow(i); dispatch('glossary.manage.delete')"
+                    @click="dispatch('glossary.manage.delete')"
                   >
                     <AppIcon name="delete" />
                   </button>
