@@ -1,4 +1,4 @@
-import { execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -52,7 +52,7 @@ describe('Hồ thu tokens', () => {
     expect(tokens.rounded['DEFAULT']).toBe('4px')
     const allowed = /^(var\(--radius-(default|none)\)|var\(--panel-radius\)|calc\(var\(--radius-default\) - 2px\)|((var\(--radius-default\)|0) ?){4})$/
     const round = new Set(["src/tokens/controls.css .ui-check input[type='radio']", "src/tokens/controls.css .ui-check input[type='radio']:checked::after", 'src/tokens/controls.css .ui-switch__track', 'src/tokens/controls.css .ui-switch__track::after', 'src/tokens/controls.css ::-webkit-scrollbar-thumb'])
-    const files = execSync("git ls-files 'src/*.vue' 'src/*.css'", { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean)
+    const files = execFileSync('git', ['ls-files', 'src/*.vue', 'src/*.css'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean)
     const offScale: string[] = []
     let seen = 0
     for (const file of files) {
