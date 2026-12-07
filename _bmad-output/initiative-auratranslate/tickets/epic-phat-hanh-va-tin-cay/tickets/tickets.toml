@@ -420,3 +420,17 @@ covers = ["FR106", "FR110", "FR112"]
 after = []
 hitl = false
 risk = "low"
+
+[[entry]]
+id = 11
+type = "story"
+title = "Người dùng cũ mở ThoiXao thấy nguyên dữ liệu"
+description = "Bản cài mang định danh `com.ztavi.thoixao` đưa dữ liệu ứng dụng, thư mục Library mặc định và khoá AI của bản AuraTranslate sang chỗ mới theo thứ tự khởi động của AD-73, để người dùng cũ không bao giờ thấy một kho rỗng thay cho kho cũ. Ice nâng thật một bản 1.4.0 đã cài trên macOS và ghi lại hộp thoại quyền keychain."
+verify = "Trên máy Ice đang cài 1.4.0, cài bản mới rồi mở: Library, Glossary và cấu hình AI còn nguyên, thư mục cũ không bị sửa, mở lại lần hai không chép lại."
+covers = []
+references = ["architecture — _bmad-output/initiative-auratranslate/architecture-auratranslate/architecture-auratranslate.md (AD-73, AD-23, AD-29, AD-72)", "brief — _bmad-output/initiative-auratranslate/ad-brief-doi-dinh-danh-thoixao/ad-brief-doi-dinh-danh-thoixao.md"]
+after = []
+hitl = true
+risk = "medium"
+refine = true
+

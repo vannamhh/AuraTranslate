@@ -1,7 +1,7 @@
 ---
 type: ad-brief
 title: "Hồ sơ bàn giao cho Winston — một `AD` mới về **đổi định danh AuraTranslate → ThoiXao**"
-status: open
+status: done
 created: 2026-12-07
 skill: bmad-agent-architect
 ---

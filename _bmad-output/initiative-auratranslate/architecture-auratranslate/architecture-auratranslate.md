@@ -9,7 +9,7 @@ paradigm: 'Hexagonal liều thấp (ports & adapters) trong Rust core, webview m
 scope: 'Toàn bộ AuraTranslate v1 — mười nhóm năng lực C1–C10, 131 FR, 19 NFR'
 status: final
 created: '2026-08-02'
-updated: '2026-12-06'
+updated: '2026-12-07'
 binds: [C1, C2, C3, C4, C5, C6, C7, C8, C9, C10]
 sources:
   - '_bmad-output/initiative-auratranslate/prd-auratranslate/prd-auratranslate.md'
@@ -335,6 +335,7 @@ graph TD
 - **Rule:** scope **tĩnh** khai trong capabilities — `$RESOURCE/dict/**` (chỉ đọc), `$RESOURCE/fonts/**` (chỉ đọc, font nhúng), `$APPDATA/**` (đọc + ghi, cho `global.db` và `library-index.db`). Scope **động** cấp lúc chạy chỉ khi người dùng chọn qua hộp thoại — thư mục gốc Library (mặc định `~/Documents/AuraTranslate/`) và đường dẫn export từng lần. Không đường mã nào chạm path ngoài scope.
 
   **Phạm vi mạng không nằm ở đây và không cưỡng chế được bằng cùng cơ chế** — xem AD-41.
+- 🔵 2026-12-07: thư mục gốc Library mặc định thành `~/Documents/ThoiXao/`, `$APPDATA` theo `identifier` `com.ztavi.thoixao`; đường di trú từ hai thư mục cũ là ngoại lệ có tên (AD-73 Rule 7).
 
 ### AD-24 — Một cửa sổ OS, ba chế độ
 
@@ -382,6 +383,7 @@ graph TD
 - **Prevents:** một bề mặt tấn công tự tạo ra; vi phạm NFR11/FR67.
 - **Rule:** dùng crate `keyring` **trực tiếp trong Rust**, không dùng `tauri-plugin-keyring` — một Tauri plugin tồn tại để phơi API ra JavaScript, đúng thứ NFR11 cấm. Khoá không bao giờ đi qua IPC. Frontend chỉ biết trạng thái *"đã cấu hình / chưa cấu hình"* và nhận token đang stream.
 - 🔵 2026-12-06: "đã cấu hình" hỏi sự tồn tại của mục qua `keyring_core::Entry::search`, không đọc bí mật (AD-72).
+- 🔵 2026-12-07: service keychain là `com.ztavi.thoixao`; mục của service cũ `com.auratranslate.desktop` được chuyển ở lượt đọc khoá đầu tiên (AD-73 Rule 4).
 
 ### AD-30 — Lược đồ có phiên bản; mở tiến, không bao giờ mở lùi
 
@@ -2147,6 +2149,7 @@ graph TD
   3. **Mã riêng từng nền tảng chạy song song với kho của `keyring`.** Gọi thẳng `security-framework` phải tự chép lựa chọn keychain (miền User) của `apple-native-keyring-store`, và trôi lặng lẽ khi `keyring` đổi kho.
 - **Rule:**
   1. **Nghĩa của "đã cấu hình"** (Ice chốt 2026-12-06): keychain có mục mang đúng `service` = `KEYCHAIN_SERVICE` và `account` của `KeyAccount`. Có mục nhưng không đọc được vẫn là đã cấu hình; lỗi đọc lộ ra ở lượt gọi AI, qua đường lỗi keychain hiện có.
+     🔵 2026-12-07: Rule 1 và Rule 4 xét cả service cũ `com.auratranslate.desktop` khi service mới không có mục (AD-73 Rule 4).
   2. **Phép kiểm không bao giờ đọc dữ liệu của mục.** Đường này chỉ gọi `keyring_core::Entry::search`; không `get_password`, không `get_secret`, không lượt đọc dữ liệu nào khác.
   3. **Kho thật được lắp trước lượt search.** `search` dùng kho mặc định của tiến trình, mà kho thật chỉ được lắp bởi `LazyLock` của lượt `keyring::Entry::new` đầu tiên (`keyring-4.1.6/src/v1.rs:108-121`). Phép kiểm dựng `keyring::Entry` trước rồi mới search. Không có kho (`NoDefaultStore`) là lỗi keychain, không bao giờ là `false`.
   4. **Ánh xạ kết quả:** một mục trở lên là `Ok(true)`; danh sách rỗng là `Ok(false)`; lỗi khác (trừ `NotSupportedByStore`, mục 5) là `Err(KeychainUnavailable)` như cũ, ghi log qua `log_keyring_error`.
@@ -2164,6 +2167,62 @@ graph TD
   - Đo (macOS, bản debug của app qua `e2e/measure/continue-translation-cold.e2e.mjs`): `keychain::configured()` 2,12–2,23 s, `PlatformFailure` -128.
   - Đo (macOS, crate tạm ký ad-hoc, mục thật `com.auratranslate.desktop`/`ai_provider_api_key` do binary khác tạo, 3 lượt): `keyring_core::Entry::search` cold 17,8–18,5 ms, các lượt sau ~0,3 ms; `security-framework` trực tiếp cold 12,2–12,9 ms; không lượt nào bật hộp thoại; account không tồn tại trả rỗng.
   - Mã đọc ở `b43cac15ddc13da9432ef86a2bcec1dedc5cb529`: `src-tauri/src/core/aiconfig/keychain.rs` (`configured_account`), `src-tauri/src/commands/aiconfig.rs` (`ai_config_get`). Nguồn đã tải: `keyring-core-1.0.0/src/lib.rs:182` (`Entry::search`), `src/mock.rs:274`, `apple-native-keyring-store-1.0.1/src/keychain.rs:251-286` (search chỉ `load_attributes`).
+
+### AD-73 — Định danh là `com.ztavi.thoixao`; dữ liệu mang định danh cũ được đưa sang một lần, theo một thứ tự cố định lúc khởi động, và không bao giờ để người dùng thấy một kho rỗng thay cho kho cũ
+
+- **Binds:** C1, C6, C10 và vỏ khởi động `lib.rs`. Các chỗ trong mã:
+  - `src-tauri/tauri.conf.json` `identifier`: `com.auratranslate.desktop` → `com.ztavi.thoixao` (Ice chốt 2026-12-07, đảo ngược tên miền `thoixao.ztavi.com`). Kéo theo thư mục `$APPDATA`, `CFBundleIdentifier`, thư mục WebKit/WebView2, và `System.AppUserModel.ID` của lối tắt Windows (`wix/main.wxs:207`, `{{bundle_id}}`).
+  - `src-tauri/src/core/aiconfig/keychain.rs` `KEYCHAIN_SERVICE` → `com.ztavi.thoixao`; service cũ thành hằng `LEGACY_KEYCHAIN_SERVICE`.
+  - `src-tauri/src/commands/project/mod.rs` `DOCUMENTS_SUBFOLDER`: `AuraTranslate` → `ThoiXao`; tên cũ thành hằng riêng.
+  - `src/config/shortcutsState.ts` `FILE_FORMAT`: `auratranslate-shortcuts` → `thoixao-shortcuts`, không nhận chuỗi cũ (Ice 2026-12-07: chưa tệp phím tắt nào được xuất).
+  - `src-tauri/Cargo.toml` `package.name` `auratranslate` → `thoixao` (kéo theo `[lib] name`, tên binary, `CFBundleExecutable`, tên exe trong MSI). `upgradeCode` đã ghim (`tauri.conf.json`, `wix`) nên MSI vẫn nâng cấp tại chỗ.
+  - Đổi cơ học không dính dữ liệu (danh sách ở brief §2) nằm trong cùng story, không thuộc AD này.
+- **Prevents:**
+  1. **Người dùng cũ mở bản mới thấy app trống.** Đổi thẳng `identifier` làm `app_data_dir()` trỏ thư mục mới rỗng: `global.db` (cấu hình, Glossary chung, mục đã ghim, `library_orphan`) và `quick-translation.db` biến mất mà không có lỗi nào. Đây là lớp lỗi *im lặng rỗng*.
+  2. **Mọi Tác phẩm thành mồ côi.** Đổi thẳng `DOCUMENTS_SUBFOLDER` làm `resolve_library_root` trả một gốc không tồn tại, và `Indexer::rebuild` đi nhánh `mark_all_orphaned_for_missing_root`.
+  3. **"Chưa cấu hình" giả cho khoá API.** Đổi thẳng service keychain làm `search`/`get_password` không thấy mục cũ.
+  4. **Thứ tự lệch giữa hai builder.** Nếu đổi tên thư mục Library chạy sau lượt `rebuild` đầu tiên, hoặc chép `$APPDATA` chạy sau `open_global_store`, kết quả là Prevents 1 hoặc 2 dù mỗi mảnh đều đúng.
+  5. **Bản cũ còn cài mất dữ liệu.** Ice chọn chép (không dời) để `AuraTranslate.app` cũ, nếu còn, vẫn mở được kho của nó.
+- **Rule:**
+  1. **Thứ tự khởi động cố định trong `setup()`:** (a) di trú `$APPDATA` → (b) `open_global_store` → (c) đổi tên thư mục Library mặc định → (d) `open_library_index` (lượt `rebuild` đầu) → (e) `open_quick_translation`. (a) và (c) không có `AppHandle` nào khác chạy song song. Móc e2e (`data_dir_override`, `library_root_override`, AD-45) đặt thì bỏ qua (a) hay (c) tương ứng.
+  2. **Di trú `$APPDATA` (Ice ký: chép, không dời).** Thư mục cũ là `data_dir()/com.auratranslate.desktop`, tính bằng cùng `data_dir()` mà Tauri dùng cho `app_data_dir()`, không ghép chuỗi tay.
+     - Chép khi và chỉ khi thư mục mới **không** có `global.db` và thư mục cũ **có** `global.db`. Thư mục mới đã có `global.db` thì không chép, không hỏi, không đọc thư mục cũ.
+     - Tệp SQLite (`global.db`, `quick-translation.db`) được chép bằng ảnh nhất quán của SQLite (`VACUUM INTO` hoặc backup API) qua kết nối **chỉ đọc**, không bao giờ qua `Store::open`: `Store::open` chạy migration (AD-30) và sẽ nâng lược đồ kho của bản cũ. Không chép tệp `-wal`/`-shm` rời: bản cũ có thể đang chạy. Các tệp `global.db.bak-v*` chép nguyên byte.
+     - `library-index.db` **không** chép: nó dẫn xuất (AD-8), lượt `rebuild` (d) dựng lại. Thư mục WebKit/WebView2, `~/Library/Caches/<id>` và plist `NSUserDefaults` không chép (Hệ quả, số đo).
+     - Chép vào thư mục tạm cạnh đích rồi đổi tên một lần thành thư mục mới; thư mục mới đã tồn tại (không có `global.db`) thì chuyển từng tệp vào, `global.db` sau cùng, vì sự có mặt của nó là dấu "đã xong". Thư mục tạm còn sót từ lượt trước bị xoá và chép lại. Không bao giờ có một `global.db` mới chép dở.
+     - Chép thất bại ⇒ lượt chạy này dùng **thư mục cũ** làm thư mục dữ liệu (một dòng log), lần mở sau thử lại. Không bao giờ mở một `global.db` mới rỗng khi thư mục cũ có `global.db`.
+     - Thư mục cũ không bị sửa, không bị xoá.
+  3. **Đổi tên thư mục Library mặc định (Ice ký: đổi tên).** Chỉ áp cho gốc **mặc định**: `resolve_configured_library_root` trả giá trị (người dùng đã chọn, kể cả chọn đúng `~/Documents/AuraTranslate`) thì không đụng thư mục nào.
+     - Cũ tồn tại, mới chưa có ⇒ `fs::rename` cũ thành mới (cùng ổ đĩa, một thao tác).
+     - Cả hai tồn tại và thư mục mới rỗng hoàn toàn ⇒ xoá thư mục mới rỗng rồi đổi tên như trên. Cả hai tồn tại và thư mục mới có nội dung ⇒ không đổi tên, gốc là thư mục mới, một dòng log; thư mục cũ để nguyên.
+     - Đổi tên thất bại (Windows: một tệp bên trong đang mở bởi bản cũ) ⇒ không lỗi ra người dùng, lần mở sau thử lại.
+     - `default_library_root` từ đây trả: thư mục mới nếu tồn tại, ngược lại thư mục cũ nếu tồn tại, ngược lại thư mục mới. Nhờ vậy đổi tên thất bại không bao giờ đưa `rebuild` vào nhánh gốc vắng mặt.
+     - Không ghi `library_root` vào cấu hình: gốc mặc định vẫn là *chưa cấu hình*.
+  4. **Keychain (Ice ký: chuyển sang service mới; chuyển lười, ở lượt đọc khoá).**
+     - `read`: đọc service mới; không có mục ⇒ đọc service cũ; đọc được ⇒ ghi sang service mới, đọc lại thành công rồi mới xoá mục cũ, trả khoá. Đọc service cũ lỗi (người dùng từ chối hộp thoại quyền) ⇒ lỗi keychain qua đường hiện có, không ghi, không xoá gì, lần đọc sau thử lại. Ghi mới hay xoá cũ thất bại chỉ ghi log (`log_keyring_error`) và vẫn trả khoá đã đọc.
+     - "Đã cấu hình" (AD-72): trên macOS, `search` service mới, rỗng thì `search` service cũ; vẫn không đọc bí mật (AD-72 Rule 2). Trên Windows/Linux (AD-72 Rule 5): đọc service mới, không có thì đọc service cũ, không chuyển ở đây.
+     - `set` ghi service mới. `delete` xoá **cả hai** service; thiếu một bên không phải lỗi. Không như vậy thì mục cũ còn sót làm "đã cấu hình" trả `true` sau khi người dùng đã xoá khoá.
+     - Không lượt keychain nào chạy lúc khởi động.
+  5. **Đường di trú sống vô thời hạn.** Không có số liệu ai còn bản cũ (34 lượt tải bản cài, đo 2026-12-07, không telemetry), nên ba hằng tên cũ và ba nhánh trên không có hạn gỡ. Gỡ chúng là một AD mới.
+  6. **Giữ nguyên:** văn bản giấy phép trong `tools/dict-build/assets/licenses/*.txt` (`include_str!` vào `.db`, Ice ký: không đăng `dict-v6`, sửa ở lần dựng từ điển sau); chuỗi `AuraTranslate.exe.app.x64` làm đầu vào UUID `upgradeCode`; các sự thật lịch sử liệt kê ở brief §2.
+  7. **Ngoại lệ có tên của AD-23.** Hai đường đọc ngoài scope tĩnh, chỉ cho Rule 2 và Rule 3: thư mục `$APPDATA` cũ (đọc) và `~/Documents/AuraTranslate` (đổi tên). Không đường mã nào khác chạm chúng.
+- **Hệ quả:**
+  - Ai còn `AuraTranslate.app` cũ (máy Ice: bản 1.2.0 ở `/Applications`, bundle id cũ) sẽ có hai kho tách rời từ lần mở bản mới đầu tiên; thay đổi ở bản cũ sau đó không sang bản mới. Đổi tên thư mục Library thì không tách: bản cũ, nếu mở lại, thấy gốc mặc định của nó vắng mặt và đánh dấu mồ côi trong kho riêng của nó.
+  - macOS coi bản mới là app khác: Gatekeeper hỏi lại lần mở đầu (bản chưa ký vốn đã vậy ở mỗi lượt tải), trạng thái hộp thoại mở tệp trong plist cũ mất.
+  - Windows: lối tắt Start menu mang AppUserModelID mới; ghim taskbar cũ có thể không nhận bản mới (`B7`).
+  - Tiến trình đổi tên thành `thoixao`: `e2e/wdio.conf.mjs`, `ci.yml`, `check-scope*.mjs` đổi cùng story.
+- **Phương án bị loại:**
+  - **Dời `$APPDATA` thay vì chép:** không để lại đường lui cho bản cũ còn cài. Ice loại 2026-12-07.
+  - **Giữ service keychain cũ mãi:** người dùng không thấy tên service, nhưng hằng `KEYCHAIN_SERVICE` khác `identifier` mãi mãi. Ice loại.
+  - **Chuyển khoá lúc khởi động:** đường đọc chỉ biết một service, nhưng người có khoá gặp hộp thoại quyền macOS ngay khi mở app, trước khi biết nó để làm gì. Ice chọn chuyển lười 2026-12-07.
+  - **Giữ `~/Documents/AuraTranslate` cho người đã có thư viện, chỉ đổi mặc định cho cài mới:** hai giá trị mặc định cùng sống, mỗi máy một kiểu. Ice loại.
+  - **`identifier` nguyên văn `thoixao.ztavi.com`:** cú pháp hợp lệ nhưng ngược quy ước tên miền đảo ngược của Apple và Tauri. Ice chọn `com.ztavi.thoixao`.
+
+  → bằng chứng:
+  - Ý định đã ký: `ad-brief-doi-dinh-danh-thoixao.md` §3 (năm câu), Ice chốt `identifier` và thời điểm chuyển khoá 2026-12-07.
+  - Đo (máy Ice, macOS x86_64, 2026-12-07): `~/Library/Application Support/com.auratranslate.desktop` 2,6 MB gồm `global.db` (+`-wal`/`-shm`), 14 tệp `global.db.bak-v*`, `library-index.db`, `quick-translation.db`. `~/Library/WebKit/com.auratranslate.desktop/WebsiteData/LocalStorage` và `IndexedDB` 0 B (`localStorage` bị cấm, Story 1.19 Quyết định #1c). Plist `com.auratranslate.desktop` chỉ giữ trạng thái `NSOpenPanel`. `codesign -dv /Applications/AuraTranslate.app`: *code object is not signed at all* (bản 1.2.0, `CFBundleIdentifier` `com.auratranslate.desktop`). Mục keychain `svce` `com.auratranslate.desktop`, `acct` `ai_provider_api_key`, đọc thuộc tính bằng `security find-generic-password` không kèm `-g`.
+  - Mã đọc ở `0967b3bb`: `src-tauri/src/lib.rs` (`setup()`: `open_global_store` → `open_library_index` → `open_quick_translation`), `src-tauri/src/commands/project/mod.rs` (`default_library_root`, `resolve_library_root_from`), `src-tauri/src/core/library/indexer.rs` (`rebuild`, `mark_all_orphaned_for_missing_root`, nhận Tác phẩm dời chỗ theo `work_id`), `src-tauri/src/core/store/schema.rs` (`library_orphan.atproj_path` tuyệt đối), `src-tauri/wix/main.wxs:207`.
+  - **Chưa đo, thuộc nghiệm thu của story:** (i) macOS, bản mới đọc mục keychain service cũ do bản chưa ký tạo: có bật hộp thoại quyền không, và xoá mục cũ có bật lần nữa không; (ii) nâng một bản 1.4.0 đã cài lên bản mới trên macOS, đủ ba di trú; (iii) cùng lượt đó trên Windows: `%APPDATA%`, thư mục Library, Credential Manager, exe đổi tên dưới `upgradeCode` ghim, ghim taskbar (`B7`).
 
 ## Consistency Conventions
 
