@@ -1843,7 +1843,7 @@
   "attribution.legal_software_body": "Thôi Xao phát hành theo GPL v3. Phần dữ liệu mang phép riêng do tác giả cấp, hoặc còn trong bản quyền, không nằm trong GPL v3 — hàng tương ứng ở bảng trên nói rõ điều đó.",
   "attribution.legal_owner_title": "Dành cho chủ sở hữu một nguồn ở đây",
   "attribution.legal_owner_body": "Các lớp đánh dấu gỡ rời được đóng gói tách rời có chủ ý: gỡ một lớp là xoá một tệp dữ liệu, không đổi mã và không làm hỏng chức năng tra cứu. Yêu cầu gỡ bỏ được thực hiện ở bản phát hành kế tiếp. Liên hệ qua mục Issues của dự án:",
-  "attribution.legal_owner_contact": "github.com/vannamhh/AuraTranslate/issues",
+  "attribution.legal_owner_contact": "github.com/vannamhh/ThoiXao/issues",
   "attribution.license_open": "Giấy phép mở",
   "attribution.license_public_domain": "Phạm vi công cộng",
   "attribution.license_copyrighted": "Còn trong bản quyền — đọc kỹ phần ghi công bên cạnh",

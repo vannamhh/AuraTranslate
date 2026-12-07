@@ -72,7 +72,7 @@ const SHA256_RE = /^[0-9a-f]{64}$/
 // đó (vd. `https://evil.example.com/x/releases/download/dict-v1/...`). URL này là thứ
 // sẽ được TẢI XUỐNG máy người dùng thật (AC3), nên phải ghim đúng repo đã ghi trong
 // §Trạng thái repo hiện tại của story (`git remote origin`) — Review Findings Group C.
-const URL_RE = /^https:\/\/github\.com\/vannamhh\/AuraTranslate\/releases\/download\/dict-v/
+const URL_RE = /^https:\/\/github\.com\/vannamhh\/ThoiXao\/releases\/download\/dict-v/
 
 /**
  * @param {string} label

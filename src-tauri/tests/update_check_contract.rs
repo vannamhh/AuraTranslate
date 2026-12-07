@@ -48,6 +48,7 @@ fn open_store(dir: &std::path::Path) -> Store {
 struct Fake {
     base: String,
     hits: Arc<AtomicUsize>,
+    request_lines: Arc<std::sync::Mutex<Vec<String>>>,
 }
 
 fn serve(status: &'static str, body: String, delay: Duration) -> Fake {
@@ -55,12 +56,18 @@ fn serve(status: &'static str, body: String, delay: Duration) -> Fake {
     let base = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
     let hits = Arc::new(AtomicUsize::new(0));
     let counter = hits.clone();
+    let request_lines = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let seen = request_lines.clone();
     std::thread::spawn(move || {
         for stream in listener.incoming() {
             let Ok(mut stream) = stream else { return };
             counter.fetch_add(1, Ordering::SeqCst);
             let mut buf = [0u8; 4096];
-            let _ = stream.read(&mut buf);
+            let n = stream.read(&mut buf).unwrap_or(0);
+            let head = String::from_utf8_lossy(&buf[..n]);
+            seen.lock()
+                .unwrap()
+                .push(head.lines().next().unwrap_or("").to_owned());
             std::thread::sleep(delay);
             let reply = format!(
                 "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
@@ -69,7 +76,11 @@ fn serve(status: &'static str, body: String, delay: Duration) -> Fake {
             let _ = stream.write_all(reply.as_bytes());
         }
     });
-    Fake { base, hits }
+    Fake {
+        base,
+        hits,
+        request_lines,
+    }
 }
 
 fn releases(tags: &[(&str, bool, bool)]) -> String {
@@ -262,6 +273,20 @@ fn a_missing_store_is_a_store_error_not_a_connection() {
 }
 
 #[test]
+fn the_release_list_is_requested_by_repository_id_so_a_repo_rename_cannot_turn_it_into_a_301() {
+    let fake = serve(
+        "200 OK",
+        releases(&[("v0.2.0", false, false)]),
+        Duration::ZERO,
+    );
+    check(&fake).unwrap();
+    assert_eq!(
+        fake.request_lines.lock().unwrap().as_slice(),
+        ["GET /repositories/1321111283/releases?per_page=100 HTTP/1.1"]
+    );
+}
+
+#[test]
 fn the_release_page_is_built_from_the_parsed_version_and_bad_patterns_open_nothing() {
     let opened = std::cell::RefCell::new(Vec::<String>::new());
     let open = |url: &str| {
@@ -271,7 +296,7 @@ fn the_release_page_is_built_from_the_parsed_version_and_bad_patterns_open_nothi
     open_release_page("0.2.0", &open).unwrap();
     assert_eq!(
         opened.borrow().as_slice(),
-        ["https://github.com/vannamhh/AuraTranslate/releases/tag/v0.2.0"]
+        ["https://github.com/vannamhh/ThoiXao/releases/tag/v0.2.0"]
     );
     for bad in [
         "../x",

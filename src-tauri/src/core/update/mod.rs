@@ -4,8 +4,10 @@
 use std::time::Duration;
 
 pub const RELEASES_API_BASE: &str = "https://api.github.com";
-const RELEASES_PATH: &str = "/repos/vannamhh/AuraTranslate/releases?per_page=100";
-const RELEASE_PAGE_PREFIX: &str = "https://github.com/vannamhh/AuraTranslate/releases/tag/";
+/// By repository id, not owner/name: after a rename GitHub answers the name path with a 301, which
+/// this client never follows.
+const RELEASES_PATH: &str = "/repositories/1321111283/releases?per_page=100";
+const RELEASE_PAGE_PREFIX: &str = "https://github.com/vannamhh/ThoiXao/releases/tag/";
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
 const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;

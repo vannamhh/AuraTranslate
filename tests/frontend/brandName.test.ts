@@ -11,9 +11,9 @@ function stringValues(node: unknown, out: string[] = []): string[] {
 }
 
 describe('display name', () => {
-  it('no vi.json value still says AuraTranslate except the repository path', () => {
+  it('no vi.json value still says AuraTranslate', () => {
     const values = stringValues(JSON.parse(readFileSync(join(root, 'src/i18n/vi.json'), 'utf8')))
-    const stale = values.filter((v) => v.replace('vannamhh/AuraTranslate', '').includes('AuraTranslate'))
+    const stale = values.filter((v) => v.includes('AuraTranslate'))
     expect(stale).toEqual([])
   })
 

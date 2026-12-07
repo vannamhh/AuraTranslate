@@ -3445,7 +3445,7 @@ fn install_guide_keeps_its_sections_checksum_commands_and_every_image() {
     let notes = fs::read_to_string(root.join(".github").join("release-notes.md"))
         .expect("read .github/release-notes.md");
     assert!(
-        notes.contains("https://github.com/vannamhh/AuraTranslate/blob/master/INSTALL.md"),
+        notes.contains("https://github.com/vannamhh/ThoiXao/blob/master/INSTALL.md"),
         "ghi chú phát hành phải liên kết tới INSTALL.md"
     );
     assert!(

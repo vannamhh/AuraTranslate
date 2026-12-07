@@ -77,7 +77,7 @@
 #
 # ✅ Tái lập: bốn SHA-256 dưới đây là của MỘT lượt dựng 2026-11-14; chưa chạy lượt thứ hai
 # (test fixture `two_builds_from_the_same_raw_tree_produce_identical_checksums` xanh).
-url            = "https://github.com/vannamhh/AuraTranslate/releases/download/dict-v4/dict-core.db"
+url            = "https://github.com/vannamhh/ThoiXao/releases/download/dict-v4/dict-core.db"
 sha256         = "53d99afc8c327f3af27cf4512781c157e56478d2c6d896da9029370f417af731"
 source_version = "cvdict@c379d909e3 (2026-08-04) · cc-cedict@2026-08-04 · unihan@17.0.0 · viwiktionary@2026-08-04 · en-wiktionary@2026-08-04 · viwiktionary-en@2026-08-04 · en-wiktionary-vi@2026-08-06"
 
@@ -86,13 +86,13 @@ source_version = "cvdict@c379d909e3 (2026-08-04) · cc-cedict@2026-08-04 · unih
 # tệp thuộc MỘT thế hệ dữ liệu (§Quyết định #6 của Story 1.9/1.10).
 [[detachable]]
 name           = "thieu-chuu"
-url            = "https://github.com/vannamhh/AuraTranslate/releases/download/dict-v5/dict-thieu-chuu.db"
+url            = "https://github.com/vannamhh/ThoiXao/releases/download/dict-v5/dict-thieu-chuu.db"
 sha256         = "4248e69c08c9d300ff8d749f47be657bb8af641f9235b552a4d03c7483415958"
 source_version = "catusf/tudien@2.2 (2022-10-10)"
 
 [[detachable]]
 name           = "vietphrase"
-url            = "https://github.com/vannamhh/AuraTranslate/releases/download/dict-v5/dict-vietphrase.db"
+url            = "https://github.com/vannamhh/ThoiXao/releases/download/dict-v5/dict-vietphrase.db"
 sha256         = "d66e3c6116dc739460e236d584ec573ff915a2af513b7c1b3e796d453e68af58"
 source_version = "truyencuatui/VietPhrase@master (tải 2026-08-05, chuyển UTF-8)"
 
@@ -103,7 +103,7 @@ source_version = "truyencuatui/VietPhrase@master (tải 2026-08-05, chuyển UTF
 # `assets/licenses/tran-van-chanh.txt` và `sources_meta::TRAN_VAN_CHANH` (AC8).
 [[detachable]]
 name           = "tran-van-chanh"
-url            = "https://github.com/vannamhh/AuraTranslate/releases/download/dict-v5/dict-tran-van-chanh.db"
+url            = "https://github.com/vannamhh/ThoiXao/releases/download/dict-v5/dict-tran-van-chanh.db"
 sha256         = "6aead4afb1949451fd3aad083c7b0a028d60c13a1939a1c6ac28d6f69c37ea9f"
 source_version = "catusf/tudien@a7dd918ecc67de8c2d15034f885d919b9295eba4 (2025-12-19)"
 
@@ -113,6 +113,6 @@ source_version = "catusf/tudien@a7dd918ecc67de8c2d15034f885d919b9295eba4 (2025-1
 # Xem `assets/licenses/dao-duy-anh.txt` và `sources_meta::DAO_DUY_ANH`.
 [[detachable]]
 name           = "dao-duy-anh"
-url            = "https://github.com/vannamhh/AuraTranslate/releases/download/dict-v5/dict-dao-duy-anh.db"
+url            = "https://github.com/vannamhh/ThoiXao/releases/download/dict-v5/dict-dao-duy-anh.db"
 sha256         = "9a1442b3bb917458a1267df8ccddbc8cfc20f753c5caef2ef88596a554514257"
 source_version = "OCR dự án từ archive.org han-viet-tu-dien-gian-yeu-dao-duy-anh (bản 2009), soát 2026-12-01, sha256 final.jsonl 65df5f6c86d8"

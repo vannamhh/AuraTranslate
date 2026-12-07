@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  const releases = 'https://github.com/vannamhh/AuraTranslate/releases/tag/v1.1.0';
+  const releases = 'https://github.com/vannamhh/ThoiXao/releases/tag/v1.1.0';
   const primaryDownload = document.getElementById('primary-download-btn');
   primaryDownload.href = releases;
   const platform = navigator.userAgent.toLowerCase();

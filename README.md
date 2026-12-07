@@ -7,4 +7,4 @@
 
 Thôi Xao là không gian dịch Anh, Trung sang Việt chạy hoàn toàn ngoại tuyến trên máy: tra từ điển đi kèm, biên tập bản dịch song song với nguyên văn, quản lý thuật ngữ và xuất bản dịch. Mã nguồn mở theo GPL-3.0-or-later.
 
-Hướng dẫn cài đặt cho macOS và Windows: [INSTALL.md](INSTALL.md). Bản cài nằm ở trang [Releases](https://github.com/vannamhh/AuraTranslate/releases).
+Hướng dẫn cài đặt cho macOS và Windows: [INSTALL.md](INSTALL.md). Bản cài nằm ở trang [Releases](https://github.com/vannamhh/ThoiXao/releases).
