@@ -159,7 +159,7 @@ pub fn not_a_zip() -> Vec<u8> {
 /// *"For now only PNG is supported"*), nên không có cách nào bảo nó sinh ra một media `.bmp`.
 /// Một fixture cho ca NGOÀI danh mục vì thế phải tự dựng zip.
 ///
-/// Gói này chỉ mang ba mục mà [`auratranslate_lib::core::docx::read_docx`] thật sự đọc
+/// Gói này chỉ mang ba mục mà [`thoixao_lib::core::docx::read_docx`] thật sự đọc
 /// (`word/document.xml`, `word/_rels/document.xml.rels`, `word/media/image1.bmp`) — cố ý
 /// KHÔNG kèm `[Content_Types].xml`/`_rels/.rels`: bộ đọc của ta không mở hai tệp đó, và một
 /// fixture chở thêm thứ không ai đọc chỉ làm mờ điều đang được kiểm.
@@ -193,7 +193,7 @@ pub fn image_unsupported_mime() -> Vec<u8> {
 
 /// Đóng gói một danh sách mục (đường dẫn, byte) thành một zip tối giản — helper DÙNG CHUNG
 /// cho mọi fixture dựng tay cần nhiều hơn hai mục. Chỉ liệt đúng những mục mà
-/// [`auratranslate_lib::core::docx::read_docx`] thật sự đọc — cố ý KHÔNG kèm
+/// [`thoixao_lib::core::docx::read_docx`] thật sự đọc — cố ý KHÔNG kèm
 /// `[Content_Types].xml`/`_rels/.rels` (bộ đọc không mở hai tệp đó, xem doc-comment
 /// `image_unsupported_mime`).
 fn pack_zip_entries(entries: &[(&str, &[u8])]) -> Vec<u8> {

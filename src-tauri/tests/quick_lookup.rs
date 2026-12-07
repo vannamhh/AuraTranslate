@@ -9,9 +9,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::dict::{QuickLookupResponse, quick_lookup};
-use auratranslate_lib::core::dict::pinyin::pinyin_key;
-use auratranslate_lib::core::dict::{DictLayers, QuickGroup, QuickGroupId, QuickStatus};
+use thoixao_lib::commands::dict::{QuickLookupResponse, quick_lookup};
+use thoixao_lib::core::dict::pinyin::pinyin_key;
+use thoixao_lib::core::dict::{DictLayers, QuickGroup, QuickGroupId, QuickStatus};
 
 struct Entry {
     lang: &'static str,
@@ -669,7 +669,7 @@ fn bench_quick_lookup_on_the_real_dictionaries() {
         }
     }
     if std::env::var("AURA_QUICK_BREAKDOWN").is_ok() {
-        use auratranslate_lib::core::dict::{pinyin_group, vietnamese_to_chinese_group};
+        use thoixao_lib::core::dict::{pinyin_group, vietnamese_to_chinese_group};
         let none = BTreeSet::new();
         for query in shapes.iter().flat_map(|s| s.iter().copied()) {
             let t = std::time::Instant::now();
@@ -759,7 +759,7 @@ fn a_query_that_is_pinyin_and_vietnamese_keeps_every_group() {
 
 #[test]
 fn vietnamese_syllables_pass_the_gate_and_english_words_do_not() {
-    use auratranslate_lib::core::dict::syllables::could_be_vietnamese;
+    use thoixao_lib::core::dict::syllables::could_be_vietnamese;
     for query in [
         "an",
         "ma",

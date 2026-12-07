@@ -5,29 +5,29 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::chapter::merge_chapters;
-use auratranslate_lib::commands::export::{
+use thoixao_lib::commands::chapter::merge_chapters;
+use thoixao_lib::commands::export::{
     PendingReviewerImportState, ReviewerImportSummaryWire, export_docx_two_column,
     reviewer_harvest_refresh, reviewer_import_confirm, reviewer_import_preview,
 };
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
-use auratranslate_lib::core::export::ExportContent;
-use auratranslate_lib::core::export::{
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
+use thoixao_lib::core::export::ExportContent;
+use thoixao_lib::core::export::{
     ExportScope, HarvestFinding, ImageMode, harvest_work, join, read_alignment, read_review_copy,
 };
-use auratranslate_lib::core::glossary::{
+use thoixao_lib::core::glossary::{
     Category, GlossaryTier, TermOrigin, add_manual_term, approve_candidate,
     confirmed_terms_for_injection, load_tier, pending_candidates, reject_candidate,
 };
-use auratranslate_lib::core::matching::MatchLang;
-use auratranslate_lib::core::store::{PROJECT_MIGRATIONS, Store, StoreSpec, Transaction};
+use thoixao_lib::core::matching::MatchLang;
+use thoixao_lib::core::store::{PROJECT_MIGRATIONS, Store, StoreSpec, Transaction};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-harvest-{}-{}-{}",
+        "thoixao-harvest-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -583,7 +583,7 @@ fn a_failed_harvest_keeps_the_import_and_reports_its_own_error() {
         summary
             .harvest_error
             .as_ref()
-            .map(auratranslate_lib::core::i18n::IpcError::code),
+            .map(thoixao_lib::core::i18n::IpcError::code),
         Some("export.harvest_failed")
     );
     assert_eq!(summary.chapter_count, 1);
@@ -609,7 +609,7 @@ fn a_missing_global_store_is_a_harvest_error_not_a_silent_zero() {
         summary
             .harvest_error
             .as_ref()
-            .map(auratranslate_lib::core::i18n::IpcError::code),
+            .map(thoixao_lib::core::i18n::IpcError::code),
         Some("export.harvest_failed")
     );
     drop(global);

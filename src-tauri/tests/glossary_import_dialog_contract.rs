@@ -19,24 +19,24 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::glossary::{
+use thoixao_lib::commands::glossary::{
     PendingImportState, clear_pending_import_for_tier, first_issue_or_unknown,
     glossary_cancel_import, glossary_confirm_import, glossary_export_tier,
     glossary_export_tier_after_dialog, glossary_open_import_preview,
 };
-use auratranslate_lib::commands::project::create_work_from_text;
-use auratranslate_lib::core::glossary::{
+use thoixao_lib::commands::project::create_work_from_text;
+use thoixao_lib::core::glossary::{
     Category, ConflictDecision, GlossaryTier, ParseIssue, add_manual_term, update_manual_term,
 };
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::store::{Store, StoreSpec};
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::store::{Store, StoreSpec};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-glossary-import-dialog-{}-{}-{}",
+        "thoixao-glossary-import-dialog-{}-{}-{}",
         std::process::id(),
         tag,
         n

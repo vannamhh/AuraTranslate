@@ -1700,7 +1700,7 @@ pub mod wire {
     /// 🔴 **`(async)` KHÔNG PHẢI TRANG TRÍ — thiếu nó là TREO ỨNG DỤNG.** Tauri chạy một
     /// `#[tauri::command]` ĐỒNG BỘ trên **luồng chính**; `blocking_save_file()`/
     /// `blocking_pick_file()` chặn ở đó, tức chặn đúng vòng lặp sự kiện mà hộp thoại đang
-    /// chờ ⇒ bế tắc, macOS báo *"Open and Save Panel Service (auratranslate) (Not
+    /// chờ ⇒ bế tắc, macOS báo *"Open and Save Panel Service (thoixao) (Not
     /// Responding)"*. Đo 2026-08-25 trên cửa sổ thật của Ice.
     ///
     /// `#[tauri::command(async)]` trên một hàm ĐỒNG BỘ đưa thân hàm sang một luồng worker của
@@ -1789,7 +1789,7 @@ pub mod wire {
     /// 🔴 **`(async)` KHÔNG PHẢI TRANG TRÍ — thiếu nó là TREO ỨNG DỤNG.** Tauri chạy một
     /// `#[tauri::command]` ĐỒNG BỘ trên **luồng chính**; `blocking_save_file()`/
     /// `blocking_pick_file()` chặn ở đó, tức chặn đúng vòng lặp sự kiện mà hộp thoại đang
-    /// chờ ⇒ bế tắc, macOS báo *"Open and Save Panel Service (auratranslate) (Not
+    /// chờ ⇒ bế tắc, macOS báo *"Open and Save Panel Service (thoixao) (Not
     /// Responding)"*. Đo 2026-08-25 trên cửa sổ thật của Ice.
     ///
     /// `#[tauri::command(async)]` trên một hàm ĐỒNG BỘ đưa thân hàm sang một luồng worker của

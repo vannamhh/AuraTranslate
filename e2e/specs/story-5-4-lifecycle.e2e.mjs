@@ -25,7 +25,7 @@
  *    trong CÙNG một Tác phẩm, thứ chưa có đường sản phẩm nào tạo (Epic 6). Ca đó ở lại
  *    `lifecycle_contract.rs` (chèn Chương qua SQL trực tiếp).
  * 3. Spec này ghi vào thư mục gốc Library TẠM do `wdio.conf.mjs` cấp qua
- *    `AURATRANSLATE_E2E_LIBRARY_ROOT` — cùng khuôn `story-5-3-rescan.e2e.mjs`.
+ *    `THOIXAO_E2E_LIBRARY_ROOT` — cùng khuôn `story-5-3-rescan.e2e.mjs`.
  *
  * 🔵 **SỬA (2026-08-28, Story 5.6)** — ba móc `.works-block .works-list .works-row` đổi
  * thành `.works-block .works-grid .work-cell`: Story 5.6 đổi danh sách phẳng của Story 5.4

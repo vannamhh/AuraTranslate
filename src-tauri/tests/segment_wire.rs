@@ -5,19 +5,17 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::project::{OpenWork, OpenWorkState, create_work_from_text};
-use auratranslate_lib::commands::segment::{
-    TRANSLATION_ORIGIN_OTHER, read_open_chapter_segments, wire,
-};
 use tauri::Manager as _;
 use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
+use thoixao_lib::commands::project::{OpenWork, OpenWorkState, create_work_from_text};
+use thoixao_lib::commands::segment::{TRANSLATION_ORIGIN_OTHER, read_open_chapter_segments, wire};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-segment-wire-{}-{}-{}",
+        "thoixao-segment-wire-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -104,8 +102,8 @@ impl Harness {
         text: &str,
         force: bool,
     ) -> Result<
-        auratranslate_lib::commands::segment::PromoteAiTranslationOutcome,
-        auratranslate_lib::core::i18n::IpcError,
+        thoixao_lib::commands::segment::PromoteAiTranslationOutcome,
+        thoixao_lib::core::i18n::IpcError,
     > {
         wire::promote_ai_translation(
             self.app.handle().clone(),

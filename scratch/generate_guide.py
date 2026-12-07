@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-AuraTranslate Comprehensive Guide Generator
-Assembles all sections into auratranslate-guide.html strictly adhering to IBM Carbon Design System v11.
+ThoiXao Comprehensive Guide Generator
+Assembles all sections into thoixao-guide.html strictly adhering to IBM Carbon Design System v11.
 """
 
 import os
@@ -18,7 +18,7 @@ from part_ch6_ch7_ch8 import get_chapters_6_7_8
 from part_ch9_ch10_ch11 import get_chapters_9_10_11
 from part_ch12_ch13_ch14 import get_chapters_12_13_14
 
-OUTPUT_FILE = "/Users/hoangnam/LocalSites/addon/AuraTranslate/auratranslate-guide.html"
+OUTPUT_FILE = "/Users/hoangnam/LocalSites/addon/AuraTranslate/thoixao-guide.html"
 
 def get_css():
     return """<!DOCTYPE html>
@@ -26,7 +26,7 @@ def get_css():
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AuraTranslate — Sổ tay Hướng dẫn Toàn diện & Mô tả Chức năng v2.0</title>
+  <title>ThoiXao — Sổ tay Hướng dẫn Toàn diện & Mô tả Chức năng v2.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -821,7 +821,7 @@ def get_css():
 """
 
 def main():
-    print("Generating comprehensive AuraTranslate guide...")
+    print("Generating comprehensive ThoiXao guide...")
     content = []
     content.append(get_css())
     content.append(get_header_and_sidenav())

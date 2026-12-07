@@ -6,22 +6,22 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, Once};
 
-use auratranslate_lib::commands::aiconfig::{ai_config_delete_key, ai_config_save_key};
-use auratranslate_lib::commands::aitranslate::PreparedTranslateCall;
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
-use auratranslate_lib::commands::proofread::{
+use thoixao_lib::commands::aiconfig::{ai_config_delete_key, ai_config_save_key};
+use thoixao_lib::commands::aitranslate::PreparedTranslateCall;
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
+use thoixao_lib::commands::proofread::{
     AiProofreadEventWire, AiProofreadOutcomeWire, PreparedProofreadBatch, PreparedProofreadRun,
     PreparedProofreadSegment, ProofreadPrepareOutcome, ProofreadRunError, prepare_proofread_call,
     run_proofread_call,
 };
-use auratranslate_lib::commands::segment::{
+use thoixao_lib::commands::segment::{
     ChapterSegment, confirm_segment, promote_ai_translation, read_open_chapter_segments,
     set_segment_omitted,
 };
-use auratranslate_lib::core::aiconfig::{AiConfigField, AiConfigTier, write_field};
-use auratranslate_lib::core::i18n::IpcError;
-use auratranslate_lib::core::store::{Store, StoreSpec};
-use auratranslate_lib::ports::translation_provider::{
+use thoixao_lib::core::aiconfig::{AiConfigField, AiConfigTier, write_field};
+use thoixao_lib::core::i18n::IpcError;
+use thoixao_lib::core::store::{Store, StoreSpec};
+use thoixao_lib::ports::translation_provider::{
     TranslateOutcome, TranslateRequest, TranslateUsage, TranslationProvider,
 };
 
@@ -31,7 +31,7 @@ static KEYCHAIN_TEST_LOCK: Mutex<()> = Mutex::new(());
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-ai-proofread-{}-{tag}-{n}",
+        "thoixao-ai-proofread-{}-{tag}-{n}",
         std::process::id()
     ));
     let _ = fs::remove_dir_all(&dir);
@@ -464,7 +464,7 @@ fn a_single_malformed_reply_is_the_reply_malformed_error_not_a_silent_done() {
         (1, Some(0))
     );
     assert_eq!(batches[0]["usage"]["total_tokens"], 2);
-    let err = auratranslate_lib::commands::proofread::reply_malformed_error();
+    let err = thoixao_lib::commands::proofread::reply_malformed_error();
     assert_eq!(err.code(), "ai_proofread.reply_malformed");
     assert!(err.retryable());
 }

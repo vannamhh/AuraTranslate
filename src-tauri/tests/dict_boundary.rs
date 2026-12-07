@@ -347,7 +347,7 @@ fn exactly_one_definition_of_is_han_exists_under_src_tauri() {
          trong khi `tools/dict-build` có 7, và bản hẹp hơn đọc `𠧜` (U+209DC) thành \
          *\"không phải chữ Hán\"* ⇒ truy vấn đi SANG đường tiếng Anh và trả RỖNG, KHÔNG \
          lỗi.\n\n\
-         Đường sửa: gọi `auratranslate_lib::core::dict::is_han`. ĐỪNG chép bảng dải.",
+         Đường sửa: gọi `thoixao_lib::core::dict::is_han`. ĐỪNG chép bảng dải.",
         carriers.len()
     );
 }

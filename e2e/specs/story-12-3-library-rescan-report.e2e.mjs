@@ -52,7 +52,7 @@ async function changeNames(kind) {
 }
 
 describe('rescan report in the real window', () => {
-  const libraryRoot = process.env.AURATRANSLATE_E2E_LIBRARY_ROOT
+  const libraryRoot = process.env.THOIXAO_E2E_LIBRARY_ROOT
   const dirOf = (name) => join(libraryRoot, `${name}.atproj`)
   const renamedMover = () => join(libraryRoot, `${MOVER}-renamed.atproj`)
 

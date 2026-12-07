@@ -48,7 +48,7 @@ function run(command, args, env) {
 run(CARGO, ['build', '--locked', '--features', 'wdio', '--manifest-path', 'src-tauri/Cargo.toml'], {})
 run(NPX, ['wdio', 'run', 'e2e/wdio.conf.mjs', '--spec', SPEC], {
   TAURI_WEBDRIVER_PORT: PORT,
-  AURATRANSLATE_CAPTURE_OUT: join(REPO_ROOT, 'website', 'assets', 'screenshots'),
-  AURATRANSLATE_CAPTURE_CONTENT: join(REPO_ROOT, 'website', 'assets', 'screenshots', 'sample-content.json'),
+  THOIXAO_CAPTURE_OUT: join(REPO_ROOT, 'website', 'assets', 'screenshots'),
+  THOIXAO_CAPTURE_CONTENT: join(REPO_ROOT, 'website', 'assets', 'screenshots', 'sample-content.json'),
 })
 console.log('[capture] done: website/assets/screenshots/*.png rewritten')

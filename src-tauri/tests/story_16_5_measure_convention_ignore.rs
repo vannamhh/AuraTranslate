@@ -12,10 +12,10 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use auratranslate_lib::commands::convention::{ConventionMatcherState, convention_scan_chapter};
-use auratranslate_lib::commands::project::create_work_from_text;
-use auratranslate_lib::core::convention::{Rule, RuleTier, rule_key, signature_of};
-use auratranslate_lib::core::store::{Store, StoreSpec, Transaction};
+use thoixao_lib::commands::convention::{ConventionMatcherState, convention_scan_chapter};
+use thoixao_lib::commands::project::create_work_from_text;
+use thoixao_lib::core::convention::{Rule, RuleTier, rule_key, signature_of};
+use thoixao_lib::core::store::{Store, StoreSpec, Transaction};
 
 const RULES: usize = 2_000;
 const SENTENCES: usize = 9_850;
@@ -102,7 +102,7 @@ fn measure_convention_scan_with_remembered_places() {
         REMEMBERED - hits.len()
     );
 
-    let dir = std::env::temp_dir().join(format!("auratranslate-story16-5-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoixao-story16-5-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("scratch dir");
     let global =

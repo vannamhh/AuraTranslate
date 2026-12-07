@@ -6,17 +6,17 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use auratranslate_lib::commands::aitranslate::{
+use thoixao_lib::commands::aitranslate::{
     PreparedTranslateCall, QuickBatchOutcomeWire, QuickBlockEventWire, QuickLookupWire,
     QuickMissingWire, QuickPrepareOutcome, QuickSurface, QuickTranslateError,
     QuickTranslateGeneration, QuickTranslateOutcomeWire, quick_lookup_many_wire, quick_translate,
     quick_translate_blocks,
 };
-use auratranslate_lib::core::quick_translation::{
+use thoixao_lib::core::quick_translation::{
     KeyGroup, QUICK_BATCH_MAX_BLOCKS, QUICK_BATCH_MAX_CHARS, QuickTranslationStore,
     batch_prefix_len, group_by_key,
 };
-use auratranslate_lib::ports::translation_provider::{
+use thoixao_lib::ports::translation_provider::{
     TranslateOutcome, TranslateRequest, TranslateUsage, TranslationProvider,
 };
 
@@ -25,7 +25,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-quick-batch-{}-{}-{}",
+        "thoixao-quick-batch-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -130,7 +130,7 @@ impl TranslationProvider for Fake {
     }
 }
 
-fn ready() -> Result<QuickPrepareOutcome, auratranslate_lib::core::i18n::IpcError> {
+fn ready() -> Result<QuickPrepareOutcome, thoixao_lib::core::i18n::IpcError> {
     Ok(QuickPrepareOutcome::Ready(PreparedTranslateCall {
         endpoint: "http://localhost/v1".to_owned(),
         model: "model-a".to_owned(),
@@ -710,12 +710,12 @@ fn channel_events() -> (
 
 #[test]
 fn the_wires_answer_busy_without_a_call_and_report_remembered_blocks_before_the_send() {
-    use auratranslate_lib::commands::aitranslate::wire;
-    use auratranslate_lib::commands::project::OpenWorkState;
-    use auratranslate_lib::core::aiconfig::{AiConfigField, write_field};
-    use auratranslate_lib::core::store::{Store, StoreSpec};
     use tauri::Manager as _;
     use tauri::test::{mock_builder, mock_context, noop_assets};
+    use thoixao_lib::commands::aitranslate::wire;
+    use thoixao_lib::commands::project::OpenWorkState;
+    use thoixao_lib::core::aiconfig::{AiConfigField, write_field};
+    use thoixao_lib::core::store::{Store, StoreSpec};
 
     let gdir = temp_dir("wire-g");
     let qdir = temp_dir("wire-q");
@@ -734,7 +734,7 @@ fn the_wires_answer_busy_without_a_call_and_report_remembered_blocks_before_the_
     app.manage(global);
     app.manage(quick_store);
     app.manage::<OpenWorkState>(Mutex::new(None));
-    app.manage(auratranslate_lib::commands::aitranslate::AiTranslateGeneration::default());
+    app.manage(thoixao_lib::commands::aitranslate::AiTranslateGeneration::default());
     app.manage(QuickTranslateGeneration::default());
     let handle = app.handle().clone();
     let runs = app.state::<QuickTranslateGeneration>().inner().clone();
@@ -744,7 +744,7 @@ fn the_wires_answer_busy_without_a_call_and_report_remembered_blocks_before_the_
     let busy = tauri::async_runtime::block_on(wire::quick_translate_blocks(
         handle.clone(),
         texts(&["da co", "moi"]),
-        auratranslate_lib::commands::aitranslate::QuickTranslateTrigger::Manual,
+        thoixao_lib::commands::aitranslate::QuickTranslateTrigger::Manual,
         false,
         2,
         channel,
@@ -762,7 +762,7 @@ fn the_wires_answer_busy_without_a_call_and_report_remembered_blocks_before_the_
     let reverse = tauri::async_runtime::block_on(wire::ai_context_reference_translate(
         handle.clone(),
         "cau".to_owned(),
-        auratranslate_lib::commands::aitranslate::QuickTranslateTrigger::Manual,
+        thoixao_lib::commands::aitranslate::QuickTranslateTrigger::Manual,
         4,
         false,
         tauri::ipc::Channel::<String>::new(|_| Ok(())),
@@ -775,7 +775,7 @@ fn the_wires_answer_busy_without_a_call_and_report_remembered_blocks_before_the_
     let result = tauri::async_runtime::block_on(wire::quick_translate_blocks(
         handle.clone(),
         texts(&["da co", "moi"]),
-        auratranslate_lib::commands::aitranslate::QuickTranslateTrigger::Manual,
+        thoixao_lib::commands::aitranslate::QuickTranslateTrigger::Manual,
         false,
         5,
         channel,

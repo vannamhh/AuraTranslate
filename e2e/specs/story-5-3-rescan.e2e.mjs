@@ -25,7 +25,7 @@
  *    chập chờn theo tốc độ đĩa của người chạy. Vế cấu trúc (`(async)`) đã có cổng
  *    `config_invariants.rs`; vế cảm nhận ở lại §Manual checks.
  * 3. Spec này **ghi vào thư mục gốc Library TẠM** do `wdio.conf.mjs` cấp qua
- *    `AURATRANSLATE_E2E_LIBRARY_ROOT`. Nó `expect` biến đó có mặt TRƯỚC khi chạm đĩa —
+ *    `THOIXAO_E2E_LIBRARY_ROOT`. Nó `expect` biến đó có mặt TRƯỚC khi chạm đĩa —
  *    thiếu nó thì dừng ngay, không đoán một đường dẫn.
  */
 
@@ -103,7 +103,7 @@ async function orphanLine() {
 }
 
 describe('Story 5.3 · FR99 — quét lại thư mục trong cửa sổ thật', () => {
-  const libraryRoot = process.env.AURATRANSLATE_E2E_LIBRARY_ROOT
+  const libraryRoot = process.env.THOIXAO_E2E_LIBRARY_ROOT
   /** Nơi cất `.atproj` khi mô phỏng "người dùng chuyển nó ra ngoài thư viện". */
   let parkingLot
   let workDir

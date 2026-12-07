@@ -6,16 +6,14 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::project::{
+use docx_rs::{Docx, Paragraph, Run, Table, TableCell, TableRow};
+use thoixao_lib::commands::project::{
     PendingImportSourceState, confirm_import_with_encoding, preview_docx_import_shape,
     switch_docx_import_shape,
 };
-use auratranslate_lib::core::segment::bilingual::BilingualUnit;
-use auratranslate_lib::core::segment::import::{
-    DocxShape, docx_source_from_bytes, read_docx_source,
-};
-use auratranslate_lib::core::segment::pipeline::PipelineShape;
-use docx_rs::{Docx, Paragraph, Run, Table, TableCell, TableRow};
+use thoixao_lib::core::segment::bilingual::BilingualUnit;
+use thoixao_lib::core::segment::import::{DocxShape, docx_source_from_bytes, read_docx_source};
+use thoixao_lib::core::segment::pipeline::PipelineShape;
 
 fn para(text: &str) -> Paragraph {
     Paragraph::new().add_run(Run::new().add_text(text))
@@ -89,10 +87,8 @@ fn open(
     state: &PendingImportSourceState,
     path: &Path,
     source_lang: &str,
-) -> Result<
-    auratranslate_lib::commands::project::DocxImportPreviewWire,
-    auratranslate_lib::core::i18n::IpcError,
-> {
+) -> Result<thoixao_lib::commands::project::DocxImportPreviewWire, thoixao_lib::core::i18n::IpcError>
+{
     let source = read_docx_source(path).expect("read docx");
     let shape = source.detected;
     preview_docx_import_shape(
@@ -111,10 +107,8 @@ fn switch(
     state: &PendingImportSourceState,
     shape: DocxShape,
     source_lang: &str,
-) -> Result<
-    auratranslate_lib::commands::project::DocxImportPreviewWire,
-    auratranslate_lib::core::i18n::IpcError,
-> {
+) -> Result<thoixao_lib::commands::project::DocxImportPreviewWire, thoixao_lib::core::i18n::IpcError>
+{
     switch_docx_import_shape(
         state,
         shape,

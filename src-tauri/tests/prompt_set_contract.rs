@@ -22,16 +22,16 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::project::{OpenWork, create_work};
-use auratranslate_lib::commands::promptset::{
+use thoixao_lib::commands::project::{OpenWork, create_work};
+use thoixao_lib::commands::promptset::{
     PromptSetListWire, PromptSetTierWire, PromptSetWire, prompt_set_choice_get,
     prompt_set_choice_set, prompt_set_create, prompt_set_delete, prompt_set_list,
     prompt_set_rename, prompt_set_update_body,
 };
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::promptset::{PromptSetKind, PromptSetTier, PromptVariable};
-use auratranslate_lib::core::segment::pipeline::{ChapterInput, PipelineShape};
-use auratranslate_lib::core::store::{
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::promptset::{PromptSetKind, PromptSetTier, PromptVariable};
+use thoixao_lib::core::segment::pipeline::{ChapterInput, PipelineShape};
+use thoixao_lib::core::store::{
     GLOSSARY_ENTRY_DDL, IMPORT_CLEANUP_RULE_DDL, PROMPT_SET_DDL, Store, StoreSpec,
 };
 
@@ -40,7 +40,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-promptset-{}-{}-{}",
+        "thoixao-promptset-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -868,7 +868,7 @@ fn scan_markers_agrees_with_the_shared_marker_fixture() {
             .map(|v| v.as_str().expect("string"))
             .collect();
 
-        let warnings = auratranslate_lib::core::promptset::scan_markers(body);
+        let warnings = thoixao_lib::core::promptset::scan_markers(body);
 
         assert_eq!(
             warnings.unknown_markers, expected_unknown,
@@ -888,7 +888,7 @@ fn scan_markers_agrees_with_the_shared_marker_fixture() {
 }
 
 fn reopen_work(open: OpenWork) -> OpenWork {
-    let indexed = auratranslate_lib::core::library::indexer::IndexedWork {
+    let indexed = thoixao_lib::core::library::indexer::IndexedWork {
         work_id: open.meta.work_id.clone(),
         atproj_path: open.dir.clone(),
         name: open.meta.name.clone(),
@@ -902,7 +902,7 @@ fn reopen_work(open: OpenWork) -> OpenWork {
         chapter_done_count: open.meta.chapter_done_count,
     };
     drop(open);
-    auratranslate_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
+    thoixao_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
         .expect("mo lai tac pham")
 }
 
@@ -985,7 +985,7 @@ fn a_project_database_from_step_40_gains_the_chosen_name_column_as_null() {
     let root = temp_dir("choice-migration");
     let open = open_work_real(&root);
     open.store
-        .write(|tx: &auratranslate_lib::core::store::Transaction<'_>| {
+        .write(|tx: &thoixao_lib::core::store::Transaction<'_>| {
             tx.execute_batch(
                 "DROP INDEX idx_prompt_set_kind_name; \
                  CREATE UNIQUE INDEX idx_prompt_set_name ON prompt_set (name); \

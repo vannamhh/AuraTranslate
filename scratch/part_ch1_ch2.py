@@ -5,9 +5,9 @@ def get_chapters_1_and_2():
     return """
     <!-- Page Header -->
     <div style="margin-bottom: 32px;">
-      <h1 class="cds--page-title">Sổ tay Hướng dẫn Toàn diện AuraTranslate</h1>
+      <h1 class="cds--page-title">Sổ tay Hướng dẫn Toàn diện ThoiXao</h1>
       <p class="cds--page-subtitle">
-        Tài liệu đặc tả và hướng dẫn sử dụng chuyên sâu cho nền tảng dịch thuật ngoại tuyến AuraTranslate. 
+        Tài liệu đặc tả và hướng dẫn sử dụng chuyên sâu cho nền tảng dịch thuật ngoại tuyến ThoiXao. 
         Được thiết kế theo tiêu chuẩn <strong>IBM Carbon Design System v11</strong>, hướng đến dịch giả chuyên nghiệp, biên tập viên văn học và nhà nghiên cứu ngôn ngữ.
       </p>
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -22,12 +22,12 @@ def get_chapters_1_and_2():
     <section id="overview" style="margin-bottom: 60px;">
       <h2 class="cds--section-title">
         <span>01</span>
-        <span>Tổng quan AuraTranslate & Triết lý Thiết kế</span>
+        <span>Tổng quan ThoiXao & Triết lý Thiết kế</span>
       </h2>
       
       <p>
-        <strong>AuraTranslate</strong> là không gian làm việc dịch thuật và đối chiếu văn bản cao cấp, chạy độc lập trên máy tính cá nhân. 
-        Khác biệt hoàn toàn với các công cụ dịch web trực tuyến hay các phần mềm văn phòng thông thường, AuraTranslate được kiến tạo xung quanh nhu cầu cốt lõi của người dịch sách, truyện dài kỳ và tài liệu học thuật: <em>tốc độ phản hồi tức thì, bảo mật tuyệt đối, và khả năng kiểm soát tỉ mỉ từng câu dịch</em>.
+        <strong>ThoiXao</strong> là không gian làm việc dịch thuật và đối chiếu văn bản cao cấp, chạy độc lập trên máy tính cá nhân. 
+        Khác biệt hoàn toàn với các công cụ dịch web trực tuyến hay các phần mềm văn phòng thông thường, ThoiXao được kiến tạo xung quanh nhu cầu cốt lõi của người dịch sách, truyện dài kỳ và tài liệu học thuật: <em>tốc độ phản hồi tức thì, bảo mật tuyệt đối, và khả năng kiểm soát tỉ mỉ từng câu dịch</em>.
       </p>
 
       <div class="cds--grid-cards">
@@ -89,7 +89,7 @@ def get_chapters_1_and_2():
         <span>Mô hình Giao diện Trực quan & Bộ Mô phỏng Tương tác</span>
       </h2>
       <p>
-        Dưới đây là 4 bộ mô phỏng giao diện động thực tế của AuraTranslate. Bạn có thể tương tác trực tiếp với các nút bấm, chuyển đổi chế độ làm việc và xem cách phần mềm vận hành trực quan.
+        Dưới đây là 4 bộ mô phỏng giao diện động thực tế của ThoiXao. Bạn có thể tương tác trực tiếp với các nút bấm, chuyển đổi chế độ làm việc và xem cách phần mềm vận hành trực quan.
       </p>
 
       <!-- DEMO 1: WORKSPACE SIMULATOR -->
@@ -116,7 +116,7 @@ def get_chapters_1_and_2():
         <!-- Titlebar Mock -->
         <div class="aura-titlebar-mock">
           <div style="display: flex; align-items: center; gap: 12px;">
-            <span style="font-weight: 600; font-size: 13px;">AuraTranslate</span>
+            <span style="font-weight: 600; font-size: 13px;">ThoiXao</span>
             <div class="aura-modes-segmented">
               <div class="aura-mode-tab" onclick="switchSimMode('library')">📚 Thư viện (Mod+1)</div>
               <div class="aura-mode-tab active" onclick="switchSimMode('workspace')">✍️ Bàn dịch (Mod+2)</div>

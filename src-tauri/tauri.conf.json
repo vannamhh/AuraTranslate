@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "ThoiXao",
   "version": "1.4.0",
-  "identifier": "com.auratranslate.desktop",
+  "identifier": "com.ztavi.thoixao",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -34,6 +34,7 @@
   },
   "bundle": {
     "active": true,
+    "publisher": "ztavi",
     "targets": ["dmg", "msi"],
     "resources": {
       "resources/fonts/*.otf": "fonts/",

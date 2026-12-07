@@ -3,7 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const themeToggle = document.getElementById('theme-toggle');
   let savedTheme;
   try {
-    savedTheme = localStorage.getItem('auratranslate-theme');
+    savedTheme = localStorage.getItem('thoixao-theme');
   } catch {
     savedTheme = null;
   }
@@ -20,7 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const theme = htmlRoot.dataset.theme === 'dark' ? 'light' : 'dark';
     setTheme(theme);
     try {
-      localStorage.setItem('auratranslate-theme', theme);
+      localStorage.setItem('thoixao-theme', theme);
     } catch {
       return;
     }

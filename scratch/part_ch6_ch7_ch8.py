@@ -57,7 +57,7 @@ def get_chapters_6_7_8():
 
       <h3 class="cds--subsection-title">Lịch Sử Phiên Bản Từng Câu (Segment History)</h3>
       <p>
-        AuraTranslate ghi lại toàn bộ dấu vết sửa đổi của từng câu. Nhấp chuột phải chọn <strong>Lịch sử câu</strong> (<kbd>Mod+H</kbd>) để mở cửa sổ đối chiếu:
+        ThoiXao ghi lại toàn bộ dấu vết sửa đổi của từng câu. Nhấp chuột phải chọn <strong>Lịch sử câu</strong> (<kbd>Mod+H</kbd>) để mở cửa sổ đối chiếu:
       </p>
       <div class="cds--data-table-container">
         <table class="cds--data-table">
@@ -100,7 +100,7 @@ def get_chapters_6_7_8():
         <span>Tra Cứu Từ Điển Ngoại Tuyến Siêu Tốc</span>
       </h2>
       <p>
-        Tốc độ là yếu tố sống còn của dịch giả. Bộ công cụ tra cứu tích hợp sẵn trong AuraTranslate phản hồi với độ trễ <strong>dưới 50 mili-giây</strong> và hoạt động 100% không phụ thuộc vào kết nối mạng.
+        Tốc độ là yếu tố sống còn của dịch giả. Bộ công cụ tra cứu tích hợp sẵn trong ThoiXao phản hồi với độ trễ <strong>dưới 50 mili-giây</strong> và hoạt động 100% không phụ thuộc vào kết nối mạng.
       </p>
 
       <div class="cds--grid-cards">
@@ -158,7 +158,7 @@ def get_chapters_6_7_8():
         <span>Dịch AI Cá Nhân Hóa & Dịch Hàng Loạt (Batch Translation)</span>
       </h2>
       <p>
-        AuraTranslate tiếp cận Trí Tuệ Nhân Tạo theo phương châm: <em>AI là người trợ lý đắc lực phục vụ con người, không phải người thay thế</em>. 
+        ThoiXao tiếp cận Trí Tuệ Nhân Tạo theo phương châm: <em>AI là người trợ lý đắc lực phục vụ con người, không phải người thay thế</em>. 
         Mọi đề xuất dịch thuật của AI đều phải qua sự kiểm duyệt và phê duyệt của dịch giả.
       </p>
 
@@ -166,7 +166,7 @@ def get_chapters_6_7_8():
         <div class="cds--inline-notification__content">
           <div class="cds--inline-notification__title">Lưu ý quan trọng về các nhà cung cấp AI:</div>
           <div>
-            AuraTranslate tích hợp trực tiếp các nhà cung cấp AI hàng đầu: 
+            ThoiXao tích hợp trực tiếp các nhà cung cấp AI hàng đầu: 
             <strong>Anthropic Claude</strong> (Claude 3.5 Sonnet / Haiku / Opus), 
             <strong>Google Gemini</strong> (Gemini 1.5 Pro / Flash), 
             <strong>OpenAI</strong> (GPT-4o, GPT-4o-mini), 
@@ -194,7 +194,7 @@ def get_chapters_6_7_8():
             <span class="cds--tag cds--tag--purple">Tự Động Cả Chương</span>
           </div>
           <p>
-            Chọn chức năng <strong>Dịch hàng loạt chương này</strong>: AuraTranslate sẽ tự động gửi từng đợt câu đến AI, đưa kết quả vào ô dịch và tự động lưu. Bạn có thể thảnh thơi nhâm nhi tách cà phê trong lúc máy dịch hàng trăm câu liên tục.
+            Chọn chức năng <strong>Dịch hàng loạt chương này</strong>: ThoiXao sẽ tự động gửi từng đợt câu đến AI, đưa kết quả vào ô dịch và tự động lưu. Bạn có thể thảnh thơi nhâm nhi tách cà phê trong lúc máy dịch hàng trăm câu liên tục.
           </p>
         </div>
       </div>
@@ -216,7 +216,7 @@ def get_chapters_6_7_8():
           <div class="cds--step-content">
             <h4>Nút THỬ LẠI CÂU LỖI (Retry Failed Segments)</h4>
             <p>
-              Trong quá trình dịch hàng loạt, nếu gặp sự cố rớt mạng hoặc hết hạn mức (rate limit) ở câu nào, AuraTranslate sẽ gắn cờ báo lỗi riêng câu đó. Bạn chỉ cần bấm <strong>Thử lại câu lỗi</strong>: phần mềm sẽ chỉ gửi lại các câu lỗi mà không dịch lại những câu đã thành công, tiết kiệm tối đa thời gian và chi phí API.
+              Trong quá trình dịch hàng loạt, nếu gặp sự cố rớt mạng hoặc hết hạn mức (rate limit) ở câu nào, ThoiXao sẽ gắn cờ báo lỗi riêng câu đó. Bạn chỉ cần bấm <strong>Thử lại câu lỗi</strong>: phần mềm sẽ chỉ gửi lại các câu lỗi mà không dịch lại những câu đã thành công, tiết kiệm tối đa thời gian và chi phí API.
             </p>
           </div>
         </div>

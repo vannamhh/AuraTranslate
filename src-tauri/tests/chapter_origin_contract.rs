@@ -20,23 +20,21 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::chapter::update_chapter_origin;
-use auratranslate_lib::commands::project::{
+use thoixao_lib::commands::chapter::update_chapter_origin;
+use thoixao_lib::commands::project::{
     ChapterOriginOverride, UrlImportItem, cancel_import_preview, chapters_shape_if_all_ok,
     create_work, create_work_from_text, reset_chapter_origin_overrides,
     set_chapter_origin_override,
 };
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::store::{
-    Migration, PROJECT_MIGRATIONS, Store, StoreSpec, Transaction,
-};
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::store::{Migration, PROJECT_MIGRATIONS, Store, StoreSpec, Transaction};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-origin-{}-{}-{}",
+        "thoixao-origin-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -330,8 +328,8 @@ fn importing_from_pasted_text_leaves_all_four_origin_columns_null_not_empty_stri
 // `pipeline.rs::run_import_with_order` đã theo cho mọi đối chứng AD-39 khác.
 #[test]
 fn one_page_split_into_three_chapters_makes_every_chapter_carry_the_same_origin() {
-    use auratranslate_lib::core::segment::chapterpattern::ChapterPattern;
-    use auratranslate_lib::core::segment::pipeline::{
+    use thoixao_lib::core::segment::chapterpattern::ChapterPattern;
+    use thoixao_lib::core::segment::pipeline::{
         ChapterInput, PipelineInput, PipelineShape, run_import,
     };
 
@@ -544,11 +542,11 @@ fn an_override_cleared_to_whitespace_only_values_matches_the_io_matrix() {
 
 #[test]
 fn cancelling_preview_after_typing_an_override_leaves_zero_atproj_and_clears_the_override_state() {
-    use auratranslate_lib::commands::project::PendingImportSourceState;
+    use thoixao_lib::commands::project::PendingImportSourceState;
 
     let root = temp_dir("cancel-after-typed");
     let state: PendingImportSourceState = Mutex::new(None);
-    let overrides_state: auratranslate_lib::commands::project::ChapterOriginOverridesState =
+    let overrides_state: thoixao_lib::commands::project::ChapterOriginOverridesState =
         Mutex::new(Vec::new());
 
     set_chapter_origin_override(
@@ -596,17 +594,17 @@ fn cancelling_preview_after_typing_an_override_leaves_zero_atproj_and_clears_the
 /// `tauri::AppHandle` (Wry), so the two-shell sequence cannot run on `MockRuntime`. Ca này vì thế TÁI DIỄN ĐÚNG chuỗi
 /// hàm THUẦN mà mỗi vỏ gọi, THEO ĐÚNG THỨ TỰ, trên CÙNG một `ChapterOriginOverridesState`:
 /// bước "mở lượt xem trước MỚI" gọi [`reset_chapter_origin_overrides`] TRƯỚC
-/// [`auratranslate_lib::commands::project::preview_import_encoding`] — đúng vị trí dòng vá vừa
+/// [`thoixao_lib::commands::project::preview_import_encoding`] — đúng vị trí dòng vá vừa
 /// thêm vào cả hai vỏ — rồi bước "xác nhận" đọc LẠI CHÍNH state đó (cùng khuôn
 /// `resolve_chapter_origin_overrides` riêng tư của `mod wire`) để truyền vào [`create_work`].
 /// Gỡ dòng `reset_chapter_origin_overrides(&overrides_state)` ở bước mở lượt xem trước MỚI
 /// (mô phỏng đúng lượt gỡ dòng vá khỏi vỏ thật) làm ca này ĐỎ.
 #[test]
 fn a_leftover_override_from_a_cancelled_url_preview_never_reaches_a_pasted_text_confirm() {
-    use auratranslate_lib::commands::project::{
+    use thoixao_lib::commands::project::{
         ChapterOriginOverridesState, PendingImportSourceState, preview_import_encoding,
     };
-    use auratranslate_lib::core::segment::import::import_text;
+    use thoixao_lib::core::segment::import::import_text;
 
     let root = temp_dir("origin-leak-across-sources");
     let overrides_state: ChapterOriginOverridesState = Mutex::new(Vec::new());

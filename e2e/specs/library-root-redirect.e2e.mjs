@@ -26,7 +26,7 @@ import { join } from 'node:path'
 import { homedir } from 'node:os'
 
 /** Khớp `DOCUMENTS_SUBFOLDER` ở `src-tauri/src/commands/project/mod.rs`. */
-const DOCUMENTS_SUBFOLDER = 'AuraTranslate'
+const DOCUMENTS_SUBFOLDER = 'ThoiXao'
 
 /**
  * Tên Tác phẩm mang dấu của lượt chạy — nếu nó rơi nhầm vào Documents thật thì nó
@@ -36,7 +36,7 @@ const WORK_NAME = `e2e-library-root-probe-${Date.now()}`
 
 describe('Story 1.22 · AC2 — đường ghi Tác phẩm đi vào thư mục gốc Library TẠM', () => {
   it('tạo một Tác phẩm thì `.atproj` nằm trong thư mục tạm, không trong Documents thật', async () => {
-    const libraryRoot = process.env.AURATRANSLATE_E2E_LIBRARY_ROOT
+    const libraryRoot = process.env.THOIXAO_E2E_LIBRARY_ROOT
     expect(libraryRoot).toBeDefined()
 
     // Gọi command thật của sản phẩm. Tên tham số khớp `commands::project::wire`

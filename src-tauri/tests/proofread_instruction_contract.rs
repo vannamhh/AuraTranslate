@@ -4,20 +4,20 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
-use auratranslate_lib::commands::promptset::{
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
+use thoixao_lib::commands::promptset::{
     prompt_set_create, prompt_set_list, prompt_set_proofread_choice_get,
     prompt_set_proofread_choice_set_global, prompt_set_proofread_choice_set_work,
     prompt_set_proofread_delete_consequence, prompt_set_rename,
 };
-use auratranslate_lib::core::ai::rag::{ProofreadBlock, assemble_proofread_batch_prompt};
-use auratranslate_lib::core::promptset::{
+use thoixao_lib::core::ai::rag::{ProofreadBlock, assemble_proofread_batch_prompt};
+use thoixao_lib::core::promptset::{
     PromptSetError, PromptSetKind, PromptSetTier, ProofreadDeleteConsequence, ProofreadInstruction,
     ProofreadWorkChoice, ProofreadWorkMode, read_proofread_work_choice,
     resolve_proofread_instruction, write_proofread_work_choice,
 };
-use auratranslate_lib::core::scope::load_global_config;
-use auratranslate_lib::core::store::{Store, StoreSpec};
+use thoixao_lib::core::scope::load_global_config;
+use thoixao_lib::core::store::{Store, StoreSpec};
 
 fn with_source_blocks() -> Vec<ProofreadBlock<'static>> {
     vec![
@@ -160,7 +160,7 @@ fn env(tag: &str) -> Env {
     let mut dir = |suffix: &str| {
         let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
         let d = std::env::temp_dir().join(format!(
-            "auratranslate-proofread-instruction-{}-{tag}-{suffix}-{n}",
+            "thoixao-proofread-instruction-{}-{tag}-{suffix}-{n}",
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&d);
@@ -573,7 +573,7 @@ fn a_null_global_choice_removes_the_row() {
     assert_eq!(err.code(), "prompt_set.invalid_name");
 }
 
-fn choices(e: &Env) -> auratranslate_lib::core::promptset::ProofreadChoiceState {
+fn choices(e: &Env) -> thoixao_lib::core::promptset::ProofreadChoiceState {
     prompt_set_proofread_choice_get(Some(&e.global), Some(&e.open)).expect("choices")
 }
 
@@ -629,7 +629,7 @@ fn the_read_command_agrees_with_the_scan_after_a_delete_and_a_rename() {
     let global = choices(&e).global.expect("choice");
     assert_eq!((global.name.as_str(), global.missing), ("C", false));
 
-    auratranslate_lib::commands::promptset::prompt_set_delete(
+    thoixao_lib::commands::promptset::prompt_set_delete(
         Some(&e.global),
         Some(&e.open),
         PromptSetTier::Global,

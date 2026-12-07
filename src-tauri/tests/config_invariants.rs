@@ -106,7 +106,7 @@ const DIRECTIVES_THAT_DO_NOT_INHERIT_DEFAULT_SRC: &[&str] =
 /// và chỉ tạo ảo giác có thêm một phép kiểm. Đã bỏ.
 #[test]
 fn product_crate_is_linkable_from_tests() {
-    let _entry: fn() = auratranslate_lib::run;
+    let _entry: fn() = thoixao_lib::run;
 }
 
 // ── AC4 — CSP chặn mọi origin từ xa ─────────────────────────────────────────────
@@ -487,7 +487,7 @@ fn collect_files_recursively(base: &std::path::Path, dir: &std::path::Path, out:
 #[test]
 fn macos_bundle_shows_the_display_name_while_its_files_keep_the_ascii_product_name() {
     let conf = read_json("tauri.conf.json");
-    let display = auratranslate_lib::core::DISPLAY_NAME;
+    let display = thoixao_lib::core::DISPLAY_NAME;
     assert_eq!(conf["app"]["windows"][0]["title"], display);
 
     // Finder shows the localized name only when the base CFBundleDisplayName (productName)
@@ -523,7 +523,7 @@ fn identifier_and_product_name_are_the_committed_ones() {
     let conf = read_json("tauri.conf.json");
 
     assert_eq!(
-        conf["identifier"], "com.auratranslate.desktop",
+        conf["identifier"], "com.ztavi.thoixao",
         "identifier mặc định kiểu `com.tauri.dev` bị Tauri từ chối build"
     );
     assert!(
@@ -536,10 +536,50 @@ fn identifier_and_product_name_are_the_committed_ones() {
          Windows) nên không dấu, không dấu cách; tên hiển thị `Thôi Xao` nằm ở \
          `core::DISPLAY_NAME`, tiêu đề cửa sổ và `macos/en.lproj/InfoPlist.strings`.\n\
          ⚠️ Nó KHÔNG quyết định tên tiến trình: tên tiến trình lấy từ `package.name` của \
-         Cargo, tức `auratranslate` chữ thường (đã đo 2026-08-03 — binary thật là \
-         `target/release/auratranslate`). Công thức quan sát mạng của AC5 phải là \
-         `pgrep -x auratranslate`, KHÔNG phải `pgrep -n AuraTranslate` (trả rỗng)"
+         Cargo, tức `thoixao` chữ thường (đã đo 2026-08-03 — binary thật là \
+         `target/release/thoixao`). Công thức quan sát mạng của AC5 phải là \
+         `pgrep -x thoixao`, KHÔNG phải `pgrep -n ThoiXao` (trả rỗng)"
     );
+}
+
+#[test]
+fn the_renamed_identities_are_pinned_and_the_upgrade_code_is_kept() {
+    let conf = read_json("tauri.conf.json");
+    assert_eq!(
+        conf["bundle"]["publisher"], "ztavi",
+        "khoá registry MSI theo publisher (AD-73)"
+    );
+    assert_eq!(
+        conf["bundle"]["windows"]["wix"]["upgradeCode"], "4623100b-41a7-5b8e-95fa-6db406038c3e",
+        "đổi upgradeCode làm MSI mới cài song song với bản cũ thay vì nâng cấp"
+    );
+
+    let code_lines = |text: String| {
+        text.lines()
+            .filter(|line| !line.trim_start().starts_with("//"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let cargo = fs::read_to_string(manifest_dir().join("Cargo.toml")).expect("đọc Cargo.toml");
+    assert!(
+        cargo.contains("name = \"thoixao\""),
+        "tên gói phải là `thoixao`"
+    );
+
+    let keychain = code_lines(
+        fs::read_to_string(manifest_dir().join("src/core/aiconfig/keychain.rs"))
+            .expect("đọc keychain.rs"),
+    );
+    assert!(keychain.contains("const KEYCHAIN_SERVICE: &str = \"com.ztavi.thoixao\";"));
+    assert!(
+        keychain.contains("const LEGACY_KEYCHAIN_SERVICE: &str = \"com.auratranslate.desktop\";")
+    );
+
+    let project = code_lines(
+        fs::read_to_string(manifest_dir().join("src/commands/project/mod.rs"))
+            .expect("đọc project/mod.rs"),
+    );
+    assert!(project.contains("const DOCUMENTS_SUBFOLDER: &str = \"ThoiXao\";"));
 }
 
 #[test]
@@ -924,8 +964,8 @@ fn no_workflow_or_script_sets_tauri_config() {
 /// nhau ở **cái gì bị chuyển hướng**, không ở **giá trị nào hợp lệ**.
 #[test]
 fn the_dir_override_rejects_everything_that_is_not_an_absolute_path() {
-    use auratranslate_lib::absolute_dir_override_from_raw as parse;
     use std::ffi::OsStr;
+    use thoixao_lib::absolute_dir_override_from_raw as parse;
 
     assert_eq!(parse(None), None, "không đặt biến ⇒ không chuyển hướng");
 
@@ -972,9 +1012,9 @@ fn the_env_read_lives_only_behind_debug_assertions_and_the_wdio_feature() {
     // một đường ghi vào dữ liệu thật của người chạy mà không bất biến nào canh — đúng cách
     // bề mặt THỨ HAI (thư mục gốc Library) đã lọt qua AC2 và chỉ lộ ra ở lượt đọc mã của C2.
     const ENV_NAMES: [&str; 3] = [
-        "AURATRANSLATE_E2E_DATA_DIR",
-        "AURATRANSLATE_E2E_LIBRARY_ROOT",
-        "AURATRANSLATE_E2E_PICK_FILE",
+        "THOIXAO_E2E_DATA_DIR",
+        "THOIXAO_E2E_LIBRARY_ROOT",
+        "THOIXAO_E2E_PICK_FILE",
     ];
 
     let path = manifest_dir().join("src/lib.rs");
@@ -986,7 +1026,7 @@ fn the_env_read_lives_only_behind_debug_assertions_and_the_wdio_feature() {
         //
         // ⚠️ `_DATA_DIR` là tiền tố của chính nó chứ không của tên kia, và hai tên không
         // chứa nhau, nên phép đếm chuỗi con ở đây không chồng lấn. Thêm một móc tên
-        // `AURATRANSLATE_E2E_DATA_DIR_2` sẽ làm phép đếm này sai — đừng đặt tên như vậy.
+        // `THOIXAO_E2E_DATA_DIR_2` sẽ làm phép đếm này sai — đừng đặt tên như vậy.
         let occurrences = src.matches(name).count();
         assert_eq!(
             occurrences, 1,
@@ -1280,10 +1320,7 @@ fn the_dummy_api_key_stub_is_cfg_gated_and_the_default_read_is_the_real_keychain
 /// một cổng nào chặn.
 #[test]
 fn the_e2e_runner_and_the_rust_side_name_the_same_variables() {
-    const ENV_NAMES: [&str; 2] = [
-        "AURATRANSLATE_E2E_DATA_DIR",
-        "AURATRANSLATE_E2E_LIBRARY_ROOT",
-    ];
+    const ENV_NAMES: [&str; 2] = ["THOIXAO_E2E_DATA_DIR", "THOIXAO_E2E_LIBRARY_ROOT"];
 
     let path = manifest_dir().join("..").join("e2e").join("wdio.conf.mjs");
     let conf = fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
@@ -1294,7 +1331,7 @@ fn the_e2e_runner_and_the_rust_side_name_the_same_variables() {
             "`e2e/wdio.conf.mjs` không nhắc `{name}`.\n\n\
              Nếu vừa đổi tên biến ở `src/lib.rs`, đổi luôn ở đó. Bỏ qua ca này nghĩa là bộ \
              e2e ghi vào dữ liệu THẬT của người chạy trong khi mọi ca vẫn xanh — `global.db` \
-             với biến thứ nhất, `~/Documents/AuraTranslate/` với biến thứ hai."
+             với biến thứ nhất, `~/Documents/ThoiXao/` với biến thứ hai."
         );
     }
 }
@@ -2102,7 +2139,7 @@ fn blocking_wire_cases() -> &'static [BlockingWireCase] {
 /// Tauri chạy một `#[tauri::command]` ĐỒNG BỘ trên luồng chính. `blocking_save_file()` /
 /// `blocking_pick_file()` chặn ở đó, tức chặn đúng vòng lặp sự kiện mà hộp thoại đang chờ
 /// ⇒ bế tắc. Đo 2026-08-25 trên cửa sổ thật: macOS báo *"Open and Save Panel Service
-/// (auratranslate) (Not Responding)"*, ứng dụng đứng hẳn.
+/// (thoixao) (Not Responding)"*, ứng dụng đứng hẳn.
 ///
 /// `#[tauri::command(async)]` trên một hàm đồng bộ cho `sync_threadpool`
 /// (`tauri-macros-2.6.3/src/command/wrapper.rs:264`), tức một luồng khác luồng chính.
@@ -3568,7 +3605,7 @@ fn data_removal_guide_keeps_the_files_and_gate_commands_it_relies_on() {
 
 #[test]
 fn the_quick_translation_purge_days_fall_back_to_thirty_unless_a_positive_integer() {
-    use auratranslate_lib::core::scope::store::{
+    use thoixao_lib::core::scope::store::{
         DEFAULT_QUICK_TRANSLATION_PURGE_DAYS, parse_quick_translation_purge_days,
     };
     assert_eq!(DEFAULT_QUICK_TRANSLATION_PURGE_DAYS, 30);

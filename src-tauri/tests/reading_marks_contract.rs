@@ -4,22 +4,20 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::lifecycle::set_chapter_status;
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
-use auratranslate_lib::commands::segment::{
+use thoixao_lib::commands::lifecycle::set_chapter_status;
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
+use thoixao_lib::commands::segment::{
     ReadingBlock, clear_reading_marks, list_reading_marks, mark_reading_segment,
     read_open_chapter_segments, read_reading_run, unmark_reading_segment,
 };
-use auratranslate_lib::core::store::Transaction;
+use thoixao_lib::core::store::Transaction;
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir() -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!(
-        "auratranslate-reading-marks-{}-{n}",
-        std::process::id()
-    ));
+    let dir =
+        std::env::temp_dir().join(format!("thoixao-reading-marks-{}-{n}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("create temp dir");
     dir

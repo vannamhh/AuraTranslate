@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::convention::{
+use thoixao_lib::commands::convention::{
     ConventionImportPreviewWire, ConventionMatcherState, ConventionPendingImportState,
     ConventionSuggestionItem, clear_pending_convention_import_for_work, convention_add_rule,
     convention_cancel_import, convention_confirm_import, convention_edit_rule,
@@ -15,22 +15,22 @@ use auratranslate_lib::commands::convention::{
     convention_open_import_preview_after_dialog, convention_scan_suggestions,
     convention_set_enabled,
 };
-use auratranslate_lib::commands::project::{OpenWork, OpenWorkState, create_work_from_text};
-use auratranslate_lib::commands::segment::read_open_chapter_segments;
-use auratranslate_lib::core::convention::{
+use thoixao_lib::commands::project::{OpenWork, OpenWorkState, create_work_from_text};
+use thoixao_lib::commands::segment::read_open_chapter_segments;
+use thoixao_lib::core::convention::{
     ConflictDecision, RuleRow, RuleTier, apply_import, classify_import, list_rules, parse_import,
     render_tier, visible_rows,
 };
-use auratranslate_lib::core::delimited_text::Delimiter;
-use auratranslate_lib::core::i18n::IpcError;
-use auratranslate_lib::core::store::{Store, StoreSpec};
+use thoixao_lib::core::delimited_text::Delimiter;
+use thoixao_lib::core::i18n::IpcError;
+use thoixao_lib::core::store::{Store, StoreSpec};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-convention-exchange-{}-{tag}-{n}",
+        "thoixao-convention-exchange-{}-{tag}-{n}",
         std::process::id()
     ));
     let _ = fs::remove_dir_all(&dir);

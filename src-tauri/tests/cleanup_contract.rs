@@ -17,30 +17,30 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::cleanup::{
+use thoixao_lib::commands::cleanup::{
     CleanupRuleWire, cleanup_add_rule, cleanup_delete_rule, cleanup_edit_rule, cleanup_list_rules,
     cleanup_set_enabled,
 };
-use auratranslate_lib::commands::project::{
+use thoixao_lib::commands::project::{
     BlockBodyWire, OpenWork, PendingImportSourceState, UrlImportItem, chapter_detail_for_index,
     chapters_shape_if_all_ok, cleanup_and_chapters_preview_for, confirm_import_with_encoding,
     create_work, preview_import_encoding, resolve_work_tier_cleanup_rules_for_destination,
     set_block_override, stash_pending_import_source_for,
 };
-use auratranslate_lib::core::cleanup::{CleanupRule, CleanupRuleKind, CleanupRuleTier};
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::scope::ScopeResolver;
-use auratranslate_lib::core::segment::pipeline::{
+use thoixao_lib::core::cleanup::{CleanupRule, CleanupRuleKind, CleanupRuleTier};
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::scope::ScopeResolver;
+use thoixao_lib::core::segment::pipeline::{
     ChapterInput, PipelineInput, PipelineShape, run_import,
 };
-use auratranslate_lib::core::store::{Store, StoreSpec};
+use thoixao_lib::core::store::{Store, StoreSpec};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-cleanup-{}-{}-{}",
+        "thoixao-cleanup-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -295,7 +295,7 @@ fn the_ddl_check_constraint_alone_refuses_a_whitespace_only_pattern() {
     let root = temp_dir("ddl-whitespace-refused");
     let global = open_global(&root);
 
-    let result = global.write(|tx: &auratranslate_lib::core::store::Transaction<'_>| {
+    let result = global.write(|tx: &thoixao_lib::core::store::Transaction<'_>| {
         tx.execute(
             "INSERT INTO import_cleanup_rule (pattern, kind, enabled, ord, created_at) \
              VALUES (?1, 'literal', 1, 1, strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
@@ -412,7 +412,7 @@ fn a_global_rule_number_one_and_a_work_rule_number_one_coexist_and_toggle_indepe
         .find(|r| {
             matches!(
                 r.tier,
-                auratranslate_lib::commands::project::CleanupRuleTierWire::Global
+                thoixao_lib::commands::project::CleanupRuleTierWire::Global
             )
         })
         .expect("hang Global phai con");
@@ -421,7 +421,7 @@ fn a_global_rule_number_one_and_a_work_rule_number_one_coexist_and_toggle_indepe
         .find(|r| {
             matches!(
                 r.tier,
-                auratranslate_lib::commands::project::CleanupRuleTierWire::Work
+                thoixao_lib::commands::project::CleanupRuleTierWire::Work
             )
         })
         .expect("hang Work phai con");
@@ -458,12 +458,9 @@ fn disabling_a_previously_matched_rule_removes_its_span_immediately_but_keeps_it
         "dau rac ruoi giua rac ruoi cuoi".to_owned(),
     ));
 
-    let rules_on = auratranslate_lib::core::cleanup::resolve_two_tiers(
-        &ScopeResolver::global_only(),
-        &global,
-        None,
-    )
-    .expect("phan giai hai tang");
+    let rules_on =
+        thoixao_lib::core::cleanup::resolve_two_tiers(&ScopeResolver::global_only(), &global, None)
+            .expect("phan giai hai tang");
     let preview_on = preview_import_encoding(&shape, "en", &rules_on, None, &[], 0, &[]);
     let cleanup_on = preview_on
         .self_declared_cleanup
@@ -479,12 +476,9 @@ fn disabling_a_previously_matched_rule_removes_its_span_immediately_but_keeps_it
     cleanup_set_enabled(Some(&global), None, CleanupRuleTier::Global, id, false)
         .expect("tat luat that bai");
 
-    let rules_off = auratranslate_lib::core::cleanup::resolve_two_tiers(
-        &ScopeResolver::global_only(),
-        &global,
-        None,
-    )
-    .expect("phan giai hai tang sau khi tat");
+    let rules_off =
+        thoixao_lib::core::cleanup::resolve_two_tiers(&ScopeResolver::global_only(), &global, None)
+            .expect("phan giai hai tang sau khi tat");
     let preview_off = preview_import_encoding(&shape, "en", &rules_off, None, &[], 0, &[]);
     let cleanup_off = preview_off
         .self_declared_cleanup
@@ -520,12 +514,9 @@ fn pasted_text_with_zero_encoding_candidates_still_gets_a_full_cleanup_block() {
         CleanupRuleKind::Literal,
     )
     .expect("them luat that bai");
-    let rules = auratranslate_lib::core::cleanup::resolve_two_tiers(
-        &ScopeResolver::global_only(),
-        &global,
-        None,
-    )
-    .expect("phan giai hai tang");
+    let rules =
+        thoixao_lib::core::cleanup::resolve_two_tiers(&ScopeResolver::global_only(), &global, None)
+            .expect("phan giai hai tang");
 
     let shape = PipelineShape::Blob(ChapterInput::AlreadyText("truoc xoa sau".to_owned()));
     let preview = preview_import_encoding(&shape, "en", &rules, None, &[], 0, &[]);
@@ -561,12 +552,9 @@ fn preview_and_confirm_agree_byte_for_byte_on_the_same_input_and_the_same_rules(
         CleanupRuleKind::Literal,
     )
     .expect("them luat that bai");
-    let rules = auratranslate_lib::core::cleanup::resolve_two_tiers(
-        &ScopeResolver::global_only(),
-        &global,
-        None,
-    )
-    .expect("phan giai hai tang");
+    let rules =
+        thoixao_lib::core::cleanup::resolve_two_tiers(&ScopeResolver::global_only(), &global, None)
+            .expect("phan giai hai tang");
 
     // Văn bản NGẮN — lọt trọn trong cửa sổ bằng chứng, nên `window_truncated == false` và
     // phép so byte-for-byte có nghĩa (xem doc-comment `CleanupPreviewWire::final_text`).
@@ -1099,12 +1087,9 @@ fn counts_cover_the_whole_chapter_even_when_the_rendered_window_is_truncated() {
         CleanupRuleKind::Literal,
     )
     .expect("them luat that bai");
-    let rules = auratranslate_lib::core::cleanup::resolve_two_tiers(
-        &ScopeResolver::global_only(),
-        &global,
-        None,
-    )
-    .expect("phan giai hai tang");
+    let rules =
+        thoixao_lib::core::cleanup::resolve_two_tiers(&ScopeResolver::global_only(), &global, None)
+            .expect("phan giai hai tang");
 
     // Chỗ khớp THỨ NHẤT ở ngay đầu (trong cửa sổ), chỗ THỨ HAI sau hơn 4096 byte đệm.
     let filler = "dong dem khong mang y nghia.\n".repeat(300);
@@ -1206,12 +1191,9 @@ fn a_match_straddling_the_window_boundary_is_clipped_to_it_not_dropped() {
         CleanupRuleKind::Literal,
     )
     .expect("them luat vat bien that bai");
-    let rules = auratranslate_lib::core::cleanup::resolve_two_tiers(
-        &ScopeResolver::global_only(),
-        &global,
-        None,
-    )
-    .expect("phan giai hai tang");
+    let rules =
+        thoixao_lib::core::cleanup::resolve_two_tiers(&ScopeResolver::global_only(), &global, None)
+            .expect("phan giai hai tang");
 
     let shape = PipelineShape::Blob(ChapterInput::AlreadyText(text.clone()));
     let preview = preview_import_encoding(&shape, "en", &rules, None, &[], 0, &[]);
@@ -1291,12 +1273,9 @@ fn perf_probe_six_full_pipeline_runs_on_one_large_chapter() {
         cleanup_add_rule(Some(&global), None, CleanupRuleTier::Global, pattern, kind)
             .expect("them luat do that bai");
     }
-    let rules = auratranslate_lib::core::cleanup::resolve_two_tiers(
-        &ScopeResolver::global_only(),
-        &global,
-        None,
-    )
-    .expect("phan giai hai tang");
+    let rules =
+        thoixao_lib::core::cleanup::resolve_two_tiers(&ScopeResolver::global_only(), &global, None)
+            .expect("phan giai hai tang");
 
     // Một "cau" tieng Trung lap lai nhieu lan cho toi mot Chuong THAT LON (~900 KB).
     const SENTENCE: &str = "萧炎缓缓睁开双眼，望向远方的天际，心中涌起一股莫名的波动。";
@@ -1788,7 +1767,7 @@ fn block_overrides_of_chapter_zero_do_not_leak_into_the_blocks_of_a_different_ch
 #[test]
 fn chapter_detail_for_index_refuses_a_nonzero_index_on_a_blob_shape_even_when_a_pattern_would_yield_more_than_one_chapter()
  {
-    use auratranslate_lib::core::segment::chapterpattern::ChapterPattern;
+    use thoixao_lib::core::segment::chapterpattern::ChapterPattern;
 
     let text =
         "Chuong 1: Mo Dau\n\nnoi dung mot.\n\nChuong 2: Tiep Theo\n\nnoi dung hai.".to_owned();
@@ -1855,7 +1834,7 @@ fn chapter_detail_for_index_refuses_a_nonzero_index_on_a_blob_shape_even_when_a_
 
 #[test]
 fn preview_and_confirm_agree_byte_for_byte_when_a_chapter_pattern_yields_n_chapters() {
-    use auratranslate_lib::core::segment::chapterpattern::ChapterPattern;
+    use thoixao_lib::core::segment::chapterpattern::ChapterPattern;
 
     let root = temp_dir("preview-confirm-agree-n-chapters");
     let global = open_global(&root);
@@ -1867,12 +1846,9 @@ fn preview_and_confirm_agree_byte_for_byte_when_a_chapter_pattern_yields_n_chapt
         CleanupRuleKind::Literal,
     )
     .expect("them luat that bai");
-    let rules = auratranslate_lib::core::cleanup::resolve_two_tiers(
-        &ScopeResolver::global_only(),
-        &global,
-        None,
-    )
-    .expect("phan giai hai tang");
+    let rules =
+        thoixao_lib::core::cleanup::resolve_two_tiers(&ScopeResolver::global_only(), &global, None)
+            .expect("phan giai hai tang");
 
     let text = "Chuong 1: Mo Dau\n\nquang cao dau. noi dung mot.\n\nChuong 2: Tiep Theo\n\nnoi dung hai. quang cao cuoi.".to_owned();
     let pattern = ChapterPattern::regex(r"^Chuong \d+:.*$");
@@ -1959,12 +1935,9 @@ fn preview_and_confirm_agree_byte_for_byte_when_n_chapters_come_from_n_files() {
         CleanupRuleKind::Literal,
     )
     .expect("them luat that bai");
-    let rules = auratranslate_lib::core::cleanup::resolve_two_tiers(
-        &ScopeResolver::global_only(),
-        &global,
-        None,
-    )
-    .expect("phan giai hai tang");
+    let rules =
+        thoixao_lib::core::cleanup::resolve_two_tiers(&ScopeResolver::global_only(), &global, None)
+            .expect("phan giai hai tang");
 
     let units = vec![
         ChapterInput::AlreadyText("quang cao dau. noi dung tep mot.".to_owned()),
@@ -2091,7 +2064,7 @@ fn chapter_detail_for_index_on_a_files_batch_with_no_pattern_returns_that_units_
 /// (`None`), không đoán, đúng nợ CÓ CHỦ đã hẹp lại còn đúng ca này trong `deferred-work.md`.
 #[test]
 fn chapter_detail_for_index_on_a_files_batch_with_a_pattern_returns_none_not_a_guess() {
-    use auratranslate_lib::core::segment::chapterpattern::ChapterPattern;
+    use thoixao_lib::core::segment::chapterpattern::ChapterPattern;
 
     let shape = PipelineShape::Files(vec![ChapterInput::AlreadyText(
         "Tep A, mot dong.".to_owned(),
@@ -2138,12 +2111,9 @@ fn perf_probe_chapter_split_preview_on_two_thousand_chapters() {
         CleanupRuleKind::Literal,
     )
     .expect("them luat do that bai");
-    let rules = auratranslate_lib::core::cleanup::resolve_two_tiers(
-        &ScopeResolver::global_only(),
-        &global,
-        None,
-    )
-    .expect("phan giai hai tang");
+    let rules =
+        thoixao_lib::core::cleanup::resolve_two_tiers(&ScopeResolver::global_only(), &global, None)
+            .expect("phan giai hai tang");
 
     const CHAPTER_COUNT: usize = 2_000;
     let mut text = String::new();
@@ -2155,7 +2125,7 @@ fn perf_probe_chapter_split_preview_on_two_thousand_chapters() {
     let source_bytes = text.len();
 
     let pattern =
-        auratranslate_lib::core::segment::chapterpattern::ChapterPattern::regex(r"^Chuong \d+:.*$");
+        thoixao_lib::core::segment::chapterpattern::ChapterPattern::regex(r"^Chuong \d+:.*$");
     let shape = PipelineShape::Blob(ChapterInput::AlreadyText(text));
     let t0 = std::time::Instant::now();
     let preview = preview_import_encoding(&shape, "en", &rules, Some(&pattern), &[], 0, &[]);
@@ -2199,12 +2169,9 @@ fn perf_probe_chapter_split_preview_on_five_candidates_with_two_thousand_chapter
         CleanupRuleKind::Literal,
     )
     .expect("them luat do that bai");
-    let rules = auratranslate_lib::core::cleanup::resolve_two_tiers(
-        &ScopeResolver::global_only(),
-        &global,
-        None,
-    )
-    .expect("phan giai hai tang");
+    let rules =
+        thoixao_lib::core::cleanup::resolve_two_tiers(&ScopeResolver::global_only(), &global, None)
+            .expect("phan giai hai tang");
 
     const CHAPTER_COUNT: usize = 2_000;
     let mut text = String::new();
@@ -2217,7 +2184,7 @@ fn perf_probe_chapter_split_preview_on_five_candidates_with_two_thousand_chapter
     let source_bytes = bytes.len();
 
     let pattern =
-        auratranslate_lib::core::segment::chapterpattern::ChapterPattern::regex(r"^Chuong \d+:.*$");
+        thoixao_lib::core::segment::chapterpattern::ChapterPattern::regex(r"^Chuong \d+:.*$");
     // `RawBytes` (khác ca ngay trên dùng `AlreadyText`) là đường THẬT kích hoạt dò bảng mã
     // (`encoding::detect` + `render_candidates`) — luôn cho đủ NĂM ứng viên khi có byte để dò
     // (doc-comment `preview_import_encoding`), mỗi ứng viên đi qua `cleanup_and_chapters_preview_for`
@@ -2279,12 +2246,9 @@ fn perf_probe_chapter_detail_for_index_repeated_across_seven_cursor_moves_on_two
         CleanupRuleKind::Literal,
     )
     .expect("them luat do that bai");
-    let rules = auratranslate_lib::core::cleanup::resolve_two_tiers(
-        &ScopeResolver::global_only(),
-        &global,
-        None,
-    )
-    .expect("phan giai hai tang");
+    let rules =
+        thoixao_lib::core::cleanup::resolve_two_tiers(&ScopeResolver::global_only(), &global, None)
+            .expect("phan giai hai tang");
 
     // `display_window_for_chapter` chỉ chấp nhận `chapter_index != 0` cho biến thể
     // `PipelineShape::Chapters` (`Blob` mang ĐÚNG MỘT đơn vị, doc-comment tại chỗ) — đúng
@@ -2391,7 +2355,7 @@ fn blocks_with_rules(
     shape: &PipelineShape,
     rules: &[CleanupRule],
     overrides: &[Option<bool>],
-) -> Vec<auratranslate_lib::commands::project::BlockWire> {
+) -> Vec<thoixao_lib::commands::project::BlockWire> {
     let (_, blocks) = chapter_detail_for_index(
         shape,
         0,
@@ -2408,14 +2372,14 @@ fn blocks_with_rules(
         .blocks
 }
 
-fn paragraph_text(b: &auratranslate_lib::commands::project::BlockWire) -> Option<&str> {
+fn paragraph_text(b: &thoixao_lib::commands::project::BlockWire) -> Option<&str> {
     match &b.body {
         BlockBodyWire::Paragraph { text } | BlockBodyWire::Caption { text } => Some(text.as_str()),
         BlockBodyWire::Image { .. } => None,
     }
 }
 
-fn spans_text(b: &auratranslate_lib::commands::project::BlockWire) -> Vec<(i64, String)> {
+fn spans_text(b: &thoixao_lib::commands::project::BlockWire) -> Vec<(i64, String)> {
     let text: Vec<char> = paragraph_text(b).unwrap_or("").chars().collect();
     b.cleanup_spans
         .iter()
@@ -2560,12 +2524,12 @@ fn two_overlapping_rules_both_appear_on_the_block_that_holds_the_overlap() {
 
 #[test]
 fn the_joined_range_of_every_block_slices_the_joined_text_back_to_the_block_text() {
-    use auratranslate_lib::core::segment::pipeline::{
+    use thoixao_lib::core::segment::pipeline::{
         effective_kept_for_blocks, join_kept_blocks, join_kept_blocks_with_ranges,
     };
     let html = "<html><body><article><h1>T</h1><p>Mot đoạn có dấu</p><ul><li>mục một</li><li>mục hai</li></ul><p>Cuối 漢字 đoạn</p></article></body></html>".to_string();
-    let blocks = auratranslate_lib::core::webimport::extract(&html, "https://example.com/r")
-        .expect("extract");
+    let blocks =
+        thoixao_lib::core::webimport::extract(&html, "https://example.com/r").expect("extract");
     let kept = effective_kept_for_blocks(&blocks, &[]);
     let (joined, ranges) = join_kept_blocks_with_ranges(&blocks, &kept);
     assert_eq!(joined, join_kept_blocks(&blocks, &kept));
@@ -2575,8 +2539,8 @@ fn the_joined_range_of_every_block_slices_the_joined_text_back_to_the_block_text
     for (b, r) in blocks.iter().zip(&ranges) {
         if let Some((s, e)) = r {
             let text = match &b.body {
-                auratranslate_lib::core::webimport::BlockBody::Paragraph(t)
-                | auratranslate_lib::core::webimport::BlockBody::Caption(t) => t.as_str(),
+                thoixao_lib::core::webimport::BlockBody::Paragraph(t)
+                | thoixao_lib::core::webimport::BlockBody::Caption(t) => t.as_str(),
                 _ => panic!("khoi co range phai la van ban"),
             };
             assert_eq!(chars[*s..*e].iter().collect::<String>(), text);

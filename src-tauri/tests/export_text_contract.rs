@@ -5,22 +5,18 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::export::{ExportedFile, export_text};
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
-use auratranslate_lib::core::export::ExportContent;
-use auratranslate_lib::core::export::{ExportScope, ImageMode, TextFormat};
-use auratranslate_lib::core::store::Transaction;
+use thoixao_lib::commands::export::{ExportedFile, export_text};
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
+use thoixao_lib::core::export::ExportContent;
+use thoixao_lib::core::export::{ExportScope, ImageMode, TextFormat};
+use thoixao_lib::core::store::Transaction;
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!(
-        "auratranslate-text-{}-{}-{}",
-        std::process::id(),
-        tag,
-        n
-    ));
+    let dir =
+        std::env::temp_dir().join(format!("thoixao-text-{}-{}-{}", std::process::id(), tag, n));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("tao {}: {e}", dir.display()));
     dir

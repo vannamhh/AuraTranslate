@@ -6,23 +6,19 @@ use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::export::export_docx_two_column;
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
-use auratranslate_lib::core::docx::{DocxParsed, read_docx};
-use auratranslate_lib::core::export::ExportContent;
-use auratranslate_lib::core::export::{ExportScope, ImageMode};
-use auratranslate_lib::core::store::Transaction;
+use thoixao_lib::commands::export::export_docx_two_column;
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
+use thoixao_lib::core::docx::{DocxParsed, read_docx};
+use thoixao_lib::core::export::ExportContent;
+use thoixao_lib::core::export::{ExportScope, ImageMode};
+use thoixao_lib::core::store::Transaction;
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!(
-        "auratranslate-docx-{}-{}-{}",
-        std::process::id(),
-        tag,
-        n
-    ));
+    let dir =
+        std::env::temp_dir().join(format!("thoixao-docx-{}-{}-{}", std::process::id(), tag, n));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("tao {}: {e}", dir.display()));
     dir
@@ -474,7 +470,7 @@ fn put_asset_file(open: &OpenWork, file_name: &str, bytes: &[u8]) {
     fs::write(dir.join(file_name), bytes).expect("ghi tep anh");
 }
 
-fn export_with(f: &Fixture, mode: ImageMode) -> auratranslate_lib::commands::export::ExportedFile {
+fn export_with(f: &Fixture, mode: ImageMode) -> thoixao_lib::commands::export::ExportedFile {
     export_docx_two_column(
         Some(&f.open),
         &ExportScope::Work,
@@ -699,8 +695,8 @@ fn save_as_replaces_the_exact_custom_destination_without_numbering() {
 
 #[test]
 fn publishing_formats_replace_custom_destinations_and_report_the_selected_paths() {
-    use auratranslate_lib::commands::export::{export_docx_one_block, export_text};
-    use auratranslate_lib::core::export::TextFormat;
+    use thoixao_lib::commands::export::{export_docx_one_block, export_text};
+    use thoixao_lib::core::export::TextFormat;
 
     let f = fixture("publishing-save-as", None, three());
     for (name, format) in [
@@ -803,7 +799,7 @@ fn save_as_custom_image_sidecars_match_the_written_references() {
 
 #[test]
 fn a_failed_atomic_replace_removes_only_the_new_image_sidecar() {
-    use auratranslate_lib::core::export::replace_file_with_images;
+    use thoixao_lib::core::export::replace_file_with_images;
     let f = fixture("save-as-failure", None, three());
     let destination = f.out.join("chosen.docx");
     fs::create_dir(&destination).expect("directory target");

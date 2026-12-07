@@ -5,14 +5,14 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
-use auratranslate_lib::commands::segment::{
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
+use thoixao_lib::commands::segment::{
     PromoteAiTranslationOutcome, ProofreadAcceptOutcome, accept_proofread_range,
     read_open_chapter_segments, revert_proofread_range,
 };
-use auratranslate_lib::core::i18n::IpcError;
-use auratranslate_lib::core::segment::proofread_kind::ProofreadKind;
-use auratranslate_lib::core::store::Transaction;
+use thoixao_lib::core::i18n::IpcError;
+use thoixao_lib::core::segment::proofread_kind::ProofreadKind;
+use thoixao_lib::core::store::Transaction;
 
 #[path = "support/boundary_scan.rs"]
 #[allow(dead_code)] // shared module: not every helper is used in this file
@@ -29,7 +29,7 @@ const PHRASE_END: u32 = 9;
 fn temp_dir() -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-proofread-write-{}-{n}",
+        "thoixao-proofread-write-{}-{n}",
         std::process::id()
     ));
     let _ = fs::remove_dir_all(&dir);
@@ -243,7 +243,7 @@ fn accepting_declares_the_origin_of_ad_53_rule_2_for_each_row_and_column() {
 
 #[test]
 fn signing_right_after_accepting_keeps_the_declared_origin() {
-    use auratranslate_lib::commands::segment::confirm_segment;
+    use thoixao_lib::commands::segment::confirm_segment;
     let f = fixture(
         SCANNED,
         SCANNED,

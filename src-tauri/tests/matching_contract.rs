@@ -14,7 +14,7 @@
 //! **không** về `happi` (xem
 //! [`stemming_is_not_lemmatization_irregular_and_comparative_forms_never_reach_their_lemma`]).
 
-use auratranslate_lib::core::matching::{
+use thoixao_lib::core::matching::{
     DiffKind, DiffSpan, MatchLang, MatchToken, SimilarityScorer, TermMatch, diff_spans, find_terms,
     ngrams, normalize, tokenize,
 };

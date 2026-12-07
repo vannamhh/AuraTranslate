@@ -6,16 +6,16 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::core::glossary::{
+use thoixao_lib::core::glossary::{
     Category, GlossaryError, GlossaryInjectionTerm, GlossaryTier, ReviewHarvestDetail,
     ReviewHarvestProposal, add_manual_term, approve_candidate, confirm_pending_translation,
     confirm_translation, confirmed_terms_for_injection, enqueue_review_harvest, load_tier,
     pending_candidates, promote_to_global, unconfirm_pending_translation, update_manual_term,
 };
-use auratranslate_lib::core::i18n::IpcError;
-use auratranslate_lib::core::matching::MatchLang;
-use auratranslate_lib::core::scope::{ScopeResolver, WorkScope};
-use auratranslate_lib::core::store::{
+use thoixao_lib::core::i18n::IpcError;
+use thoixao_lib::core::matching::MatchLang;
+use thoixao_lib::core::scope::{ScopeResolver, WorkScope};
+use thoixao_lib::core::store::{
     GLOBAL_MIGRATIONS, Migration, PROJECT_MIGRATIONS, Store, StoreError, StoreKind, StoreSpec,
     Transaction,
 };
@@ -25,7 +25,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-unconfirm-{}-{}-{}",
+        "thoixao-unconfirm-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -490,10 +490,8 @@ fn every_other_writer_of_translation_runs_on_a_marked_row_and_clears_the_mark() 
 
 #[test]
 fn an_import_take_theirs_over_a_marked_row_clears_the_mark() {
-    use auratranslate_lib::core::glossary::{
-        ConflictDecision, ImportRow, classify, import_into_tier,
-    };
     use std::collections::BTreeMap;
+    use thoixao_lib::core::glossary::{ConflictDecision, ImportRow, classify, import_into_tier};
 
     for tier in TIERS {
         let fx = Fixture::new("take-theirs", tier);

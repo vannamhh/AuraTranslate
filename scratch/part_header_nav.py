@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Header and Side Navigation for AuraTranslate Guide."""
+"""Header and Side Navigation for ThoiXao Guide."""
 
 def get_header_and_sidenav():
     return """
@@ -9,7 +9,7 @@ def get_header_and_sidenav():
       <svg width="20" height="20" viewBox="0 0 32 32" fill="currentColor">
         <path d="M16 2L3 9l13 7 13-7-13-7zm0 17.5L5.4 12.4 3 13.7 16 21l13-7.3-2.4-1.3L16 19.5zM16 26.5L5.4 19.4 3 20.7 16 28l13-7.3-2.4-1.3L16 26.5z"/>
       </svg>
-      AuraTranslate
+      ThoiXao
       <span class="cds--header__badge">Sổ tay Hướng dẫn Toàn diện v2.0</span>
     </a>
 

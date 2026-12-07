@@ -39,14 +39,14 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::core::library::indexer::{
+use thoixao_lib::core::library::indexer::{
     HarvestSkipReason, IndexError, Indexer, MINIMUM_HARVEST_SCHEMA_VERSION, MatchKind,
     SOURCE_COUNT_CEILING, SearchField, SearchFilter, SearchMode, SearchScope, WorkQuery,
     WorkSortKey, classify_query,
 };
-use auratranslate_lib::core::library::meta::{META_SCHEMA_VERSION, WorkMeta};
-use auratranslate_lib::core::lifecycle::LifecycleStatus;
-use auratranslate_lib::core::store::{Store, StoreSpec, Transaction};
+use thoixao_lib::core::library::meta::{META_SCHEMA_VERSION, WorkMeta};
+use thoixao_lib::core::lifecycle::LifecycleStatus;
+use thoixao_lib::core::store::{Store, StoreSpec, Transaction};
 
 // ═════════════════════════════════════════════════════════════════════════════════
 // Hạ tầng dùng chung
@@ -58,7 +58,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-library-index-{}-{}-{}",
+        "thoixao-library-index-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -2838,7 +2838,7 @@ fn rebuild_and_search(
     global: &Store,
     query: &str,
     limit: usize,
-) -> auratranslate_lib::core::library::indexer::SearchReport {
+) -> thoixao_lib::core::library::indexer::SearchReport {
     indexer
         .rebuild(root, Some(global))
         .unwrap_or_else(|e| panic!("rebuild: {e}"));
@@ -4415,8 +4415,8 @@ fn rebuild_cost_across_fifty_real_atproj_files_not_just_the_one_atproj_of_the_20
     });
     let root = PathBuf::from(&raw_root);
     assert!(
-        raw_root.contains("auratranslate-nfr-bench-"),
-        "AURA_6_18_LIBRARY_ROOT phải trỏ vào một HOME nháp mang marker auratranslate-nfr-bench-"
+        raw_root.contains("thoixao-nfr-bench-"),
+        "AURA_6_18_LIBRARY_ROOT phải trỏ vào một HOME nháp mang marker thoixao-nfr-bench-"
     );
     let global_path = root.join("..").join("global.db");
     assert!(
@@ -4499,10 +4499,7 @@ fn bench_p95_of_a_library_search_over_five_thousand_chapters() {
         truncated: bool,
     }
 
-    fn assert_case(
-        case: BenchCase,
-        report: &auratranslate_lib::core::library::indexer::SearchReport,
-    ) {
+    fn assert_case(case: BenchCase, report: &thoixao_lib::core::library::indexer::SearchReport) {
         assert_eq!(
             report.indexed_segments, 50_000,
             "{}: quần thể chỉ mục sai",
@@ -5308,7 +5305,7 @@ fn bench_p95_of_a_library_search_over_the_story_6_18_library() {
 
     fn assert_case_shape(
         case: BenchCase,
-        report: &auratranslate_lib::core::library::indexer::SearchReport,
+        report: &thoixao_lib::core::library::indexer::SearchReport,
     ) {
         assert_eq!(
             report.indexed_segments, EXPECTED_SEGMENTS,
@@ -5347,9 +5344,9 @@ fn bench_p95_of_a_library_search_over_the_story_6_18_library() {
     });
     let root = PathBuf::from(&raw_root);
     assert!(
-        raw_root.contains("auratranslate-nfr-bench-"),
+        raw_root.contains("thoixao-nfr-bench-"),
         "AURA_6_18_LIBRARY_ROOT phải trỏ vào một HOME nháp mang marker \
-         auratranslate-nfr-bench-, nhận {raw_root}"
+         thoixao-nfr-bench-, nhận {raw_root}"
     );
     let index_path = root.join("..").join("library-index.db");
     assert!(
@@ -5469,8 +5466,8 @@ fn bench_p95_of_the_ad_61_typed_lenient_cases_over_the_story_6_18_library() {
     let raw_root = std::env::var("AURA_6_18_LIBRARY_ROOT")
         .unwrap_or_else(|_| panic!("thiếu AURA_6_18_LIBRARY_ROOT"));
     assert!(
-        raw_root.contains("auratranslate-nfr-bench-"),
-        "AURA_6_18_LIBRARY_ROOT phải mang marker auratranslate-nfr-bench-, nhận {raw_root}"
+        raw_root.contains("thoixao-nfr-bench-"),
+        "AURA_6_18_LIBRARY_ROOT phải mang marker thoixao-nfr-bench-, nhận {raw_root}"
     );
     let index_path = PathBuf::from(&raw_root).join("..").join("library-index.db");
     assert!(
@@ -5493,7 +5490,7 @@ fn bench_p95_of_the_ad_61_typed_lenient_cases_over_the_story_6_18_library() {
     ];
 
     for case in cases {
-        let check = |report: &auratranslate_lib::core::library::indexer::SearchReport| {
+        let check = |report: &thoixao_lib::core::library::indexer::SearchReport| {
             assert_eq!(
                 report.indexed_segments, EXPECTED_SEGMENTS,
                 "{}: quần thể sai",

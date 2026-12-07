@@ -9,30 +9,30 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, Once};
 
-use auratranslate_lib::commands::aiconfig::{ai_config_delete_key, ai_config_save_key};
-use auratranslate_lib::commands::aiprompt::{
-    AiCallRecordsState, LastAssembledPromptState, read_prompt_record_for_segment,
-};
-use auratranslate_lib::commands::aitranslate::{
-    AiTranslateBatchEventWire, AiTranslateGeneration, AiTranslateOutcomeWire, AiTranslatePieceWire,
-    AiTranslateScope, wire,
-};
-use auratranslate_lib::commands::project::{OpenWork, OpenWorkState, create_work_from_text};
-use auratranslate_lib::commands::promptset::prompt_set_create;
-use auratranslate_lib::commands::segment::{
-    SegmentTargetEdit, read_open_chapter_segments, save_segment_targets, set_segment_omitted,
-};
-use auratranslate_lib::core::ai::batch::{BlockStream, guard_marker_line, unguard_marker_line};
-use auratranslate_lib::core::aiconfig::{
-    AiConfigField, AiConfigTier, DEFAULT_SYSTEM_PROMPT, write_field,
-};
-use auratranslate_lib::core::glossary::{Category, confirm_translation, insert_manual_entry};
-use auratranslate_lib::core::promptset::{PromptSetKind, PromptSetTier};
-use auratranslate_lib::core::store::{Store, StoreSpec, Transaction};
-use auratranslate_lib::core::tm::{PairOrigin, insert_pair, write_only_mine};
 use serde_json::Value;
 use tauri::Manager as _;
 use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
+use thoixao_lib::commands::aiconfig::{ai_config_delete_key, ai_config_save_key};
+use thoixao_lib::commands::aiprompt::{
+    AiCallRecordsState, LastAssembledPromptState, read_prompt_record_for_segment,
+};
+use thoixao_lib::commands::aitranslate::{
+    AiTranslateBatchEventWire, AiTranslateGeneration, AiTranslateOutcomeWire, AiTranslatePieceWire,
+    AiTranslateScope, wire,
+};
+use thoixao_lib::commands::project::{OpenWork, OpenWorkState, create_work_from_text};
+use thoixao_lib::commands::promptset::prompt_set_create;
+use thoixao_lib::commands::segment::{
+    SegmentTargetEdit, read_open_chapter_segments, save_segment_targets, set_segment_omitted,
+};
+use thoixao_lib::core::ai::batch::{BlockStream, guard_marker_line, unguard_marker_line};
+use thoixao_lib::core::aiconfig::{
+    AiConfigField, AiConfigTier, DEFAULT_SYSTEM_PROMPT, write_field,
+};
+use thoixao_lib::core::glossary::{Category, confirm_translation, insert_manual_entry};
+use thoixao_lib::core::promptset::{PromptSetKind, PromptSetTier};
+use thoixao_lib::core::store::{Store, StoreSpec, Transaction};
+use thoixao_lib::core::tm::{PairOrigin, insert_pair, write_only_mine};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 static KEYCHAIN_LOCK: Mutex<()> = Mutex::new(());
@@ -40,7 +40,7 @@ static KEYCHAIN_LOCK: Mutex<()> = Mutex::new(());
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-ai-batch-{}-{}-{}",
+        "thoixao-ai-batch-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -360,7 +360,7 @@ impl Harness {
         &self,
         scope: AiTranslateScope,
     ) -> (
-        Result<AiTranslateOutcomeWire, auratranslate_lib::core::i18n::IpcError>,
+        Result<AiTranslateOutcomeWire, thoixao_lib::core::i18n::IpcError>,
         Vec<Value>,
     ) {
         self.run_with(scope, |_| {})
@@ -371,7 +371,7 @@ impl Harness {
         scope: AiTranslateScope,
         on_event: impl Fn(&Value) + Send + Sync + 'static,
     ) -> (
-        Result<AiTranslateOutcomeWire, auratranslate_lib::core::i18n::IpcError>,
+        Result<AiTranslateOutcomeWire, thoixao_lib::core::i18n::IpcError>,
         Vec<Value>,
     ) {
         let events = Arc::new(Mutex::new(Vec::<Value>::new()));
@@ -527,7 +527,7 @@ fn sentence(n: usize) -> String {
 }
 
 struct SingleRun {
-    result: Result<AiTranslateOutcomeWire, auratranslate_lib::core::i18n::IpcError>,
+    result: Result<AiTranslateOutcomeWire, thoixao_lib::core::i18n::IpcError>,
     pieces: Vec<String>,
 }
 
@@ -551,7 +551,7 @@ fn piece_text(json: &str) -> String {
 }
 
 fn done_variants(
-    result: &Result<AiTranslateOutcomeWire, auratranslate_lib::core::i18n::IpcError>,
+    result: &Result<AiTranslateOutcomeWire, thoixao_lib::core::i18n::IpcError>,
 ) -> Vec<(u32, String, bool)> {
     match result {
         Ok(AiTranslateOutcomeWire::Done { variants, .. }) => variants
@@ -1134,7 +1134,7 @@ fn promoting_a_received_sentence_is_refused_after_its_source_changed_and_writes_
             })
             .expect("edit source");
     });
-    let err = auratranslate_lib::commands::segment::wire::promote_ai_translation(
+    let err = thoixao_lib::commands::segment::wire::promote_ai_translation(
         h.app.handle().clone(),
         id,
         text.clone(),
@@ -1147,7 +1147,7 @@ fn promoting_a_received_sentence_is_refused_after_its_source_changed_and_writes_
     assert!(h.targets().iter().all(String::is_empty), "nothing written");
 
     let other = of_kind(&events, "received")[1];
-    let outcome = auratranslate_lib::commands::segment::wire::promote_ai_translation(
+    let outcome = thoixao_lib::commands::segment::wire::promote_ai_translation(
         h.app.handle().clone(),
         h.ids[1],
         other["text"].as_str().expect("text").to_owned(),

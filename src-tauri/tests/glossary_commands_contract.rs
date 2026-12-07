@@ -29,24 +29,24 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::glossary::{
+use thoixao_lib::commands::glossary::{
     glossary_add_term, glossary_approve_candidate, glossary_confirm_pending_translation,
     glossary_count_entries, glossary_delete_term, glossary_list_entries, glossary_lookup_term,
     glossary_pending_candidates, glossary_promote_term_to_global, glossary_reject_candidate,
     glossary_update_term,
 };
-use auratranslate_lib::commands::project::create_work_from_text;
-use auratranslate_lib::core::glossary::scan::ScanCandidate;
-use auratranslate_lib::core::glossary::{Category, GlossaryTier, insert_import_scan_candidates};
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::store::{Store, StoreSpec, Transaction};
+use thoixao_lib::commands::project::create_work_from_text;
+use thoixao_lib::core::glossary::scan::ScanCandidate;
+use thoixao_lib::core::glossary::{Category, GlossaryTier, insert_import_scan_candidates};
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::store::{Store, StoreSpec, Transaction};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-glossary-cmds-{}-{}-{}",
+        "thoixao-glossary-cmds-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -66,7 +66,7 @@ fn open_global(dir: &Path) -> Store {
 
 /// Đúng khuôn `project_contract.rs` — `create_work_from_text` là chỗ SẢN PHẨM DUY NHẤT
 /// dựng một `OpenWork` với `ScopeResolver::with_work(...)` thật.
-fn open_work(root: &Path, tag: &str) -> auratranslate_lib::commands::project::OpenWork {
+fn open_work(root: &Path, tag: &str) -> thoixao_lib::commands::project::OpenWork {
     create_work_from_text(root, tag, "zh", "", "noi dung mau".to_owned())
         .unwrap_or_else(|e| panic!("tao Tac pham that bai: {e:?}"))
 }
@@ -236,7 +236,7 @@ fn glossary_update_term_at_the_work_tier_rewrites_the_row_in_a_real_open_work() 
 /// `commands::glossary::glossary_pending_candidates`.
 #[test]
 fn glossary_pending_candidates_lists_the_pending_queue_of_the_real_open_work() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let root = temp_dir("pending-candidates-real-work");
     let opened = open_work(&root, "Bang Cho");
@@ -269,7 +269,7 @@ fn glossary_pending_candidates_lists_the_pending_queue_of_the_real_open_work() {
 
 #[test]
 fn a_pending_fragment_of_a_glossary_term_in_either_tier_is_hidden_but_kept() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let root = temp_dir("pending-fragment-hidden");
     let global_dir = temp_dir("pending-fragment-hidden-global");
@@ -337,7 +337,7 @@ fn a_pending_fragment_of_a_glossary_term_in_either_tier_is_hidden_but_kept() {
 }
 
 fn pending_numeric_fixture(lang: &str, tag: &str) -> (usize, i64, Vec<String>) {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let root = temp_dir(tag);
     let opened = create_work_from_text(&root, tag, lang, "", "noi dung mau".to_owned())
@@ -391,7 +391,7 @@ fn en_pending_queue_keeps_rows_holding_digits() {
 /// `zip` and this goes red on a swapped count.
 #[test]
 fn glossary_pending_candidates_keys_chapter_span_count_by_its_own_source_term() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let root = temp_dir("pending-candidates-chapter-span-keyed");
     let opened = open_work(&root, "Nhieu Chuong");
@@ -481,7 +481,7 @@ fn glossary_pending_candidates_keys_chapter_span_count_by_its_own_source_term() 
 /// (§Never/Code Map của story).
 #[test]
 fn glossary_pending_candidates_is_empty_without_a_lie_when_no_work_is_open() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let rows = glossary_pending_candidates(None, None, &layers, &disabled, &[])
         .expect("khong Tac pham nao van phai Ok");
@@ -637,7 +637,7 @@ fn glossary_confirm_pending_translation_with_a_blank_translation_fails_and_leave
 /// viên (`import_scan`) — đóng đúng hàng I/O Matrix *"Nhận một ứng viên không có đề xuất"*.
 #[test]
 fn glossary_approve_candidate_without_a_suggestion_creates_a_pending_entry() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let root = temp_dir("approve-no-suggestion");
     let global_dir = temp_dir("approve-no-suggestion-global");
@@ -691,7 +691,7 @@ fn glossary_approve_candidate_without_a_suggestion_creates_a_pending_entry() {
 }
 
 fn approve_a_candidate_stored_with_occurrence_count(tag: &str, stored_count: i64) -> Option<i64> {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let root = temp_dir(tag);
     let opened = open_work(&root, "Dem Ung Vien");
@@ -768,7 +768,7 @@ fn approving_a_candidate_with_a_real_occurrence_count_keeps_that_count_on_the_en
 /// nhận `translation` từ CHỖ GỌI, đúng §Always của story: "máy chỉ ĐỀ XUẤT", không tự ghi).
 #[test]
 fn glossary_approve_candidate_with_a_suggestion_creates_a_confirmed_entry() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let root = temp_dir("approve-with-suggestion");
     let global_dir = temp_dir("approve-with-suggestion-global");
@@ -876,7 +876,7 @@ fn glossary_approve_candidate_with_an_unknown_id_fails_readably() {
 /// ứng viên cũ — hai bảng không được phép nói ngược nhau (§I/O Matrix).
 #[test]
 fn glossary_approve_candidate_on_an_already_decided_candidate_changes_nothing() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let root = temp_dir("approve-already-decided");
     let global_dir = temp_dir("approve-already-decided-global");
@@ -965,7 +965,7 @@ fn glossary_approve_candidate_without_an_open_work_fails_readably() {
 /// (`resolution = 'rejected'`), và **0** mục Glossary nào được sinh ra — khác hẳn Nhận.
 #[test]
 fn glossary_reject_candidate_removes_the_row_from_the_pending_queue_and_writes_no_entry() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let root = temp_dir("reject-real-work");
     let global_dir = temp_dir("reject-real-work-global");
@@ -1029,7 +1029,7 @@ fn glossary_reject_candidate_with_an_unknown_id_fails_readably() {
 /// chặn, không chỉ Bỏ rồi Bỏ lại).
 #[test]
 fn glossary_reject_candidate_on_an_already_approved_candidate_changes_nothing() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let root = temp_dir("reject-already-approved");
     let global_dir = temp_dir("reject-already-approved-global");
@@ -1090,7 +1090,7 @@ fn glossary_reject_candidate_without_an_open_work_fails_readably() {
 /// không khớp thứ tự tần suất), để một cổng vô tình giữ nguyên thứ tự CHÈN vẫn đỏ.
 #[test]
 fn glossary_pending_candidates_orders_by_occurrence_count_desc_then_id_asc_for_ties() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let root = temp_dir("pending-order");
     let opened = open_work(&root, "Thu Tu Bang Cho");
@@ -1150,7 +1150,7 @@ fn glossary_pending_candidates_orders_by_occurrence_count_desc_then_id_asc_for_t
 /// BY` đã đọc trong mã).
 #[test]
 fn glossary_pending_candidates_returns_the_same_order_across_two_consecutive_calls() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let root = temp_dir("pending-order-stable");
     let opened = open_work(&root, "On Dinh");
@@ -1516,7 +1516,7 @@ fn glossary_lookup_term_reports_the_variant_term_only_when_no_entry_matches_verb
 }
 
 fn insert_manual_entry_for_test(store: &Store, term: &str) {
-    auratranslate_lib::core::glossary::insert_manual_entry(
+    thoixao_lib::core::glossary::insert_manual_entry(
         store,
         term,
         Some("Đại Kỷ Nguyên"),

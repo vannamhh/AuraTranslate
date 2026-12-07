@@ -148,11 +148,11 @@ impl WorkMeta {
     ///
     /// 🔵 **SỬA (2026-08-28, vòng rà thứ hai) — vế `tests/**` của câu trước SAI, không chỉ
     /// diễn đạt kém.** `src-tauri/tests/**` biên dịch thành các crate TEST RIÊNG (mỗi tệp một
-    /// crate nhị phân, liên kết vào `auratranslate_lib` như một phụ thuộc ngoài) — `pub(crate)`
+    /// crate nhị phân, liên kết vào `thoixao_lib` như một phụ thuộc ngoài) — `pub(crate)`
     /// KHÔNG thấy được từ đó dù có nâng tầm nhìn hay không; nâng lên hẳn `pub` mới đổi được gì
     /// cho `tests/**`. Người nâng tầm nhìn đúng lý do CHỈ có một chỗ gọi thật:
     /// `commands/project/tests.rs`, một `#[cfg(test)] mod tests` sống TRONG CÙNG crate `lib`
-    /// (biên dịch cùng `auratranslate_lib`, không phải một crate test riêng) — `pub(crate)` là
+    /// (biên dịch cùng `thoixao_lib`, không phải một crate test riêng) — `pub(crate)` là
     /// đủ và đúng tầm cho đúng một chỗ gọi đó, thay vì tự lắp chuỗi `"meta.json"`/nhắc
     /// `META_FILE` mà `meta_write_boundary.rs` khoá CHỈ ở module này (AC4). KHÔNG `pub`: đây
     /// vẫn là chi tiết nội bộ, không phải một phần bề mặt IPC. Hai chỗ gọi sản phẩm còn lại

@@ -31,9 +31,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::PathBuf;
 
-use auratranslate_lib::commands::config::{BootstrapConfig, bootstrap_config};
-use auratranslate_lib::core::dict::{SkipReason, SkippedLayer, SourceAttributions};
-use auratranslate_lib::core::i18n::{IpcError, MessageKey};
+use thoixao_lib::commands::config::{BootstrapConfig, bootstrap_config};
+use thoixao_lib::core::dict::{SkipReason, SkippedLayer, SourceAttributions};
+use thoixao_lib::core::i18n::{IpcError, MessageKey};
 
 /// `CARGO_MANIFEST_DIR` trỏ `src-tauri/`, nên phải lùi một cấp. Cùng khuôn
 /// `config_invariants.rs`.
@@ -244,7 +244,7 @@ fn ipc_error_wire_shape() {
 #[test]
 fn lookup_response_wire_shape_carries_senses_failed() {
     let response =
-        auratranslate_lib::commands::dict::lookup(None, "khong quan trong", &BTreeSet::new(), &[]);
+        thoixao_lib::commands::dict::lookup(None, "khong quan trong", &BTreeSet::new(), &[]);
 
     let value = serde_json::to_value(&response).expect("LookupResponse phải serialize được");
     let object = value
@@ -495,40 +495,40 @@ fn ipc_error_new_rejects_missing_params_in_debug() {
 /// mục `conflicts`) cùng lượt với `orphans`/`OrphanEntry`.
 #[test]
 fn library_wire_structs_keep_snake_case_field_names() {
-    let report = auratranslate_lib::commands::library::RescanReport {
+    let report = thoixao_lib::commands::library::RescanReport {
         root: "/tmp/library".to_owned(),
         // P1 (vòng rà bốn lớp 2026-08-27) -- trường mới, đóng băng cùng lượt.
         root_missing: false,
         indexed: 1,
         // Phán quyết Ice #3 -- không còn một `usize` trần.
-        conflicts: vec![auratranslate_lib::commands::library::ConflictEntry {
+        conflicts: vec![thoixao_lib::commands::library::ConflictEntry {
             work_id: "id-2".to_owned(),
             kept_path: "/tmp/kept.atproj".to_owned(),
             duplicate_path: "/tmp/duplicate.atproj".to_owned(),
         }],
         skipped: 0,
-        orphans: vec![auratranslate_lib::commands::library::OrphanEntry {
+        orphans: vec![thoixao_lib::commands::library::OrphanEntry {
             work_id: "id-1".to_owned(),
             name: "Tên".to_owned(),
             atproj_path: "/tmp/x.atproj".to_owned(),
         }],
         // 🔵 THÊM (retro Epic 5, AI-2/AI-3 — 2026-09-03) -- trường mới, đóng băng cùng lượt.
-        text_skipped: vec![auratranslate_lib::commands::library::TextSkippedEntry {
+        text_skipped: vec![thoixao_lib::commands::library::TextSkippedEntry {
             work_id: "id-3".to_owned(),
             reason: "schema_too_old".to_owned(),
         }],
-        appeared: vec![auratranslate_lib::commands::library::AppearedEntry {
+        appeared: vec![thoixao_lib::commands::library::AppearedEntry {
             work_id: "id-4".to_owned(),
             name: "Mới".to_owned(),
             atproj_path: "/tmp/new.atproj".to_owned(),
         }],
-        moved: vec![auratranslate_lib::commands::library::MovedEntry {
+        moved: vec![thoixao_lib::commands::library::MovedEntry {
             work_id: "id-5".to_owned(),
             name: "Dời".to_owned(),
             from_path: "/tmp/a.atproj".to_owned(),
             to_path: "/tmp/b.atproj".to_owned(),
         }],
-        newly_orphaned: vec![auratranslate_lib::commands::library::OrphanEntry {
+        newly_orphaned: vec![thoixao_lib::commands::library::OrphanEntry {
             work_id: "id-1".to_owned(),
             name: "Tên".to_owned(),
             atproj_path: "/tmp/x.atproj".to_owned(),
@@ -646,10 +646,10 @@ fn library_wire_structs_keep_snake_case_field_names() {
 /// một trường mới đi qua IPC mà không ai đối chiếu là đúng thứ ca này tồn tại để chặn.
 #[test]
 fn library_work_list_wire_structs_keep_snake_case_field_names() {
-    let report = auratranslate_lib::commands::library::WorkListReport {
+    let report = thoixao_lib::commands::library::WorkListReport {
         total: 4,
         matched: 1,
-        works: vec![auratranslate_lib::commands::library::WorkRow {
+        works: vec![thoixao_lib::commands::library::WorkRow {
             work_id: "id-1".to_owned(),
             atproj_path: "/tmp/x.atproj".to_owned(),
             name: "Tên".to_owned(),
@@ -720,8 +720,8 @@ fn library_work_list_wire_structs_keep_snake_case_field_names() {
 /// `SearchReport::{mode, effective_mode, widened}`.
 #[test]
 fn library_search_wire_structs_keep_snake_case_field_names() {
-    let report = auratranslate_lib::commands::library::SearchReport {
-        hits: vec![auratranslate_lib::commands::library::SearchHit {
+    let report = thoixao_lib::commands::library::SearchReport {
+        hits: vec![thoixao_lib::commands::library::SearchHit {
             work_id: "id-1".to_owned(),
             work_name: "Tên".to_owned(),
             chapter_id: 7,
@@ -749,7 +749,7 @@ fn library_search_wire_structs_keep_snake_case_field_names() {
         scope: "both".to_owned(),
         chapters_total: 120,
         chapters_filtered_out: 30,
-        work_counts: vec![auratranslate_lib::commands::library::WorkSearchCount {
+        work_counts: vec![thoixao_lib::commands::library::WorkSearchCount {
             work_id: "id-1".to_owned(),
             target_count: 4,
             source_count: 9,
@@ -849,7 +849,7 @@ fn library_search_wire_structs_keep_snake_case_field_names() {
 /// `set_work_status_override`).
 #[test]
 fn lifecycle_wire_struct_keeps_snake_case_field_names() {
-    let lifecycle = auratranslate_lib::commands::lifecycle::WorkLifecycle {
+    let lifecycle = thoixao_lib::commands::lifecycle::WorkLifecycle {
         status: Some("paused".to_owned()),
         status_is_override: true,
         derived_status: "in_progress".to_owned(),
@@ -874,7 +874,7 @@ fn lifecycle_wire_struct_keeps_snake_case_field_names() {
 /// trường mới đi qua IPC mà không ai đối chiếu là đúng thứ ca này tồn tại để chặn.
 #[test]
 fn chapter_row_wire_struct_keeps_snake_case_field_names() {
-    let row = auratranslate_lib::commands::chapter::ChapterRow {
+    let row = thoixao_lib::commands::chapter::ChapterRow {
         chapter_id: 1,
         ord: 1,
         title: None,
@@ -925,8 +925,8 @@ fn chapter_row_wire_struct_keeps_snake_case_field_names() {
 /// `open_work` (mở lại một `.atproj` đã có trên đĩa).
 #[test]
 fn opened_work_wire_struct_keeps_snake_case_field_names() {
-    let meta = auratranslate_lib::core::library::WorkMeta {
-        meta_schema_version: auratranslate_lib::core::library::META_SCHEMA_VERSION,
+    let meta = thoixao_lib::core::library::WorkMeta {
+        meta_schema_version: thoixao_lib::core::library::META_SCHEMA_VERSION,
         work_id: "id-1".to_owned(),
         name: "Ten".to_owned(),
         source_lang: "zh".to_owned(),
@@ -938,7 +938,7 @@ fn opened_work_wire_struct_keeps_snake_case_field_names() {
         status_is_override: false,
         chapter_done_count: Some(0),
     };
-    let opened = auratranslate_lib::commands::project::wire::OpenedWork {
+    let opened = thoixao_lib::commands::project::wire::OpenedWork {
         meta,
         folder: "/tmp/x.atproj".to_owned(),
         chapter_id: Some(7),
@@ -965,14 +965,14 @@ fn opened_work_wire_struct_keeps_snake_case_field_names() {
 /// mặt trên dây").
 #[test]
 fn chapter_segments_wire_struct_carries_caret_segment_id() {
-    let loaded = auratranslate_lib::commands::segment::ChapterSegments {
+    let loaded = thoixao_lib::commands::segment::ChapterSegments {
         chapter_id: 1,
         segments: Vec::new(),
         caret_segment_id: None,
         assets: Vec::new(),
         assets_dir: "/tmp/x.atproj/assets".to_owned(),
         tm_filled_segment_ids: Vec::new(),
-        tm_prefill: auratranslate_lib::commands::segment::TmPrefillStatus::NotAsked,
+        tm_prefill: thoixao_lib::commands::segment::TmPrefillStatus::NotAsked,
     };
     let value = serde_json::to_value(&loaded).expect("ChapterSegments phải serialize được");
     let object = value.as_object().expect("phải serialize thành object");
@@ -980,7 +980,7 @@ fn chapter_segments_wire_struct_carries_caret_segment_id() {
         object.get("tm_prefill"),
         Some(&serde_json::json!({ "kind": "not_asked" }))
     );
-    use auratranslate_lib::commands::segment::TmPrefillStatus;
+    use thoixao_lib::commands::segment::TmPrefillStatus;
     assert_eq!(
         serde_json::to_value(TmPrefillStatus::Ran { hidden_count: 2 }).unwrap(),
         serde_json::json!({ "kind": "ran", "hidden_count": 2 })
@@ -1004,14 +1004,14 @@ fn chapter_segments_wire_struct_carries_caret_segment_id() {
          `skip_serializing_if`"
     );
 
-    let with_value = auratranslate_lib::commands::segment::ChapterSegments {
+    let with_value = thoixao_lib::commands::segment::ChapterSegments {
         chapter_id: 1,
         segments: Vec::new(),
         caret_segment_id: Some(42),
         assets: Vec::new(),
         assets_dir: "/tmp/x.atproj/assets".to_owned(),
         tm_filled_segment_ids: Vec::new(),
-        tm_prefill: auratranslate_lib::commands::segment::TmPrefillStatus::NotAsked,
+        tm_prefill: thoixao_lib::commands::segment::TmPrefillStatus::NotAsked,
     };
     let value = serde_json::to_value(&with_value).expect("ChapterSegments phải serialize được");
     assert_eq!(
@@ -1716,14 +1716,14 @@ fn the_library_search_wire_is_registered_and_keeps_its_parameter_names() {
 /// cùng khuôn [`library_search_wire_structs_keep_snake_case_field_names`] ở trên.
 #[test]
 fn reading_wire_structs_keep_snake_case_field_names() {
-    let run = auratranslate_lib::commands::segment::ReadingRun {
-        chapters: vec![auratranslate_lib::commands::segment::ReadingChapter {
+    let run = thoixao_lib::commands::segment::ReadingRun {
+        chapters: vec![thoixao_lib::commands::segment::ReadingChapter {
             chapter_id: 1,
             chapter_ord: 1,
             chapter_title: Some("Chương Một".to_owned()),
             blocks: vec![
-                auratranslate_lib::commands::segment::ReadingBlock::Paragraph {
-                    segments: vec![auratranslate_lib::commands::segment::ReadingSegment {
+                thoixao_lib::commands::segment::ReadingBlock::Paragraph {
+                    segments: vec![thoixao_lib::commands::segment::ReadingSegment {
                         id: 42,
                         source_text: "原文".to_owned(),
                         target_text: "Bản dịch".to_owned(),
@@ -1731,20 +1731,19 @@ fn reading_wire_structs_keep_snake_case_field_names() {
                         is_marked: true,
                     }],
                 },
-                auratranslate_lib::commands::segment::ReadingBlock::Untranslated {
+                thoixao_lib::commands::segment::ReadingBlock::Untranslated {
                     segment_ids: vec![43, 44],
                 },
             ],
             segment_count: 1,
-            translation_origin_counts:
-                auratranslate_lib::commands::segment::TranslationOriginCounts {
-                    self_count: 1,
-                    other_count: 2,
-                    bilingual_import_count: 3,
-                },
+            translation_origin_counts: thoixao_lib::commands::segment::TranslationOriginCounts {
+                self_count: 1,
+                other_count: 2,
+                bilingual_import_count: 3,
+            },
             // **THÊM Story 6.14** — một ảnh, để `chapter_keys`/nội dung image dưới đây có
             // ít nhất một mục thật đi qua serde.
-            images: vec![auratranslate_lib::commands::segment::ReadingImage {
+            images: vec![thoixao_lib::commands::segment::ReadingImage {
                 asset_id: 9,
                 file_name: "9.jpg".to_owned(),
                 source_url: Some("https://example.test/9.jpg".to_owned()),
@@ -1753,16 +1752,14 @@ fn reading_wire_structs_keep_snake_case_field_names() {
                 caption_text: None,
             }],
         }],
-        frontier: auratranslate_lib::commands::segment::ReadingFrontier {
-            kind: auratranslate_lib::commands::segment::ReadingFrontierKind::NextUnreadable,
-            chapter: Some(
-                auratranslate_lib::commands::segment::ReadingFrontierChapter {
-                    chapter_id: 2,
-                    chapter_ord: 2,
-                    chapter_title: None,
-                    status: "in_progress".to_owned(),
-                },
-            ),
+        frontier: thoixao_lib::commands::segment::ReadingFrontier {
+            kind: thoixao_lib::commands::segment::ReadingFrontierKind::NextUnreadable,
+            chapter: Some(thoixao_lib::commands::segment::ReadingFrontierChapter {
+                chapter_id: 2,
+                chapter_ord: 2,
+                chapter_title: None,
+                status: "in_progress".to_owned(),
+            }),
         },
         // **THÊM Story 6.14**.
         assets_dir: "/tmp/x.atproj/assets".to_owned(),
@@ -1938,8 +1935,8 @@ fn reading_wire_structs_keep_snake_case_field_names() {
 
     // Biến thể còn lại của `ReadingFrontierKind` — chuỗi NGUYÊN VĂN cũng phải đóng băng,
     // không chỉ biến thể đã kiểm ở trên.
-    let end_of_work = auratranslate_lib::commands::segment::ReadingFrontier {
-        kind: auratranslate_lib::commands::segment::ReadingFrontierKind::EndOfWork,
+    let end_of_work = thoixao_lib::commands::segment::ReadingFrontier {
+        kind: thoixao_lib::commands::segment::ReadingFrontierKind::EndOfWork,
         chapter: None,
     };
     let end_value =
@@ -2019,7 +2016,7 @@ fn the_read_reading_run_wire_is_registered() {
 
 #[test]
 fn reading_mark_wire_fields_stay_snake_case() {
-    let mark = auratranslate_lib::commands::segment::ReadingMark {
+    let mark = thoixao_lib::commands::segment::ReadingMark {
         segment_id: 1,
         navigation_segment_id: 7,
         chapter_id: 2,
@@ -2949,7 +2946,7 @@ fn the_confirm_segment_wire_takes_only_the_segment_id_and_the_segment_dto_carrie
          sach tham so mong doi -- doi ten/thu tu tham so la doi DAY."
     );
 
-    let dto = serde_json::to_value(auratranslate_lib::commands::segment::ChapterSegment {
+    let dto = serde_json::to_value(thoixao_lib::commands::segment::ChapterSegment {
         id: 1,
         ord: 1,
         source_text: String::new(),
@@ -2979,7 +2976,7 @@ fn the_confirm_segment_wire_takes_only_the_segment_id_and_the_segment_dto_carrie
 /// The TM management wire structs keep snake_case keys and `copies` on every row.
 #[test]
 fn tm_manage_wire_structs_keep_their_snake_case_keys() {
-    use auratranslate_lib::commands::tm::{
+    use thoixao_lib::commands::tm::{
         TmCopyArg, TmCopyWire, TmDeleteOthersOutcome, TmGroupRowWire, TmOriginCountWire,
         TmPairList, TmPairWire, TmSourceGroupWire,
     };
@@ -2995,7 +2992,7 @@ fn tm_manage_wire_structs_keep_their_snake_case_keys() {
             translation_origin: "self",
             count: 1,
         }],
-        tier_totals: auratranslate_lib::commands::tm::TmTierTotalsWire {
+        tier_totals: thoixao_lib::commands::tm::TmTierTotalsWire {
             work: Some(1),
             global: 0,
         },
@@ -3090,7 +3087,7 @@ fn tm_manage_wire_structs_keep_their_snake_case_keys() {
 /// The TMX exchange wire structs keep snake_case keys.
 #[test]
 fn tmx_exchange_wire_structs_keep_their_snake_case_keys() {
-    use auratranslate_lib::commands::tm::{TmxImportPreviewWire, TmxImportSummaryWire};
+    use thoixao_lib::commands::tm::{TmxImportPreviewWire, TmxImportSummaryWire};
     let keys = |v: &serde_json::Value| -> Vec<String> {
         let mut k: Vec<String> = v.as_object().expect("object").keys().cloned().collect();
         k.sort();
@@ -3228,7 +3225,7 @@ fn the_context_reference_wires_are_registered_and_keep_their_parameter_names() {
 
 #[test]
 fn the_quick_purge_wire_keeps_its_json_keys() {
-    use auratranslate_lib::commands::aitranslate::{
+    use thoixao_lib::commands::aitranslate::{
         QuickModelCountWire, QuickPurgeScopeWire, QuickPurgeWire, QuickStatsWire,
     };
     assert_eq!(
@@ -3268,7 +3265,7 @@ fn the_quick_purge_wire_keeps_its_json_keys() {
 
 #[test]
 fn the_quick_batch_wire_keeps_its_json_keys() {
-    use auratranslate_lib::commands::aitranslate::{
+    use thoixao_lib::commands::aitranslate::{
         QuickBatchOutcomeWire, QuickBlockEventWire, QuickMissingWire,
     };
     let event = |e: QuickBlockEventWire| serde_json::to_value(e).expect("json");
@@ -3324,7 +3321,7 @@ fn the_quick_batch_wire_keeps_its_json_keys() {
 
 #[test]
 fn the_quick_add_lookup_wire_carries_variant_term_as_null_or_string() {
-    use auratranslate_lib::commands::glossary::QuickAddLookup;
+    use thoixao_lib::commands::glossary::QuickAddLookup;
     let json = |variant_term: Option<&str>| {
         serde_json::to_value(QuickAddLookup {
             work_tier_available: true,
@@ -3342,8 +3339,8 @@ fn the_quick_add_lookup_wire_carries_variant_term_as_null_or_string() {
 
 #[test]
 fn the_tm_only_mine_wires_are_registered_keep_their_parameter_names_and_json_keys() {
-    use auratranslate_lib::commands::glossary::{GlossaryTmSuggestion, GlossaryTmSuggestions};
-    use auratranslate_lib::commands::tm::{TmExportCounts, TmOnlyMineState};
+    use thoixao_lib::commands::glossary::{GlossaryTmSuggestion, GlossaryTmSuggestions};
+    use thoixao_lib::commands::tm::{TmExportCounts, TmOnlyMineState};
 
     let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src");
     let lib_src = fs::read_to_string(manifest.join("lib.rs")).expect("doc lib.rs");
@@ -3409,7 +3406,7 @@ fn the_tm_only_mine_wires_are_registered_keep_their_parameter_names_and_json_key
 
 #[test]
 fn setting_the_tm_only_mine_switch_without_an_open_work_is_refused_and_reading_it_is_false() {
-    use auratranslate_lib::commands::tm::{tm_only_mine_get, tm_only_mine_set};
+    use thoixao_lib::commands::tm::{tm_only_mine_get, tm_only_mine_set};
 
     let err = tm_only_mine_set(None, true).expect_err("khong co tac pham thi tu choi");
     assert_eq!(err.code(), "work.none_open");
@@ -3420,7 +3417,7 @@ fn setting_the_tm_only_mine_switch_without_an_open_work_is_refused_and_reading_i
 
 #[test]
 fn reviewer_import_summary_wire_carries_per_chapter_match_counts_in_snake_case() {
-    use auratranslate_lib::commands::export::{
+    use thoixao_lib::commands::export::{
         ReviewerHarvestRefreshWire, ReviewerImportChapterMatchWire, ReviewerImportSummaryWire,
     };
     let summary = ReviewerImportSummaryWire {

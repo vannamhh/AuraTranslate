@@ -22,7 +22,7 @@ vi.mock('../../src/config/shortcuts', () => ({
   shortcutsImport: (...args: unknown[]) => importMock(...args),
 }))
 
-const FORMAT = 'auratranslate-shortcuts'
+const FORMAT = 'thoixao-shortcuts'
 const file = (bindings: Record<string, string[]>, extra: Record<string, unknown> = {}) =>
   JSON.stringify({ format: FORMAT, version: 1, bindings, ...extra })
 
@@ -209,6 +209,7 @@ describe('Nhập tệp hỏng', () => {
     ['không phải JSON', '{not json', 'shortcuts.import_not_json'],
     ['JSON không phải đối tượng', '42', 'shortcuts.import_wrong_format'],
     ['format khác', JSON.stringify({ format: 'other', version: 1, bindings: {} }), 'shortcuts.import_wrong_format'],
+    ['định dạng cũ auratranslate-shortcuts', JSON.stringify({ format: 'auratranslate-shortcuts', version: 1, bindings: {} }), 'shortcuts.import_wrong_format'],
     ['version khác', JSON.stringify({ format: FORMAT, version: 2, bindings: {} }), 'shortcuts.import_wrong_version'],
     ['bindings là mảng', JSON.stringify({ format: FORMAT, version: 1, bindings: [] }), 'shortcuts.import_wrong_format'],
     ['giá trị không phải mảng chuỗi', file({ 'editor.merge_segments': 'Mod+K' as unknown as string[] }), 'shortcuts.import_wrong_format'],

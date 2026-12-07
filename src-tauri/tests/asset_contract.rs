@@ -14,22 +14,20 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
-use auratranslate_lib::commands::project::{
+use thoixao_lib::commands::project::{
     UrlImportItem, chapters_shape_if_all_ok, create_work, create_work_from_text,
     create_work_with_progress,
 };
-use auratranslate_lib::core::cleanup::{CleanupRule, CleanupRuleKind, CleanupRuleTier};
+use thoixao_lib::core::cleanup::{CleanupRule, CleanupRuleKind, CleanupRuleTier};
 // D4 (vòng rà đối kháng 3 lớp) — `MessageKey` chỉ được dùng bên trong ca `#[cfg(unix)]`
 // `a_disk_write_failure_mid_asset_write_fails_the_whole_import_and_removes_the_atproj_folder`
 // (quyền thư mục kiểu Unix không có ý nghĩa trên Windows). Đặt `#[cfg(unix)]` NGAY trên dòng
 // `use` này, không để nó vô điều kiện — bản trước gây cảnh báo unused-import trên runner
 // Windows CI (ca đó biên dịch ra rỗng ở đó, nhưng `use` vẫn đứng).
 #[cfg(unix)]
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::store::Transaction;
-use auratranslate_lib::core::webimport::{
-    DomainLogDecision, DomainLogOutcome, DomainLogState, Tier,
-};
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::store::Transaction;
+use thoixao_lib::core::webimport::{DomainLogDecision, DomainLogOutcome, DomainLogState, Tier};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
@@ -37,7 +35,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-asset-{}-{}-{}",
+        "thoixao-asset-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -134,7 +132,7 @@ fn url_item(url: &str, html: String) -> UrlImportItem {
 
 type AssetRow = (i64, String, Option<String>, i64, i64, String);
 
-fn read_asset_rows(store: &auratranslate_lib::core::store::Store) -> Vec<AssetRow> {
+fn read_asset_rows(store: &thoixao_lib::core::store::Store) -> Vec<AssetRow> {
     store
         .read(|conn| {
             let mut stmt = conn.prepare(
@@ -1953,8 +1951,8 @@ fn create_work_with_progress_calls_on_image_progress_once_per_image_in_order() {
         &DomainLogState::new(Vec::new()),
         None,
         &[],
-        auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
-        auratranslate_lib::core::segment::bilingual::BilingualUnit::Sentence,
+        thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        thoixao_lib::core::segment::bilingual::BilingualUnit::Sentence,
         &mut |completed, total| calls.push((completed, total)),
         &|| false,
     )
@@ -2015,8 +2013,8 @@ fn cancelling_mid_loop_keeps_the_chapter_and_already_downloaded_images_and_opens
         &DomainLogState::new(Vec::new()),
         None,
         &[],
-        auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
-        auratranslate_lib::core::segment::bilingual::BilingualUnit::Sentence,
+        thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        thoixao_lib::core::segment::bilingual::BilingualUnit::Sentence,
         &mut |_, _| {},
         &|| cancel_after_first.fetch_add(1, Ordering::SeqCst) >= 1,
     )
@@ -2108,7 +2106,7 @@ fn a_real_imported_image_survives_a_chapter_reorganisation_of_an_unrelated_chapt
         .read(|conn| {
             let mut stmt = conn.prepare("SELECT id FROM chapter ORDER BY ord")?;
             let rows = stmt.query_map([], |row| row.get(0))?;
-            rows.collect::<auratranslate_lib::core::store::SqlResult<Vec<i64>>>()
+            rows.collect::<thoixao_lib::core::store::SqlResult<Vec<i64>>>()
         })
         .expect("doc danh sach Chuong that bai");
     assert_eq!(
@@ -2137,7 +2135,7 @@ fn a_real_imported_image_survives_a_chapter_reorganisation_of_an_unrelated_chapt
         .expect("doc segment ord=2 cua Chuong 1 that bai");
 
     let mut opened = opened;
-    auratranslate_lib::commands::chapter::split_chapter_at_segment(Some(&mut opened), seg_in_c1)
+    thoixao_lib::commands::chapter::split_chapter_at_segment(Some(&mut opened), seg_in_c1)
         .expect("tach Chuong 1 that bai");
 
     let after_c2 = read_asset_rows(&opened.store)

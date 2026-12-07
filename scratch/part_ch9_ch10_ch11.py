@@ -11,7 +11,7 @@ def get_chapters_9_10_11():
       </h2>
       <p>
         Chất lượng bản dịch AI phụ thuộc 80% vào chất lượng lời nhắc (Prompt). 
-        AuraTranslate tích hợp sẵn một kho <strong>Thư viện Prompt mẫu chuyên biệt</strong> và một <strong>Công cụ Soi Lời Nhắc (AI Prompt Inspector)</strong> độc đáo giúp bạn làm chủ hoàn toàn quá trình tạo bản dịch của máy học.
+        ThoiXao tích hợp sẵn một kho <strong>Thư viện Prompt mẫu chuyên biệt</strong> và một <strong>Công cụ Soi Lời Nhắc (AI Prompt Inspector)</strong> độc đáo giúp bạn làm chủ hoàn toàn quá trình tạo bản dịch của máy học.
       </p>
 
       <div class="cds--grid-cards">
@@ -94,7 +94,7 @@ def get_chapters_9_10_11():
       </h2>
       <p>
         Một tác phẩm đồ sộ với hàng trăm nhân vật và địa danh sẽ trở thành thảm họa nếu mỗi chương dịch tên một kiểu. 
-        Hệ thống Thuật ngữ trong AuraTranslate được xây dựng theo mô hình 2 tầng thông minh:
+        Hệ thống Thuật ngữ trong ThoiXao được xây dựng theo mô hình 2 tầng thông minh:
       </p>
 
       <div class="cds--grid-cards">
@@ -124,7 +124,7 @@ def get_chapters_9_10_11():
         Thay vì phải đọc trước cả bộ sách và ghi chép thủ công từng cái tên vào sổ tay, bạn chỉ cần mở công cụ <strong>Khảo sát Thuật ngữ (Harvest)</strong>:
       </p>
       <ul style="margin-left: 20px; margin-bottom: 20px; color: var(--cds-text-secondary); line-height: 1.8;">
-        <li>AuraTranslate quét toàn bộ hàng triệu chữ của cuốn sách trong vài giây.</li>
+        <li>ThoiXao quét toàn bộ hàng triệu chữ của cuốn sách trong vài giây.</li>
         <li>Tự động thống kê các cụm danh từ riêng, tên nhân vật xuất hiện với tần suất cao nhất.</li>
         <li>Đưa danh sách vào <strong>Bảng Chờ Duyệt (Glossary Queue)</strong>: bạn chỉ việc gán nghĩa tiếng Việt chuẩn xác và bấm Duyệt một lần để áp dụng cho toàn bộ cuốn sách.</li>
       </ul>
@@ -173,7 +173,7 @@ def get_chapters_9_10_11():
             <span class="cds--tag cds--tag--purple">Chuẩn Toàn Cầu</span>
           </div>
           <p>
-            Hỗ trợ đầy đủ chuẩn quốc tế <code>.tmx</code> (Translation Memory eXchange). Bạn có thể dễ dàng chuyển kho dữ liệu dịch thuật của mình qua lại giữa AuraTranslate và SDL Trados, memoQ, OmegaT.
+            Hỗ trợ đầy đủ chuẩn quốc tế <code>.tmx</code> (Translation Memory eXchange). Bạn có thể dễ dàng chuyển kho dữ liệu dịch thuật của mình qua lại giữa ThoiXao và SDL Trados, memoQ, OmegaT.
           </p>
         </div>
 

@@ -4220,3 +4220,4 @@ chưa có ai phán.
 - source_spec: `_bmad-output/initiative-auratranslate/tickets/epic-phat-hanh-va-tin-cay/tickets/story-nguoi-dung-cu-mo-thoixao-thay-nguyen-du-lieu.md`
   summary: Windows: nâng 1.4.0 lên bản ThoiXao (`%APPDATA%`, thư mục Library, Credential Manager, exe đổi tên dưới `upgradeCode` ghim, ghim taskbar) và cập nhật trong app (`passive` + UAC, mở lại, chữ đang gõ còn) chưa đo.
   evidence: AD-73 Chưa đo (iii), AD-74 Chưa đo (iii). Chủ: B7.
+  → 🔵 2026-12-07 (Story 10-11): `tauri.conf.json` ghim `publisher` `ztavi`, nên khoá registry MSI `HKCU\Software\{{manufacturer}}\{{product_name}}` đổi từ `auratranslate\ThoiXao` sang `ztavi\ThoiXao`; ai cài vào thư mục tuỳ chọn bị đưa về `C:\Program Files\ThoiXao\` ở lần nâng này. Cần đo trên Windows. Chủ: B7.

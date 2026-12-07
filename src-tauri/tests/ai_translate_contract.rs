@@ -55,34 +55,32 @@ use std::sync::{Arc, Mutex, Once};
 )]
 mod boundary_scan;
 
-use auratranslate_lib::commands::aiconfig::{ai_config_delete_key, ai_config_save_key};
-use auratranslate_lib::commands::aiprompt::{
+use thoixao_lib::commands::aiconfig::{ai_config_delete_key, ai_config_save_key};
+use thoixao_lib::commands::aiprompt::{
     LastAssembledPromptState, assemble_and_record_prompt, mark_prompt_as_sent,
     read_last_assembled_prompt,
 };
-use auratranslate_lib::commands::aitranslate::{
+use thoixao_lib::commands::aitranslate::{
     AiTranslatePieceWire, AiTranslateScope, PrepareOperationOutcome, PrepareOutcome,
     PreparedTranslateCall, SingleRun, SingleRunError, batch_panicked_error, batch_stopped_error,
     prepare_resend_call, prepare_translate_call, prepare_translate_operation, run_translate_call,
 };
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
-use auratranslate_lib::commands::promptset::prompt_set_create;
-use auratranslate_lib::commands::segment::{
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
+use thoixao_lib::commands::promptset::prompt_set_create;
+use thoixao_lib::commands::segment::{
     TRANSLATION_ORIGIN_OTHER, confirm_segment, promote_ai_translation, promote_inner,
     read_open_chapter_segments, set_segment_omitted,
 };
-use auratranslate_lib::core::ai::batch::{
-    Variant, system_with_block_format, system_with_variant_format,
-};
-use auratranslate_lib::core::ai::client::{
+use thoixao_lib::core::ai::batch::{Variant, system_with_block_format, system_with_variant_format};
+use thoixao_lib::core::ai::client::{
     ChunkUsage, OpenAiClientError, SseChunk, SseEventOutcome, build_request_body,
     enforce_sse_buffer_cap, interpret_sse_event, split_sse_frames,
 };
-use auratranslate_lib::core::aiconfig::{AiConfigField, AiConfigTier, write_field};
-use auratranslate_lib::core::i18n::{IpcError, MessageKey};
-use auratranslate_lib::core::promptset::{PromptSetKind, PromptSetTier};
-use auratranslate_lib::core::store::{Store, StoreSpec, Transaction};
-use auratranslate_lib::ports::translation_provider::{
+use thoixao_lib::core::aiconfig::{AiConfigField, AiConfigTier, write_field};
+use thoixao_lib::core::i18n::{IpcError, MessageKey};
+use thoixao_lib::core::promptset::{PromptSetKind, PromptSetTier};
+use thoixao_lib::core::store::{Store, StoreSpec, Transaction};
+use thoixao_lib::ports::translation_provider::{
     TranslateOutcome, TranslateRequest, TranslateUsage, TranslationProvider,
 };
 
@@ -95,7 +93,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-ai-translate-{}-{}-{}",
+        "thoixao-ai-translate-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -170,7 +168,7 @@ fn read_origin(open: &OpenWork, id: i64) -> String {
 // tệp §VÌ SAO KEYCHAIN MOCK cho lý do không tái dùng được qua `use`).
 // ═════════════════════════════════════════════════════════════════════════════════
 
-const KEYCHAIN_SERVICE: &str = "com.auratranslate.desktop";
+const KEYCHAIN_SERVICE: &str = "com.ztavi.thoixao";
 const KEYCHAIN_ACCOUNT: &str = "ai_provider_api_key";
 
 /// Mọi ca CHẠM/KHẲNG ĐỊNH trạng thái khoá API giữ khoá này xuyên suốt đời ca — kho mock là
@@ -608,7 +606,7 @@ fn a_token_chunk_without_usage_still_reads_as_text_only() {
 /// đúng công thức (giá/triệu token × số token / 1_000_000, cộng hai chiều vào/ra).
 #[test]
 fn estimate_cost_usd_computes_a_price_for_a_seeded_model_id() {
-    let cost = auratranslate_lib::core::ai::pricing::estimate_cost_usd("claude-sonnet-5", 100, 312)
+    let cost = thoixao_lib::core::ai::pricing::estimate_cost_usd("claude-sonnet-5", 100, 312)
         .expect("claude-sonnet-5 phai co hang trong bang gia");
     let expected = (100.0 / 1_000_000.0 * 2.0) + (312.0 / 1_000_000.0 * 10.0);
     assert!(
@@ -646,10 +644,10 @@ fn a_local_or_proxied_model_answering_to_a_seeded_cloud_id_is_priced_as_if_it_we
     // phong mot may cuc bo (hoac mot proxy) tra loi dung TEN nay -- I/O Matrix mo ta dung tinh
     // huong nay, vi ham chi biet doc TEN, khong biet cuoc goi da di dau.
     let real_cloud_call =
-        auratranslate_lib::core::ai::pricing::estimate_cost_usd("claude-sonnet-5", 100, 312)
+        thoixao_lib::core::ai::pricing::estimate_cost_usd("claude-sonnet-5", 100, 312)
             .expect("id nay co hang trong bang");
     let same_id_from_a_local_or_proxied_caller =
-        auratranslate_lib::core::ai::pricing::estimate_cost_usd("claude-sonnet-5", 9, 4)
+        thoixao_lib::core::ai::pricing::estimate_cost_usd("claude-sonnet-5", 9, 4)
             .expect("ham khong co cach nao phan biet duoc hai loi goi nay -- van cung mot hang");
 
     assert!(
@@ -669,11 +667,11 @@ fn a_local_or_proxied_model_answering_to_a_seeded_cloud_id_is_priced_as_if_it_we
 #[test]
 fn estimate_cost_usd_returns_none_for_a_model_id_absent_from_the_table() {
     assert_eq!(
-        auratranslate_lib::core::ai::pricing::estimate_cost_usd("llama3", 100, 312),
+        thoixao_lib::core::ai::pricing::estimate_cost_usd("llama3", 100, 312),
         None
     );
     assert_eq!(
-        auratranslate_lib::core::ai::pricing::estimate_cost_usd("qwen2.5:14b", 100, 312),
+        thoixao_lib::core::ai::pricing::estimate_cost_usd("qwen2.5:14b", 100, 312),
         None
     );
 }
@@ -683,9 +681,9 @@ fn estimate_cost_usd_returns_none_for_a_model_id_absent_from_the_table() {
 /// giá phải có ít nhất một hàng để hằng số đó có nghĩa.
 #[test]
 fn the_price_table_states_the_date_its_prices_were_taken() {
-    assert!(!auratranslate_lib::core::ai::pricing::PRICES_AS_OF.is_empty());
+    assert!(!thoixao_lib::core::ai::pricing::PRICES_AS_OF.is_empty());
     assert!(
-        auratranslate_lib::core::ai::pricing::estimate_cost_usd("claude-sonnet-5", 1, 1).is_some(),
+        thoixao_lib::core::ai::pricing::estimate_cost_usd("claude-sonnet-5", 1, 1).is_some(),
         "phai co it nhat mot hang de PRICES_AS_OF co nghia"
     );
 }
@@ -1823,7 +1821,7 @@ fn ai_translate_usage_wire_from_translate_usage_copies_every_field_verbatim() {
         total_tokens: 18,
         cost_usd: None,
     };
-    let wire = auratranslate_lib::commands::aitranslate::AiTranslateUsageWire::from(usage);
+    let wire = thoixao_lib::commands::aitranslate::AiTranslateUsageWire::from(usage);
     assert_eq!(wire.prompt_tokens, 7);
     assert_eq!(wire.completion_tokens, 11);
     assert_eq!(wire.total_tokens, 18);
@@ -1835,7 +1833,7 @@ fn ai_translate_usage_wire_from_translate_usage_copies_every_field_verbatim() {
         total_tokens: 412,
         cost_usd: Some(0.00412),
     };
-    let priced_wire = auratranslate_lib::commands::aitranslate::AiTranslateUsageWire::from(priced);
+    let priced_wire = thoixao_lib::commands::aitranslate::AiTranslateUsageWire::from(priced);
     assert_eq!(priced_wire.cost_usd, Some(0.00412));
 }
 
@@ -1849,9 +1847,7 @@ fn ai_translate_usage_wire_from_translate_usage_copies_every_field_verbatim() {
 #[test]
 fn single_run_outcome_wire_carries_the_real_usage_through_for_done_and_carries_nothing_for_cancelled()
  {
-    use auratranslate_lib::commands::aitranslate::{
-        AiTranslateOutcomeWire, single_run_outcome_wire,
-    };
+    use thoixao_lib::commands::aitranslate::{AiTranslateOutcomeWire, single_run_outcome_wire};
 
     let usage = TranslateUsage {
         prompt_tokens: 100,
@@ -1902,7 +1898,7 @@ fn single_run_outcome_wire_carries_the_real_usage_through_for_done_and_carries_n
 /// The wire carries every variant field of the reader unchanged, in the reader's order.
 #[test]
 fn single_run_outcome_wire_carries_every_variant_field_for_done_and_cancelled() {
-    use auratranslate_lib::commands::aitranslate::{
+    use thoixao_lib::commands::aitranslate::{
         AiTranslateOutcomeWire, AiTranslateVariantWire, single_run_outcome_wire,
     };
 
@@ -2791,7 +2787,7 @@ fn resend_sends_the_recorded_prompt_byte_for_byte_writes_no_segment_and_stamps_t
         prepared.system.as_deref(),
         &prepared.model,
         "2026-10-15T00:00:00.000Z",
-        usage.map(auratranslate_lib::commands::aitranslate::AiTranslateUsageWire::from),
+        usage.map(thoixao_lib::commands::aitranslate::AiTranslateUsageWire::from),
     );
     let wire = read_last_assembled_prompt(&fx.record).expect("phai co ban ghi");
     assert_eq!(wire.prompt, recorded, "gui lai khong doi ban ghi");
@@ -2900,7 +2896,7 @@ fn stamped_usage_serializes_with_the_exact_field_names_the_webview_guard_reads()
         recorded.system.as_deref(),
         "gpt-test",
         "2026-10-15T00:00:00.000Z",
-        Some(auratranslate_lib::commands::aitranslate::AiTranslateUsageWire::from(RESEND_USAGE)),
+        Some(thoixao_lib::commands::aitranslate::AiTranslateUsageWire::from(RESEND_USAGE)),
     );
     let json = serde_json::to_value(read_last_assembled_prompt(&fx.record).expect("ban ghi"))
         .expect("json");
@@ -2928,7 +2924,7 @@ fn a_record_reassembled_after_a_send_carries_no_stale_sent_facts_and_a_late_stam
         recorded.system.as_deref(),
         "gpt-test",
         "2026-10-15T00:00:00.000Z",
-        Some(auratranslate_lib::commands::aitranslate::AiTranslateUsageWire::from(RESEND_USAGE)),
+        Some(thoixao_lib::commands::aitranslate::AiTranslateUsageWire::from(RESEND_USAGE)),
     );
 
     prompt_set_create(
@@ -2960,10 +2956,10 @@ fn a_record_reassembled_after_a_send_carries_no_stale_sent_facts_and_a_late_stam
         &fx.record,
         fx.segment_id,
         &old_prompt,
-        Some(auratranslate_lib::core::aiconfig::DEFAULT_SYSTEM_PROMPT),
+        Some(thoixao_lib::core::aiconfig::DEFAULT_SYSTEM_PROMPT),
         "gpt-test",
         "2026-10-15T00:01:00.000Z",
-        Some(auratranslate_lib::commands::aitranslate::AiTranslateUsageWire::from(RESEND_USAGE)),
+        Some(thoixao_lib::commands::aitranslate::AiTranslateUsageWire::from(RESEND_USAGE)),
     );
     let wire = read_last_assembled_prompt(&fx.record).expect("phai co ban ghi");
     assert_eq!(wire.sent_at, None, "dau cham cua chuoi cu bi bo qua");
@@ -3565,7 +3561,7 @@ fn promote_variant(
     id: i64,
     text: &str,
     siblings: Option<&[String]>,
-) -> Result<auratranslate_lib::commands::segment::PromoteAiTranslationOutcome, IpcError> {
+) -> Result<thoixao_lib::commands::segment::PromoteAiTranslationOutcome, IpcError> {
     promote_inner(Some(open), id, text, false, None, siblings)
 }
 
@@ -3696,7 +3692,7 @@ fn a_promote_whose_text_is_not_in_the_sibling_list_is_refused_and_writes_nothing
 
 #[test]
 fn an_untouched_sibling_needs_the_exact_text_the_baseline_and_a_foreign_origin() {
-    use auratranslate_lib::core::segment::translation_origin::is_untouched_sibling;
+    use thoixao_lib::core::segment::translation_origin::is_untouched_sibling;
 
     let siblings = variant_texts();
     let text = siblings[0].as_str();

@@ -30,18 +30,18 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering as AtomicOrdering};
 use std::time::Duration;
 
-use auratranslate_lib::commands::config::{bootstrap_config, delete_config, put_config};
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::scope::kinds::{ScopeKind, Semantics};
-use auratranslate_lib::core::scope::{
+use thoixao_lib::commands::config::{bootstrap_config, delete_config, put_config};
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::scope::kinds::{ScopeKind, Semantics};
+use thoixao_lib::core::scope::{
     DEFAULT_MODE, DEFAULT_THEME, ScopeError, ScopeResolver, Tier, delete_value, load_global_config,
     save_value,
 };
 // ⚠️ Qua `scope::store::`, KHÔNG qua `scope::` — `mod.rs` tái xuất `DEFAULT_MODE`/
 // `DEFAULT_THEME` nhưng KHÔNG tái xuất hằng này (đo 2026-08-26: `mod.rs:69-72`). Cùng đường
 // mà `glossary_scan_contract.rs:18-20` đã dùng.
-use auratranslate_lib::core::scope::store::DEFAULT_GLOSSARY_SCAN_THRESHOLD;
-use auratranslate_lib::core::store::{Store, StoreSpec, Transaction, Tuning};
+use thoixao_lib::core::scope::store::DEFAULT_GLOSSARY_SCAN_THRESHOLD;
+use thoixao_lib::core::store::{Store, StoreSpec, Transaction, Tuning};
 
 // ═════════════════════════════════════════════════════════════════════════════════
 // Hạ tầng dùng chung
@@ -53,7 +53,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, AtomicOrdering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-scope-{}-{}-{}",
+        "thoixao-scope-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -1220,7 +1220,7 @@ fn every_command_error_comes_from_the_store_vocabulary() {
 /// 3, TM là Epic 7). Xem `deferred-work.md` và doc-comment của `ScopeResolver`.
 #[test]
 fn the_second_constructor_carries_a_work_tier_and_the_first_one_does_not() {
-    use auratranslate_lib::core::scope::{ScopeResolver, WorkScope};
+    use thoixao_lib::core::scope::{ScopeResolver, WorkScope};
 
     let global = ScopeResolver::global_only();
     assert!(
@@ -1244,9 +1244,7 @@ fn the_second_constructor_carries_a_work_tier_and_the_first_one_does_not() {
 
 #[test]
 fn the_tm_fuzzy_threshold_accepts_50_to_99_and_falls_back_to_65_otherwise() {
-    use auratranslate_lib::core::scope::store::{
-        DEFAULT_TM_FUZZY_THRESHOLD, parse_tm_fuzzy_threshold,
-    };
+    use thoixao_lib::core::scope::store::{DEFAULT_TM_FUZZY_THRESHOLD, parse_tm_fuzzy_threshold};
     assert_eq!(DEFAULT_TM_FUZZY_THRESHOLD, 65);
     assert_eq!(parse_tm_fuzzy_threshold(None), 65);
     for ok in ["50", "80", "99"] {

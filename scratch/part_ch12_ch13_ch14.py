@@ -11,7 +11,7 @@ def get_chapters_12_13_14():
       </h2>
       <p>
         Một tác phẩm hay không chỉ cần dịch đúng nghĩa mà phải chuẩn mực về tiếng Việt. 
-        AuraTranslate trang bị hệ thống kiểm tra quy ước ngôn ngữ chạy hoàn toàn tự động <strong>với chi phí 0đ</strong> và không cần gọi tới AI bên ngoài.
+        ThoiXao trang bị hệ thống kiểm tra quy ước ngôn ngữ chạy hoàn toàn tự động <strong>với chi phí 0đ</strong> và không cần gọi tới AI bên ngoài.
       </p>
 
       <div class="cds--grid-cards">
@@ -65,7 +65,7 @@ def get_chapters_12_13_14():
       </h2>
       <p>
         Trong thực tế xuất bản, dịch giả thường phải gửi bản thảo cho Biên tập viên hoặc người đọc duyệt ngoài chỉnh sửa qua Microsoft Word. 
-        AuraTranslate hỗ trợ quy trình khép kín hoàn hảo mà không làm đảo lộn cấu trúc câu dịch.
+        ThoiXao hỗ trợ quy trình khép kín hoàn hảo mà không làm đảo lộn cấu trúc câu dịch.
       </p>
 
       <div class="cds--steps">
@@ -73,7 +73,7 @@ def get_chapters_12_13_14():
           <div class="cds--step-num">1</div>
           <div class="cds--step-content">
             <h4>Xuất Bản Thảo Sang Word Dạng Bảng 2 Cột</h4>
-            <p>AuraTranslate tạo ra tệp Word <code>.docx</code> chuẩn mực với cột trái là nguyên tác và cột phải là bản dịch tiếng Việt, giúp biên tập viên dễ dàng đối chiếu.</p>
+            <p>ThoiXao tạo ra tệp Word <code>.docx</code> chuẩn mực với cột trái là nguyên tác và cột phải là bản dịch tiếng Việt, giúp biên tập viên dễ dàng đối chiếu.</p>
           </div>
         </div>
         <div class="cds--step-item">
@@ -87,7 +87,7 @@ def get_chapters_12_13_14():
           <div class="cds--step-num">3</div>
           <div class="cds--step-content">
             <h4>Nhập Lại File Word Vào Chế Độ Soát Lỗi (Review Mode)</h4>
-            <p>Trở lại AuraTranslate, nhấn nút <strong>Soát Lỗi Review</strong> trên thanh tiêu đề và chọn file Word đã sửa. Hệ thống tự động so khớp từng câu và hiển thị màn hình đối chiếu Diff hai bên.</p>
+            <p>Trở lại ThoiXao, nhấn nút <strong>Soát Lỗi Review</strong> trên thanh tiêu đề và chọn file Word đã sửa. Hệ thống tự động so khớp từng câu và hiển thị màn hình đối chiếu Diff hai bên.</p>
           </div>
         </div>
         <div class="cds--step-item">
@@ -143,7 +143,7 @@ def get_chapters_12_13_14():
         <span>Bảng Cài Đặt Toàn Diện & Tra Cứu Phím Tắt Toàn Năng</span>
       </h2>
       <p>
-        AuraTranslate tôn trọng thói quen của từng dịch giả, cho phép cấu hình chi tiết từ nhà cung cấp AI đến từng tổ hợp phím bấm.
+        ThoiXao tôn trọng thói quen của từng dịch giả, cho phép cấu hình chi tiết từ nhà cung cấp AI đến từng tổ hợp phím bấm.
       </p>
 
       <h3 class="cds--subsection-title">Bộ Tùy Biến Phím Tắt Trực Quan (Auto-Capture)</h3>
@@ -267,7 +267,7 @@ def get_chapters_12_13_14():
     <!-- Footer -->
     <footer class="cds--footer">
       <div>
-        <strong>AuraTranslate v2.0</strong> — Nền tảng Dịch thuật Ngoại tuyến Độc lập & An toàn.
+        <strong>ThoiXao v2.0</strong> — Nền tảng Dịch thuật Ngoại tuyến Độc lập & An toàn.
       </div>
       <div>
         Thiết kế theo chuẩn IBM Carbon Design System v11 · Bản quyền GPL-3.0.
@@ -284,7 +284,7 @@ def get_chapters_12_13_14():
       </div>
       <div class="cds--modal-body">
         <p style="margin-bottom: 12px; color: var(--cds-text-secondary);">
-          Dưới đây là 100% nội dung thực tế mà AuraTranslate tổng hợp và gửi đến API của nhà cung cấp AI cho câu dịch hiện tại:
+          Dưới đây là 100% nội dung thực tế mà ThoiXao tổng hợp và gửi đến API của nhà cung cấp AI cho câu dịch hiện tại:
         </p>
 
         <div style="margin-bottom: 16px;">

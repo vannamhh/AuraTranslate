@@ -10,7 +10,7 @@
  *
  * 🔴 Fixture này chỉ dựng được SAU khi hai bề mặt dữ liệu thật đã bị chuyển hướng —
  * `$APPDATA` **và** thư mục gốc Library. Trước đó, một fixture tạo Tác phẩm sẽ ghi vào
- * `~/Documents/AuraTranslate/` của người chạy mỗi lượt. Thứ tự đó không phải tình cờ: bề
+ * `~/Documents/ThoiXao/` của người chạy mỗi lượt. Thứ tự đó không phải tình cờ: bề
  * mặt thứ hai được tìm ra **trong lúc chuẩn bị chính fixture này**.
  *
  * ═════════════════════════════════════════════════════════════════════════════════

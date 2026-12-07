@@ -1,7 +1,7 @@
-//! Crate root của AuraTranslate.
+//! Crate root của ThoiXao.
 //!
 //! Bố cục `lib.rs` + `main.rs` là quy ước của chính framework Tauri v2, và nó là
-//! điều kiện để `tests/` `use auratranslate_lib::…` được. Đừng viết test vào `main.rs`.
+//! điều kiện để `tests/` `use thoixao_lib::…` được. Đừng viết test vào `main.rs`.
 //!
 //! ⚠️ `mod core` là module miền của dự án, KHÔNG phải crate `core` của Rust.
 //! Trong crate này luôn viết `crate::core::…`; đừng viết `use core::…` — nó nhập
@@ -73,7 +73,7 @@ const QUICK_TRANSLATION_DB_FILE: &str = "quick-translation.db";
 /// hiển thị trong bản debug **và** chỉ khi bật feature là một móc không phải là bề mặt
 /// tấn công; một móc chỉ có `debug_assertions` thì có.
 #[cfg(all(debug_assertions, feature = "wdio"))]
-pub const E2E_DATA_DIR_ENV: &str = "AURATRANSLATE_E2E_DATA_DIR";
+pub const E2E_DATA_DIR_ENV: &str = "THOIXAO_E2E_DATA_DIR";
 
 /// Tên biến môi trường chỉ **thư mục gốc Library** sang một thư mục khác — **chỉ e2e**.
 ///
@@ -82,7 +82,7 @@ pub const E2E_DATA_DIR_ENV: &str = "AURATRANSLATE_E2E_DATA_DIR";
 /// ─────────────────────────────────────────────────────────────────────────────
 /// Phát hiện 2026-08-11 (Story 1.22, C2): [`E2E_DATA_DIR_ENV`] đóng đúng **một** đường ghi.
 /// Thư mục gốc Library đi một đường **hoàn toàn khác** — `app.path().document_dir()` ⇒
-/// `~/Documents/AuraTranslate/`, phân giải ở `commands::project::default_library_root`
+/// `~/Documents/ThoiXao/`, phân giải ở `commands::project::default_library_root`
 /// (AD-23, scope động). Nên một bàn đo tạo Tác phẩm sẽ ghi vào thư mục **Documents THẬT**
 /// của người chạy, tức tái lập nguyên vẹn lớp lỗi mà [`E2E_DATA_DIR_ENV`] vừa đóng, chỉ ở
 /// một thư mục khác.
@@ -97,7 +97,7 @@ pub const E2E_DATA_DIR_ENV: &str = "AURATRANSLATE_E2E_DATA_DIR";
 ///
 /// Chặn bằng ĐÚNG HAI LỚP của AD-45, giống hệt [`E2E_DATA_DIR_ENV`].
 #[cfg(all(debug_assertions, feature = "wdio"))]
-pub const E2E_LIBRARY_ROOT_ENV: &str = "AURATRANSLATE_E2E_LIBRARY_ROOT";
+pub const E2E_LIBRARY_ROOT_ENV: &str = "THOIXAO_E2E_LIBRARY_ROOT";
 
 /// Chính sách CHUNG của các móc e2e, tách khỏi phép **đọc** biến môi trường.
 ///
@@ -155,7 +155,7 @@ pub(crate) fn library_root_override() -> Option<std::path::PathBuf> {
 
 /// Absolute path of the file `prompt_set_open_import_preview` reads instead of the OS dialog (e2e only).
 #[cfg(all(debug_assertions, feature = "wdio"))]
-pub const E2E_PICK_FILE_ENV: &str = "AURATRANSLATE_E2E_PICK_FILE";
+pub const E2E_PICK_FILE_ENV: &str = "THOIXAO_E2E_PICK_FILE";
 
 #[cfg(all(debug_assertions, feature = "wdio"))]
 pub(crate) fn pick_file_override() -> Option<std::path::PathBuf> {
@@ -282,7 +282,7 @@ const DICT_RESOURCE_DIR: &str = "dict";
 //
 // 1. `nfr-bench` khong nam trong `default`, nen `generate_handler!` cua ban phat
 //    hanh thuong khong co ten command nay.
-// 2. Command tu choi moi phase-file nam ngoai HOME nhap `/tmp/auratranslate-nfr-bench-*/home`.
+// 2. Command tu choi moi phase-file nam ngoai HOME nhap `/tmp/thoixao-nfr-bench-*/home`.
 //    No chi doc mot tep ten co dinh trong HOME do, va chi ghi marker vao `global.db` cung
 //    HOME. Khong mo cong, khong them dependency, khong doi CSP/ATS, khong cham thu vien that.
 //
@@ -304,8 +304,8 @@ mod nfr_bench {
     use crate::core::scope;
     use crate::core::store::Store;
 
-    const PHASE_FILE: &str = ".auratranslate-nfr-bench-phase";
-    const SCRATCH_PREFIX: &str = "auratranslate-nfr-bench-";
+    const PHASE_FILE: &str = ".thoixao-nfr-bench-phase";
+    const SCRATCH_PREFIX: &str = "thoixao-nfr-bench-";
     const MARKER_PREFIX: &str = "__nfr_bench_";
     const MARKER_SUFFIX: &str = "__";
     const MAX_MARKER_VALUE_BYTES: usize = 16 * 1024;
@@ -1537,11 +1537,9 @@ pub fn run() {
                 wire_scope_selftest(app.handle());
             }
 
-            open_global_store(app);
+            manage_startup_stores(app);
             open_dict_layers(app);
             open_work_slot(app);
-            open_library_index(app);
-            open_quick_translation(app);
             wire_drag_drop(app);
             // Story 2.3 — AD-35 vế (e). `manage` PHẢI chạy trước `wire_exit_flush`: hook đó
             // đọc state ra bằng `try_state`, và một state chưa quản lý làm nó bỏ qua lượt
@@ -1600,47 +1598,115 @@ pub fn run() {
 ///
 /// ⚠️ Chuỗi chẩn đoán viết KHÔNG DẤU: `scripts/check-i18n.mjs` Kiểm A quét
 /// `src-tauri/**/*.rs` và `lib.rs` **không** nằm trong danh sách miễn trừ.
-fn open_global_store(app: &tauri::App) {
-    use tauri::Manager as _;
-
-    // Không viết cứng `$APPDATA` — `app.path()` là đường duy nhất, và đây là chỗ NFR14
-    // (hành vi tương đương hai nền tảng) hỏng đầu tiên nếu ai đó ghép chuỗi bằng tay.
-    //
-    // Móc e2e đứng TRƯỚC lời gọi đó và chỉ tồn tại trong bản debug + feature `wdio`
-    // (AD-45). Bản phát hành đi thẳng xuống nhánh dưới. Xem `E2E_DATA_DIR_ENV`.
-    let dir = match data_dir_override() {
-        Some(dir) => {
-            // In ra vì một lượt chuyển hướng IM LẶNG là thứ tệ nhất ở đây: nếu biến bị
-            // đặt nhầm trong một phiên tay, người chạy phải thấy ngay rằng app đang đọc
-            // một kho khác, thay vì tưởng cấu hình của mình vừa bốc hơi.
-            // Chuoi khong dau: `check-i18n.mjs` Kiem A quet `lib.rs`.
-            println!("store[global] data dir override: {}", dir.display());
-            dir
-        }
-        None => match app.path().app_data_dir() {
-            Ok(dir) => dir,
-            Err(err) => {
-                eprintln!("store[global] cannot resolve the app data directory: {err}");
-                return;
-            }
-        },
-    };
-
-    if let Err(err) = std::fs::create_dir_all(&dir) {
+fn open_global_store(dir: &std::path::Path) -> Option<crate::core::store::Store> {
+    if let Err(err) = std::fs::create_dir_all(dir) {
         eprintln!("store[global] cannot create {}: {err}", dir.display());
-        return;
+        return None;
     }
 
     let spec = crate::core::store::StoreSpec::global(dir.join(GLOBAL_DB_FILE));
     match crate::core::store::Store::open(spec) {
-        Ok(store) => {
-            app.manage(store);
-        }
+        Ok(store) => Some(store),
         Err(err) => {
             // `Display` của `StoreError` mang sẵn tên kho và lỗi thô. Story 1.8 nối cùng
             // giá trị đó lên giao diện qua `IpcError`; ở đây nó ra stderr.
             eprintln!("store[global] open failed, running without a data layer: {err}");
+            None
         }
+    }
+}
+
+/// Paths the startup sequence works from; nothing in it touches an `AppHandle`.
+pub struct StartupInputs {
+    /// Platform `data_dir()`, the parent of every identifier-named directory.
+    pub data_dir: Option<std::path::PathBuf>,
+    /// `app_data_dir()` of the running identifier.
+    pub app_data_dir: Option<std::path::PathBuf>,
+    pub document_dir: Option<std::path::PathBuf>,
+    pub data_dir_override: Option<std::path::PathBuf>,
+    pub library_root_override: Option<std::path::PathBuf>,
+}
+
+pub struct StartupStores {
+    pub global: Option<crate::core::store::Store>,
+    pub library_index: Option<crate::core::library::indexer::Indexer>,
+    pub quick_translation: Option<crate::core::quick_translation::QuickTranslationStore>,
+}
+
+/// AD-73 Rule 1: copy legacy `$APPDATA` -> open global store -> rename the default Library
+/// folder -> open the index and run its first `rebuild` -> open quick translation.
+pub fn open_startup_stores(inputs: StartupInputs) -> StartupStores {
+    let dir = match (inputs.data_dir_override, inputs.app_data_dir) {
+        (Some(dir), _) => {
+            // Chuoi khong dau: `check-i18n.mjs` Kiem A quet `lib.rs`.
+            println!("store[global] data dir override: {}", dir.display());
+            Some(dir)
+        }
+        (None, Some(new_dir)) => Some(match inputs.data_dir {
+            Some(data_dir) => crate::core::identity_migration::migrate_app_data(
+                &data_dir.join(crate::core::identity_migration::LEGACY_IDENTIFIER),
+                &new_dir,
+            ),
+            None => new_dir,
+        }),
+        (None, None) => {
+            eprintln!("store[global] cannot resolve the app data directory");
+            None
+        }
+    };
+    let Some(dir) = dir else {
+        return StartupStores {
+            global: None,
+            library_index: None,
+            quick_translation: None,
+        };
+    };
+
+    let global = open_global_store(&dir);
+
+    if let Some(documents) = inputs.document_dir.as_deref()
+        && crate::commands::project::library_root_is_default(
+            inputs.library_root_override.as_deref(),
+            global.as_ref(),
+        )
+    {
+        crate::commands::project::migrate_default_library_root(documents);
+    }
+
+    let library_index = open_library_index(
+        &dir,
+        global.as_ref(),
+        inputs.library_root_override,
+        inputs.document_dir.as_deref(),
+    );
+    let quick_translation = open_quick_translation(&dir);
+
+    StartupStores {
+        global,
+        library_index,
+        quick_translation,
+    }
+}
+
+fn manage_startup_stores(app: &tauri::App) {
+    use tauri::Manager as _;
+
+    let resolver = app.path();
+    let stores = open_startup_stores(StartupInputs {
+        data_dir: resolver.data_dir().ok(),
+        app_data_dir: resolver.app_data_dir().ok(),
+        document_dir: resolver.document_dir().ok(),
+        data_dir_override: data_dir_override(),
+        library_root_override: library_root_override(),
+    });
+    if let Some(store) = stores.global {
+        app.manage(store);
+    }
+    if let Some(indexer) = stores.library_index {
+        app.manage(indexer);
+    }
+    if let Some(store) = stores.quick_translation {
+        app.manage(store);
     }
 }
 
@@ -1869,41 +1935,33 @@ fn open_work_slot(app: &tauri::App) {
 /// Story 5.3 CỘNG THÊM một lệnh IPC "quét lại" (`commands::library::wire::library_rescan`), nên
 /// đây không còn là đường DUY NHẤT gọi `rebuild`, chỉ là đường ĐẦU TIÊN mỗi phiên.
 /// `resolve_library_root` tự xử lý cả móc e2e (AD-45), nên nhánh debug/release không rẽ ở đây.
-fn open_library_index(app: &tauri::App) {
-    use tauri::Manager as _;
-
-    // Móc e2e đứng TRƯỚC `app_data_dir()`, cùng khuôn [`open_global_store`] — xem
-    // `E2E_DATA_DIR_ENV`.
-    let dir = match data_dir_override() {
-        Some(dir) => dir,
-        None => match app.path().app_data_dir() {
-            Ok(dir) => dir,
-            Err(err) => {
-                eprintln!("store[library-index] cannot resolve the app data directory: {err}");
-                return;
-            }
-        },
-    };
-
-    if let Err(err) = std::fs::create_dir_all(&dir) {
+fn open_library_index(
+    dir: &std::path::Path,
+    global: Option<&crate::core::store::Store>,
+    library_root_override: Option<std::path::PathBuf>,
+    documents: Option<&std::path::Path>,
+) -> Option<crate::core::library::indexer::Indexer> {
+    if let Err(err) = std::fs::create_dir_all(dir) {
         eprintln!(
             "store[library-index] cannot create {}: {err}",
             dir.display()
         );
-        return;
+        return None;
     }
 
     match crate::core::library::indexer::Indexer::open(dir.join(LIBRARY_INDEX_DB_FILE)) {
         Ok(indexer) => {
-            // 🔴 Story 5.3 — `resolve_library_root`, KHÔNG `default_library_root`: lượt quét
-            // lúc khởi động phải nhìn CÙNG một thư mục gốc mà người dùng bấm "quét lại" sẽ
-            // nhìn sau đó. `open_global_store(app)` chạy TRƯỚC lời gọi này (`setup()` ở trên)
-            // nên `Store` toàn cục đã (có thể) được `app.manage()` tại thời điểm này.
-            let global = app.try_state::<crate::core::store::Store>();
-            match crate::commands::project::resolve_library_root(app.handle(), global.as_deref()) {
+            // 🔴 `resolve_library_root_at` cùng thứ tự ưu tiên với `resolve_library_root`:
+            // lượt quét lúc khởi động phải nhìn CÙNG một thư mục gốc mà người dùng bấm "quét
+            // lại" sẽ nhìn sau đó.
+            match crate::commands::project::resolve_library_root_at(
+                library_root_override,
+                global,
+                documents,
+            ) {
                 // Phan quyet Ice #1 (2026-08-27) -- co mo coi song o `library_orphan`
                 // (global.db), nen `rebuild` can cung `global` vua fetch o tren.
-                Ok(root) => match indexer.rebuild(&root, global.as_deref()) {
+                Ok(root) => match indexer.rebuild(&root, global) {
                     // Vòng rà ba lớp, P7 — `RebuildOutcome` không còn bị vứt: xung đột
                     // `work_id`/entry bị bỏ qua phải có ÍT NHẤT một dòng chẩn đoán.
                     Ok(outcome) => outcome.log_if_notable("startup"),
@@ -1917,10 +1975,11 @@ fn open_library_index(app: &tauri::App) {
                     eprintln!("store[library-index] cannot resolve the library root: {err:?}");
                 }
             }
-            app.manage(indexer);
+            Some(indexer)
         }
         Err(err) => {
             eprintln!("store[library-index] open failed, running without an index: {err}");
+            None
         }
     }
 }
@@ -1963,34 +2022,23 @@ fn close_open_work(handle: &tauri::AppHandle) {
     }
 }
 
-fn open_quick_translation(app: &tauri::App) {
-    use tauri::Manager as _;
-
-    let dir = match data_dir_override() {
-        Some(dir) => dir,
-        None => match app.path().app_data_dir() {
-            Ok(dir) => dir,
-            Err(err) => {
-                eprintln!("store[quick-translation] cannot resolve the app data directory: {err}");
-                return;
-            }
-        },
-    };
-    if let Err(err) = std::fs::create_dir_all(&dir) {
+fn open_quick_translation(
+    dir: &std::path::Path,
+) -> Option<crate::core::quick_translation::QuickTranslationStore> {
+    if let Err(err) = std::fs::create_dir_all(dir) {
         eprintln!(
             "store[quick-translation] cannot create {}: {err}",
             dir.display()
         );
-        return;
+        return None;
     }
     match crate::core::quick_translation::QuickTranslationStore::open(
         dir.join(QUICK_TRANSLATION_DB_FILE),
     ) {
-        Ok(store) => {
-            app.manage(store);
-        }
+        Ok(store) => Some(store),
         Err(err) => {
             eprintln!("store[quick-translation] open failed, quick translation reports it: {err}");
+            None
         }
     }
 }

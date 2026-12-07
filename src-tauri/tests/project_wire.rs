@@ -10,25 +10,25 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use auratranslate_lib::commands::project::{
+use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
+use tauri::{Listener as _, Manager as _};
+use thoixao_lib::commands::project::{
     AppendInProgressState, ChapterOriginOverridesState, OpenWork, OpenWorkState,
     PendingImportSourceState, Tier2BlockOverridesState, URL_IMPORT_IMAGE_PROGRESS_EVENT,
     create_work_from_text, stash_pending_import_source_for, wire,
 };
-use auratranslate_lib::core::library::indexer::Indexer;
-use auratranslate_lib::core::scope::save_value;
-use auratranslate_lib::core::segment::import::import_file;
-use auratranslate_lib::core::segment::pipeline::{ChapterInput, PipelineShape};
-use auratranslate_lib::core::store::{Store, StoreSpec, Transaction};
-use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
-use tauri::{Listener as _, Manager as _};
+use thoixao_lib::core::library::indexer::Indexer;
+use thoixao_lib::core::scope::save_value;
+use thoixao_lib::core::segment::import::import_file;
+use thoixao_lib::core::segment::pipeline::{ChapterInput, PipelineShape};
+use thoixao_lib::core::store::{Store, StoreSpec, Transaction};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-project-wire-{}-{}-{}",
+        "thoixao-project-wire-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -114,14 +114,14 @@ impl Harness {
     fn stash_append(
         &self,
         shape: PipelineShape,
-        sidecar: Option<auratranslate_lib::core::segment::import::DocxSidecar>,
+        sidecar: Option<thoixao_lib::core::segment::import::DocxSidecar>,
         destination: &str,
     ) {
         let pending = self.app.state::<PendingImportSourceState>();
         stash_pending_import_source_for(&pending, shape, sidecar, Some(destination.to_owned()));
     }
 
-    fn confirm(&self) -> Result<wire::CreatedWork, auratranslate_lib::core::i18n::IpcError> {
+    fn confirm(&self) -> Result<wire::CreatedWork, thoixao_lib::core::i18n::IpcError> {
         wire::confirm_import_with_encoding(
             self.app.handle().clone(),
             "unused".to_owned(),
@@ -301,7 +301,7 @@ fn docx_append_shape(
     dir: &Path,
 ) -> (
     PipelineShape,
-    Option<auratranslate_lib::core::segment::import::DocxSidecar>,
+    Option<thoixao_lib::core::segment::import::DocxSidecar>,
 ) {
     let path = dir.join("co_anh.docx");
     fs::write(&path, fixtures_docx::image_png()).expect("ghi .docx fixture");

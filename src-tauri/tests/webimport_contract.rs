@@ -25,18 +25,18 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::Duration;
 
-use auratranslate_lib::commands::project::{
+use thoixao_lib::commands::project::{
     MAX_URL_IMPORT_LINKS, UrlImportItem, chapters_shape_for_view, chapters_shape_if_all_ok,
     create_work, fetch_url_import_items, fetch_url_import_items_with_progress,
     prepare_url_import_list, preview_import_encoding,
 };
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::segment::chapterpattern::ChapterPattern;
-use auratranslate_lib::core::segment::import::{ImportError, web_import_item_failure_ipc_error};
-use auratranslate_lib::core::segment::pipeline::{
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::segment::chapterpattern::ChapterPattern;
+use thoixao_lib::core::segment::import::{ImportError, web_import_item_failure_ipc_error};
+use thoixao_lib::core::segment::pipeline::{
     ChapterInput, PipelineInput, PipelineShape, run_import,
 };
-use auratranslate_lib::core::webimport::{
+use thoixao_lib::core::webimport::{
     Allowlist, BlockBody, DomainLogDecision, DomainLogOutcome, FetchError, ResourceKind,
     WebImportItemFailureReason, extract, fetch, looks_like_html,
 };
@@ -1455,7 +1455,7 @@ static NEXT_WEBIMPORT_DIR: AtomicUsize = AtomicUsize::new(0);
 fn webimport_temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_WEBIMPORT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-webimport-e2e-{}-{tag}-{n}",
+        "thoixao-webimport-e2e-{}-{tag}-{n}",
         std::process::id()
     ));
     let _ = fs::remove_dir_all(&dir);
@@ -1529,7 +1529,7 @@ fn create_work_blocks_an_image_redirect_to_a_host_matching_no_src_anywhere_in_th
     let shape = chapters_shape_if_all_ok(&items).expect("danh sach toan muc OK");
 
     let root = webimport_temp_dir("tier2-redirect-blocked");
-    let domain_log_state: auratranslate_lib::core::webimport::DomainLogState =
+    let domain_log_state: thoixao_lib::core::webimport::DomainLogState =
         std::sync::Mutex::new(Vec::new());
     let opened = create_work(
         &root,
@@ -1618,7 +1618,7 @@ fn chapter_origin_url_after_a_real_redirect_is_the_requested_url_not_the_redirec
 
     let shape = chapters_shape_if_all_ok(&items).expect("mot muc OK phai dung duoc shape");
     let root = webimport_temp_dir("origin-url-redirect");
-    let domain_log_state: auratranslate_lib::core::webimport::DomainLogState =
+    let domain_log_state: thoixao_lib::core::webimport::DomainLogState =
         std::sync::Mutex::new(Vec::new());
     let opened = create_work(
         &root,
@@ -1752,7 +1752,7 @@ fn extract_covers_all_seven_bench_fixtures_without_losing_headings_or_list_items
 
         let effective_kept: Vec<bool> = blocks.iter().map(|b| b.machine_kept).collect();
         let joined =
-            auratranslate_lib::core::segment::pipeline::join_kept_blocks(&blocks, &effective_kept);
+            thoixao_lib::core::segment::pipeline::join_kept_blocks(&blocks, &effective_kept);
         assert!(
             !joined.trim().is_empty(),
             "{name}: văn bản ghép từ khối đang giữ không được rỗng"
@@ -1908,8 +1908,7 @@ fn extract_covers_headings_list_items_and_a_zero_paragraph_page_on_hand_written_
     }
 
     let effective_kept: Vec<bool> = blocks.iter().map(|b| b.machine_kept).collect();
-    let joined =
-        auratranslate_lib::core::segment::pipeline::join_kept_blocks(&blocks, &effective_kept);
+    let joined = thoixao_lib::core::segment::pipeline::join_kept_blocks(&blocks, &effective_kept);
     assert_eq!(
         joined, text_content,
         "bai viet: van ban ghep tu khoi (0 override) phai trung DUNG TUNG KY TU voi text_content"
@@ -1947,8 +1946,7 @@ fn extract_covers_headings_list_items_and_a_zero_paragraph_page_on_hand_written_
         "trang chu 0 <p>: phai cho it nhat mot khoi -- truoc ban va 6.9 no cho 0 khoi"
     );
     let effective_kept: Vec<bool> = blocks.iter().map(|b| b.machine_kept).collect();
-    let joined =
-        auratranslate_lib::core::segment::pipeline::join_kept_blocks(&blocks, &effective_kept);
+    let joined = thoixao_lib::core::segment::pipeline::join_kept_blocks(&blocks, &effective_kept);
     assert!(
         !joined.trim().is_empty(),
         "trang chu 0 <p>: van ban ghep tu khoi dang giu khong duoc rong"
@@ -1966,7 +1964,7 @@ fn extract_covers_headings_list_items_and_a_zero_paragraph_page_on_hand_written_
 }
 
 /// Thân chữ của mọi khối `Paragraph`/`Caption` đang `machine_kept`, theo thứ tự tài liệu.
-fn kept_text_bodies(blocks: &[auratranslate_lib::core::webimport::Block]) -> Vec<&str> {
+fn kept_text_bodies(blocks: &[thoixao_lib::core::webimport::Block]) -> Vec<&str> {
     blocks
         .iter()
         .filter(|b| b.machine_kept)
@@ -1989,7 +1987,7 @@ fn kept_text_bodies(blocks: &[auratranslate_lib::core::webimport::Block]) -> Vec
 fn every_completed_allowed_domain_log_entry_carries_a_non_none_outcome_across_several_real_scenarios()
  {
     let _serial_guard = SERIAL_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let mut all_entries: Vec<auratranslate_lib::core::webimport::DomainLogEntry> = Vec::new();
+    let mut all_entries: Vec<thoixao_lib::core::webimport::DomainLogEntry> = Vec::new();
 
     // (a) Thành công thẳng.
     let (port_ok, _h_ok) = spawn_once(|mut s| {
@@ -2295,12 +2293,8 @@ fn a_url_chapters_preview_normalized_text_equals_what_confirm_actually_writes_wh
 fn counter_check_without_extraction_the_normalized_preview_leaks_page_chrome() {
     let _serial_guard = SERIAL_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let html = html_page_with_chrome_the_extractor_drops();
-    let candidates = auratranslate_lib::core::segment::encoding::render_candidates(
-        html.as_bytes(),
-        "en",
-        false,
-        "",
-    );
+    let candidates =
+        thoixao_lib::core::segment::encoding::render_candidates(html.as_bytes(), "en", false, "");
     let utf8_candidate = candidates
         .iter()
         .find(|c| c.label == "UTF-8")

@@ -6,37 +6,35 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::aiprompt::AiCallRecordsState;
-use auratranslate_lib::commands::chapter::{
+use tauri::Manager as _;
+use tauri::test::{mock_builder, mock_context, noop_assets};
+use thoixao_lib::commands::aiprompt::AiCallRecordsState;
+use thoixao_lib::commands::chapter::{
     RemovedWork, complete_chapter_delete, delete_chapter, delete_chapter_in_app,
     delete_chapter_indexed, delete_chapter_preview, list_chapters, read_open_chapter,
 };
-use auratranslate_lib::commands::lifecycle::reindex_after_lifecycle_write;
-use auratranslate_lib::commands::project::{
-    OpenWork, OpenWorkState, create_work_from_text, open_work,
-};
-use auratranslate_lib::commands::segment::{list_reading_marks, read_open_chapter_segments};
-use auratranslate_lib::commands::tm::{PendingTmxImport, PendingTmxImportState};
-use auratranslate_lib::core::chapter_delete::Disposition;
-use auratranslate_lib::core::export::{
+use thoixao_lib::commands::lifecycle::reindex_after_lifecycle_write;
+use thoixao_lib::commands::project::{OpenWork, OpenWorkState, create_work_from_text, open_work};
+use thoixao_lib::commands::segment::{list_reading_marks, read_open_chapter_segments};
+use thoixao_lib::commands::tm::{PendingTmxImport, PendingTmxImportState};
+use thoixao_lib::core::chapter_delete::Disposition;
+use thoixao_lib::core::export::{
     ExportScope, count_scope, plan_import, read_markdown_copy, resolve_chapter_ids,
 };
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::library::delete_work_folder;
-use auratranslate_lib::core::library::indexer::{IndexedWork, Indexer, WorkQuery};
-use auratranslate_lib::core::library::meta::WorkMeta;
-use auratranslate_lib::core::scope::save_value;
-use auratranslate_lib::core::store::{PROJECT_MIGRATIONS, Store, StoreSpec, Transaction};
-use auratranslate_lib::core::tm::TmTier;
-use tauri::Manager as _;
-use tauri::test::{mock_builder, mock_context, noop_assets};
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::library::delete_work_folder;
+use thoixao_lib::core::library::indexer::{IndexedWork, Indexer, WorkQuery};
+use thoixao_lib::core::library::meta::WorkMeta;
+use thoixao_lib::core::scope::save_value;
+use thoixao_lib::core::store::{PROJECT_MIGRATIONS, Store, StoreSpec, Transaction};
+use thoixao_lib::core::tm::TmTier;
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-chapter-delete-{}-{}-{}",
+        "thoixao-chapter-delete-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -1045,7 +1043,7 @@ fn deleting_a_path_that_is_not_an_atproj_folder_is_refused_untouched() {
 
     let err = delete_work_folder(&victim, "Tai Lieu").expect_err("phai tu choi");
 
-    let ipc: auratranslate_lib::core::i18n::IpcError = err.into();
+    let ipc: thoixao_lib::core::i18n::IpcError = err.into();
     assert_eq!(ipc.message_key(), MessageKey::WorkDeleteFailed);
     assert!(victim.join("keep.txt").exists());
     cleanup(&root);

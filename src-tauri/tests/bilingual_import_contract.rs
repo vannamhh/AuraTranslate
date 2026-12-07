@@ -17,19 +17,19 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::project::{
+use thoixao_lib::commands::project::{
     BilingualMismatchWire, BilingualRegroupingWire, PendingImportSourceState, ReviewCauseWire,
     cancel_import_preview, confirm_bilingual_import, preview_bilingual_import,
     stash_pending_import_source_for,
 };
-use auratranslate_lib::core::cleanup::{CleanupRule, CleanupRuleKind, CleanupRuleTier};
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::segment::bilingual::{
+use thoixao_lib::core::cleanup::{CleanupRule, CleanupRuleKind, CleanupRuleTier};
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::segment::bilingual::{
     BilingualRegrouping, BilingualRegroupingAction, BilingualUnit,
 };
-use auratranslate_lib::core::segment::chapterpattern::ChapterPattern;
-use auratranslate_lib::core::segment::import::import_bilingual_file;
-use auratranslate_lib::core::store::Store;
+use thoixao_lib::core::segment::chapterpattern::ChapterPattern;
+use thoixao_lib::core::segment::import::import_bilingual_file;
+use thoixao_lib::core::store::Store;
 
 /// Dựng một [`BilingualRegrouping`] `Cuts` bằng cách ECHO NGUYÊN VẸN ảnh chụp của một mismatch
 /// TRÊN DÂY — đúng cách webview làm (không tự đoán lại `source_sentences`/`target_line`).
@@ -72,7 +72,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-bilingual-{}-{}-{}",
+        "thoixao-bilingual-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -477,18 +477,18 @@ const UNLINKED_CSV: &str = "Mot cau day.,Mot cau dich.\n\
 
 fn confirm_unlinked_fixture(
     tag: &str,
-    policy: auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy,
+    policy: thoixao_lib::core::segment::bilingual::MismatchedRowPolicy,
     csv: &str,
 ) -> (
     PathBuf,
-    Result<auratranslate_lib::commands::project::OpenWork, auratranslate_lib::core::i18n::IpcError>,
+    Result<thoixao_lib::commands::project::OpenWork, thoixao_lib::core::i18n::IpcError>,
 ) {
     let root = temp_dir(tag);
     let path = write_file(&root, "lech.csv", csv.as_bytes());
     let shape = import_bilingual_file(&path).expect("tep hop le phai doc duoc");
     let state = pending_state();
     stash_pending_import_source_for(&state, shape, None, None);
-    let result = auratranslate_lib::commands::project::confirm_bilingual_import_with_policy(
+    let result = thoixao_lib::commands::project::confirm_bilingual_import_with_policy(
         &root,
         &state,
         "Chua Noi",
@@ -510,7 +510,7 @@ fn confirm_unlinked_fixture(
 
 #[test]
 fn without_the_flag_mismatched_rows_are_still_refused_and_no_unlinked_mark_exists() {
-    use auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy;
+    use thoixao_lib::core::segment::bilingual::MismatchedRowPolicy;
     let (root, result) = confirm_unlinked_fixture(
         "unlinked-refused",
         MismatchedRowPolicy::Refuse,
@@ -525,7 +525,7 @@ fn without_the_flag_mismatched_rows_are_still_refused_and_no_unlinked_mark_exist
 
 #[test]
 fn the_flag_imports_each_mismatched_row_as_one_whole_unconfirmed_unlinked_segment() {
-    use auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy;
+    use thoixao_lib::core::segment::bilingual::MismatchedRowPolicy;
     let (root, result) = confirm_unlinked_fixture(
         "unlinked-import",
         MismatchedRowPolicy::ImportUnlinked,
@@ -576,10 +576,9 @@ fn the_flag_imports_each_mismatched_row_as_one_whole_unconfirmed_unlinked_segmen
         "baseline = target (AD-47)"
     );
 
-    let rows =
-        auratranslate_lib::commands::chapter::list_chapters(Some(&opened)).expect("list_chapters");
+    let rows = thoixao_lib::commands::chapter::list_chapters(Some(&opened)).expect("list_chapters");
     assert_eq!(rows[0].unlinked_count, 2);
-    let wire = auratranslate_lib::commands::segment::read_open_chapter_segments(Some(&opened))
+    let wire = thoixao_lib::commands::segment::read_open_chapter_segments(Some(&opened))
         .expect("doc segment cua Chuong");
     assert_eq!(
         wire.segments.iter().map(|s| s.unlinked).collect::<Vec<_>>(),
@@ -592,20 +591,19 @@ fn the_flag_imports_each_mismatched_row_as_one_whole_unconfirmed_unlinked_segmen
 
 #[test]
 fn confirming_splitting_or_merging_an_unlinked_segment_clears_its_mark_in_the_same_transaction() {
-    use auratranslate_lib::commands::segment::{confirm_segment, split_segment};
-    use auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy;
+    use thoixao_lib::commands::segment::{confirm_segment, split_segment};
+    use thoixao_lib::core::segment::bilingual::MismatchedRowPolicy;
     let (root, result) = confirm_unlinked_fixture(
         "unlinked-clear",
         MismatchedRowPolicy::ImportUnlinked,
         UNLINKED_CSV,
     );
     let opened = result.expect("co co thi hang lech nhap duoc");
-    let count = |open: &auratranslate_lib::commands::project::OpenWork| -> i64 {
-        auratranslate_lib::commands::chapter::list_chapters(Some(open)).expect("list")[0]
-            .unlinked_count
+    let count = |open: &thoixao_lib::commands::project::OpenWork| -> i64 {
+        thoixao_lib::commands::chapter::list_chapters(Some(open)).expect("list")[0].unlinked_count
     };
-    let ids = |open: &auratranslate_lib::commands::project::OpenWork| -> Vec<i64> {
-        auratranslate_lib::commands::segment::read_open_chapter_segments(Some(open))
+    let ids = |open: &thoixao_lib::commands::project::OpenWork| -> Vec<i64> {
+        thoixao_lib::commands::segment::read_open_chapter_segments(Some(open))
             .expect("doc")
             .segments
             .iter()
@@ -638,18 +636,18 @@ fn confirming_splitting_or_merging_an_unlinked_segment_clears_its_mark_in_the_sa
 
 #[test]
 fn merging_two_unlinked_segments_leaves_no_mark_on_the_retired_rows() {
-    use auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy;
+    use thoixao_lib::core::segment::bilingual::MismatchedRowPolicy;
     let (root, result) = confirm_unlinked_fixture(
         "unlinked-merge",
         MismatchedRowPolicy::ImportUnlinked,
         UNLINKED_CSV,
     );
     let opened = result.expect("co co thi hang lech nhap duoc");
-    let third = auratranslate_lib::commands::segment::read_open_chapter_segments(Some(&opened))
+    let third = thoixao_lib::commands::segment::read_open_chapter_segments(Some(&opened))
         .expect("doc")
         .segments[2]
         .id;
-    auratranslate_lib::commands::segment::merge_segments(Some(&opened), third)
+    thoixao_lib::commands::segment::merge_segments(Some(&opened), third)
         .expect("gop hai cau chua noi");
     let marks: i64 = opened
         .store
@@ -662,7 +660,7 @@ fn merging_two_unlinked_segments_leaves_no_mark_on_the_retired_rows() {
 
 #[test]
 fn a_mismatched_row_with_a_blank_source_is_refused_even_with_the_flag() {
-    use auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy;
+    use thoixao_lib::core::segment::bilingual::MismatchedRowPolicy;
     let (root, result) = confirm_unlinked_fixture(
         "unlinked-blank-source",
         MismatchedRowPolicy::ImportUnlinked,
@@ -1029,11 +1027,11 @@ fn cancelling_the_preview_then_confirming_writes_nothing() {
 fn the_prose_import_path_still_rejects_csv_and_tsv_extensions() {
     let root = temp_dir("prose-boundary");
     let path = write_file(&root, "khong-phai-van-xuoi.csv", b"a,b\n");
-    let err = auratranslate_lib::core::segment::import::import_file(&path)
+    let err = thoixao_lib::core::segment::import::import_file(&path)
         .expect_err(".csv khong duoc DUONG VAN XUOI nhan -- pham vi story 6.16 la mot duong RIENG");
     assert_eq!(
         err,
-        auratranslate_lib::core::segment::import::ImportError::UnsupportedFormat {
+        thoixao_lib::core::segment::import::ImportError::UnsupportedFormat {
             format: "csv".to_owned()
         }
     );
@@ -1051,18 +1049,18 @@ fn a_prose_md_file_containing_a_pipe_table_still_imports_as_prose_with_no_transl
     let md = "Mot doan van xuoi.\n\n| Cot A | Cot B |\n|---|---|\n| nguon | dich |\n";
     let path = write_file(&root, "van-xuoi.md", md.as_bytes());
 
-    let (shape, sidecar) = auratranslate_lib::core::segment::import::import_file(&path)
+    let (shape, sidecar) = thoixao_lib::core::segment::import::import_file(&path)
         .expect(".md van xuoi phai doc duoc tren duong van xuoi");
     assert!(
         matches!(
             shape,
-            auratranslate_lib::core::segment::pipeline::PipelineShape::Blob(_)
+            thoixao_lib::core::segment::pipeline::PipelineShape::Blob(_)
         ),
         ".md van xuoi phai la Blob, khong phai Bilingual"
     );
     assert!(sidecar.is_none());
 
-    let opened = auratranslate_lib::commands::project::create_work_from_file(
+    let opened = thoixao_lib::commands::project::create_work_from_file(
         &root,
         "Van Xuoi Md",
         "en",
@@ -1108,13 +1106,13 @@ fn a_prose_md_file_containing_a_pipe_table_still_imports_as_prose_with_no_transl
 
 #[test]
 fn the_bilingual_import_encoding_preview_wire_shape_keeps_snake_case_field_names() {
-    use auratranslate_lib::commands::project::{
+    use thoixao_lib::commands::project::{
         BilingualEncodingCandidateWire, BilingualImportEncodingPreview, BilingualMismatchWire,
         BilingualSourceTableWire,
     };
 
     let preview = BilingualImportEncodingPreview {
-        confidence: auratranslate_lib::commands::project::ConfidenceWire::High,
+        confidence: thoixao_lib::commands::project::ConfidenceWire::High,
         selected_encoding: "UTF-8".to_owned(),
         candidates: vec![BilingualEncodingCandidateWire {
             label: "UTF-8".to_owned(),
@@ -1234,8 +1232,7 @@ fn bilingual_regrouping_wire_decodes_the_two_kind_strings_the_frontend_sends() {
     let cuts_json = r#"{"row_number":3,"source_sentences":["One.","Two."],"target_line":"Mot hai","kind":"cuts","cuts":[3]}"#;
     let cuts_wire: BilingualRegroupingWire =
         serde_json::from_str(cuts_json).expect("giai ma kind=\"cuts\" phai thanh cong");
-    let cuts_core: auratranslate_lib::core::segment::bilingual::BilingualRegrouping =
-        cuts_wire.into();
+    let cuts_core: thoixao_lib::core::segment::bilingual::BilingualRegrouping = cuts_wire.into();
     assert_eq!(cuts_core.row_number, 3);
     assert_eq!(cuts_core.action, BilingualRegroupingAction::Cuts(vec![3]));
 
@@ -1243,8 +1240,7 @@ fn bilingual_regrouping_wire_decodes_the_two_kind_strings_the_frontend_sends() {
         r#"{"row_number":4,"source_sentences":[],"target_line":"con day","kind":"skip","cuts":[]}"#;
     let skip_wire: BilingualRegroupingWire =
         serde_json::from_str(skip_json).expect("giai ma kind=\"skip\" phai thanh cong");
-    let skip_core: auratranslate_lib::core::segment::bilingual::BilingualRegrouping =
-        skip_wire.into();
+    let skip_core: thoixao_lib::core::segment::bilingual::BilingualRegrouping = skip_wire.into();
     assert_eq!(skip_core.row_number, 4);
     assert_eq!(skip_core.action, BilingualRegroupingAction::Skip);
 }
@@ -1267,7 +1263,7 @@ fn a_bilingual_file_past_the_size_ceiling_is_refused_before_a_single_byte_is_rea
 
     let err = import_bilingual_file(&path).expect_err("tep vuot tran phai bi tu choi");
     assert!(
-        matches!(err, auratranslate_lib::core::segment::import::ImportError::TooLarge { size, limit } if size == 100 * 1024 * 1024 + 1 && limit == 100 * 1024 * 1024),
+        matches!(err, thoixao_lib::core::segment::import::ImportError::TooLarge { size, limit } if size == 100 * 1024 * 1024 + 1 && limit == 100 * 1024 * 1024),
         "ky vong TooLarge voi dung size/limit, nhan: {err:?}"
     );
 
@@ -1281,7 +1277,7 @@ fn the_bilingual_import_path_refuses_prose_extensions_such_as_txt() {
     let err = import_bilingual_file(&path).expect_err(".txt khong duoc DUONG SONG NGU nhan");
     assert_eq!(
         err,
-        auratranslate_lib::core::segment::import::ImportError::BilingualUnsupportedFormat {
+        thoixao_lib::core::segment::import::ImportError::BilingualUnsupportedFormat {
             format: "txt".to_owned()
         }
     );
@@ -2995,10 +2991,7 @@ mod docx_source {
         name: &str,
         has_header: bool,
         table_index: Option<usize>,
-    ) -> Result<
-        auratranslate_lib::commands::project::OpenWork,
-        auratranslate_lib::core::i18n::IpcError,
-    > {
+    ) -> Result<thoixao_lib::commands::project::OpenWork, thoixao_lib::core::i18n::IpcError> {
         confirm_bilingual_import(
             root,
             state,
@@ -3252,7 +3245,7 @@ mod docx_source {
         let path = write_file(&root, &format!("{name}.docx"), &bytes);
         let err = import_bilingual_file(&path).expect_err("khong co bang hai cot phai bi tu choi");
         assert_eq!(
-            auratranslate_lib::core::i18n::IpcError::from(err).message_key(),
+            thoixao_lib::core::i18n::IpcError::from(err).message_key(),
             MessageKey::ImportBilingualNoTable
         );
         assert_eq!(entry_count(&root), 1, "0 Work");
@@ -3480,14 +3473,14 @@ mod docx_source {
 // Append into an existing Work (bilingual path with a destination)
 // ═════════════════════════════════════════════════════════════════════════════════
 
-fn existing_work(root: &Path, chapters: usize) -> auratranslate_lib::commands::project::OpenWork {
-    use auratranslate_lib::core::segment::pipeline::{ChapterInput, PipelineShape};
+fn existing_work(root: &Path, chapters: usize) -> thoixao_lib::commands::project::OpenWork {
+    use thoixao_lib::core::segment::pipeline::{ChapterInput, PipelineShape};
     let shape = PipelineShape::Chapters(
         (1..=chapters)
             .map(|i| ChapterInput::AlreadyText(format!("Chuong cu so {i}. Cau hai.")))
             .collect(),
     );
-    auratranslate_lib::commands::project::create_work(
+    thoixao_lib::commands::project::create_work(
         root,
         "Co San",
         "en",
@@ -3532,12 +3525,12 @@ fn snapshot_chapters(store: &Store) -> Vec<Vec<String>> {
 }
 
 fn append_bilingual(
-    open: &mut auratranslate_lib::commands::project::OpenWork,
+    open: &mut thoixao_lib::commands::project::OpenWork,
     state: &PendingImportSourceState,
     pattern: Option<ChapterPattern>,
-    policy: auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy,
-) -> Result<(), auratranslate_lib::core::i18n::IpcError> {
-    auratranslate_lib::commands::project::confirm_bilingual_append_import_with_policy(
+    policy: thoixao_lib::core::segment::bilingual::MismatchedRowPolicy,
+) -> Result<(), thoixao_lib::core::i18n::IpcError> {
+    thoixao_lib::commands::project::confirm_bilingual_append_import_with_policy(
         open,
         state,
         "en",
@@ -3556,7 +3549,7 @@ fn append_bilingual(
 
 #[test]
 fn a_bilingual_append_adds_in_progress_chapters_after_the_last_one_and_leaves_old_rows_untouched() {
-    use auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy;
+    use thoixao_lib::core::segment::bilingual::MismatchedRowPolicy;
     let root = temp_dir("append-paired");
     let mut open = existing_work(&root, 3);
     let before = snapshot_chapters(&open.store);
@@ -3622,7 +3615,7 @@ fn a_bilingual_append_adds_in_progress_chapters_after_the_last_one_and_leaves_ol
 #[test]
 fn a_bilingual_append_with_the_unlinked_policy_imports_the_mismatched_row_as_one_unlinked_segment()
 {
-    use auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy;
+    use thoixao_lib::core::segment::bilingual::MismatchedRowPolicy;
     let root = temp_dir("append-unlinked");
     let mut open = existing_work(&root, 1);
     let path = write_file(&root, "lech.csv", UNLINKED_CSV.as_bytes());
@@ -3655,7 +3648,7 @@ fn a_bilingual_append_with_the_unlinked_policy_imports_the_mismatched_row_as_one
 
 #[test]
 fn a_mismatched_bilingual_append_writes_nothing_and_keeps_the_pending_source() {
-    use auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy;
+    use thoixao_lib::core::segment::bilingual::MismatchedRowPolicy;
     let root = temp_dir("append-refused");
     let mut open = existing_work(&root, 2);
     let before = snapshot_chapters(&open.store);
@@ -3688,7 +3681,7 @@ fn a_mismatched_bilingual_append_writes_nothing_and_keeps_the_pending_source() {
 
 #[test]
 fn the_destination_stashed_at_preview_time_is_read_back_and_the_new_work_path_still_creates() {
-    use auratranslate_lib::commands::project::{
+    use thoixao_lib::commands::project::{
         current_pending_destination, stash_pending_import_source_for,
     };
     let root = temp_dir("destination-roundtrip");
@@ -3735,17 +3728,17 @@ fn the_destination_stashed_at_preview_time_is_read_back_and_the_new_work_path_st
 }
 
 fn block_preview(
-    shape: &auratranslate_lib::core::segment::pipeline::PipelineShape,
+    shape: &thoixao_lib::core::segment::pipeline::PipelineShape,
     regroupings: &[BilingualRegrouping],
     unit: BilingualUnit,
-) -> auratranslate_lib::commands::project::BilingualImportEncodingPreview {
+) -> thoixao_lib::commands::project::BilingualImportEncodingPreview {
     preview_bilingual_import(shape, "en", &[], None, 0, 1, false, regroupings, None, unit)
         .expect("xem truoc phai thanh cong")
 }
 
 fn selected_candidate(
-    preview: &auratranslate_lib::commands::project::BilingualImportEncodingPreview,
-) -> &auratranslate_lib::commands::project::BilingualEncodingCandidateWire {
+    preview: &thoixao_lib::commands::project::BilingualImportEncodingPreview,
+) -> &thoixao_lib::commands::project::BilingualEncodingCandidateWire {
     preview
         .candidates
         .iter()
@@ -3755,14 +3748,13 @@ fn selected_candidate(
 
 fn confirm_block(
     root: &Path,
-    shape: auratranslate_lib::core::segment::pipeline::PipelineShape,
+    shape: thoixao_lib::core::segment::pipeline::PipelineShape,
     regroupings: Vec<BilingualRegrouping>,
     unit: BilingualUnit,
-) -> Result<auratranslate_lib::commands::project::OpenWork, auratranslate_lib::core::i18n::IpcError>
-{
+) -> Result<thoixao_lib::commands::project::OpenWork, thoixao_lib::core::i18n::IpcError> {
     let state = pending_state();
     stash_pending_import_source_for(&state, shape, None, None);
-    auratranslate_lib::commands::project::confirm_bilingual_import_with_policy(
+    thoixao_lib::commands::project::confirm_bilingual_import_with_policy(
         root,
         &state,
         "Khoi Doan",
@@ -3776,7 +3768,7 @@ fn confirm_block(
         false,
         regroupings,
         None,
-        auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
         unit,
     )
 }
@@ -3983,7 +3975,7 @@ fn switching_back_to_sentence_mode_gives_the_same_preview_as_a_fresh_sentence_op
 
 #[test]
 fn block_mode_append_writes_the_paragraph_segments_the_preview_showed() {
-    use auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy;
+    use thoixao_lib::core::segment::bilingual::MismatchedRowPolicy;
     let root = temp_dir("block-append");
     let csv = "A one. A two.,D mot.\nB.,D ba.\n";
     let path = write_file(&root, "noi-them.csv", csv.as_bytes());
@@ -3993,7 +3985,7 @@ fn block_mode_append_writes_the_paragraph_segments_the_preview_showed() {
     let state = pending_state();
     stash_pending_import_source_for(&state, shape, None, None);
     let mut open = existing_work(&root, 1);
-    auratranslate_lib::commands::project::confirm_bilingual_append_import_with_policy(
+    thoixao_lib::commands::project::confirm_bilingual_append_import_with_policy(
         &mut open,
         &state,
         "en",
@@ -4255,7 +4247,7 @@ fn synthetic_twin_of_the_real_docx_imports_every_pair_after_the_three_marks() {
 
     let state = pending_state();
     stash_pending_import_source_for(&state, shape, None, None);
-    let opened = auratranslate_lib::commands::project::confirm_bilingual_import_with_policy(
+    let opened = thoixao_lib::commands::project::confirm_bilingual_import_with_policy(
         &root,
         &state,
         "Song Sinh",
@@ -4269,7 +4261,7 @@ fn synthetic_twin_of_the_real_docx_imports_every_pair_after_the_three_marks() {
         false,
         vec![regrouping],
         None,
-        auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
         BilingualUnit::Paragraph,
     )
     .expect("xac nhan phai thanh cong");
@@ -4370,7 +4362,7 @@ fn real_docx_block_mode_with_three_marks_writes_39_segments_with_the_anchor_pair
 
     let state = pending_state();
     stash_pending_import_source_for(&state, shape, None, None);
-    let opened = auratranslate_lib::commands::project::confirm_bilingual_import_with_policy(
+    let opened = thoixao_lib::commands::project::confirm_bilingual_import_with_policy(
         &root,
         &state,
         "Khoi Doan Thuc",
@@ -4384,7 +4376,7 @@ fn real_docx_block_mode_with_three_marks_writes_39_segments_with_the_anchor_pair
         false,
         vec![regrouping],
         None,
-        auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
         BilingualUnit::Paragraph,
     )
     .expect("xac nhan phai thanh cong");
@@ -4518,13 +4510,12 @@ fn a_regrouping_wire_without_the_mark_lists_decodes_with_both_empty() {
 
 fn confirm_block_unlinked(
     root: &Path,
-    shape: auratranslate_lib::core::segment::pipeline::PipelineShape,
+    shape: thoixao_lib::core::segment::pipeline::PipelineShape,
     lang: &str,
-) -> Result<auratranslate_lib::commands::project::OpenWork, auratranslate_lib::core::i18n::IpcError>
-{
+) -> Result<thoixao_lib::commands::project::OpenWork, thoixao_lib::core::i18n::IpcError> {
     let state = pending_state();
     stash_pending_import_source_for(&state, shape, None, None);
-    auratranslate_lib::commands::project::confirm_bilingual_import_with_policy(
+    thoixao_lib::commands::project::confirm_bilingual_import_with_policy(
         root,
         &state,
         "Nhap Luon Khoi",
@@ -4538,12 +4529,12 @@ fn confirm_block_unlinked(
         false,
         Vec::new(),
         None,
-        auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::ImportUnlinked,
+        thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::ImportUnlinked,
         BilingualUnit::Paragraph,
     )
 }
 
-fn unlinked_segment_count(opened: &auratranslate_lib::commands::project::OpenWork) -> i64 {
+fn unlinked_segment_count(opened: &thoixao_lib::commands::project::OpenWork) -> i64 {
     opened
         .store
         .read(|conn| conn.query_row("SELECT COUNT(*) FROM segment_unlinked", [], |r| r.get(0)))

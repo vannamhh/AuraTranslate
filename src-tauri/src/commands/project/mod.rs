@@ -39,7 +39,9 @@ use crate::core::store::{Store, StoreSpec, Transaction};
 use crate::core::webimport::{self, WebImportItemFailureReason};
 
 /// Tên thư mục con dưới `~/Documents/` — AD-23.
-const DOCUMENTS_SUBFOLDER: &str = "AuraTranslate";
+const DOCUMENTS_SUBFOLDER: &str = "ThoiXao";
+
+pub const LEGACY_DOCUMENTS_SUBFOLDER: &str = "AuraTranslate";
 
 /// Tác phẩm đang mở — quản lý trong state của `lib.rs` (Task 7).
 ///
@@ -147,7 +149,7 @@ pub struct OpenWork {
     pub new_chapter_ids: Vec<i64>,
 }
 
-/// Thư mục gốc mặc định chứa mọi `.atproj` — `~/Documents/AuraTranslate/` (AD-23).
+/// Thư mục gốc mặc định chứa mọi `.atproj` — `~/Documents/ThoiXao/` (AD-23).
 ///
 /// Không viết cứng `$HOME` — `app.path().document_dir()` là đường duy nhất (NFR14).
 ///
@@ -182,13 +184,94 @@ pub fn default_library_root<R: tauri::Runtime>(
                 detail: format!("resolve document_dir: {e}"),
             })?;
 
-    Ok(documents.join(DOCUMENTS_SUBFOLDER))
+    Ok(default_library_root_in(&documents))
+}
+
+/// New folder if present, else the legacy folder if present, else the new folder (AD-73 Rule 3).
+pub fn default_library_root_in(documents: &Path) -> PathBuf {
+    let current = documents.join(DOCUMENTS_SUBFOLDER);
+    if current.exists() {
+        return current;
+    }
+    let legacy = documents.join(LEGACY_DOCUMENTS_SUBFOLDER);
+    if legacy.exists() { legacy } else { current }
+}
+
+/// Renames the legacy default Library folder to the new name; never an error for the caller,
+/// and a failed rename is retried on the next launch (AD-73 Rule 3).
+pub fn migrate_default_library_root(documents: &Path) {
+    let current = documents.join(DOCUMENTS_SUBFOLDER);
+    let legacy = documents.join(LEGACY_DOCUMENTS_SUBFOLDER);
+    if !legacy.is_dir() {
+        return;
+    }
+    if current.exists() {
+        match std::fs::read_dir(&current).map(|mut entries| entries.next().is_none()) {
+            Ok(true) => {
+                if let Err(err) = std::fs::remove_dir(&current) {
+                    eprintln!(
+                        "library[root] cannot remove empty {}: {err}",
+                        current.display()
+                    );
+                    return;
+                }
+            }
+            Ok(false) => {
+                eprintln!(
+                    "library[root] both {} and {} exist, keeping the new one",
+                    current.display(),
+                    legacy.display()
+                );
+                return;
+            }
+            Err(err) => {
+                eprintln!("library[root] cannot read {}: {err}", current.display());
+                return;
+            }
+        }
+    }
+    if let Err(err) = std::fs::rename(&legacy, &current) {
+        eprintln!(
+            "library[root] rename {} to {} failed, using the old folder: {err}",
+            legacy.display(),
+            current.display()
+        );
+    }
+}
+
+/// Path-only counterpart of [`resolve_library_root`] used by the startup sequence.
+pub(crate) fn resolve_library_root_at(
+    override_root: Option<PathBuf>,
+    store: Option<&Store>,
+    documents: Option<&Path>,
+) -> Result<PathBuf, IpcError> {
+    resolve_library_root_from(
+        override_root,
+        resolve_configured_library_root(store),
+        || {
+            documents.map(default_library_root_in).ok_or_else(|| {
+                crate::core::library::WorkError::CreateFailed {
+                    detail: "resolve document_dir".to_owned(),
+                }
+                .into()
+            })
+        },
+    )
+}
+
+/// Whether the Library root is the default one: no e2e override and no configured root.
+pub(crate) fn library_root_is_default(override_root: Option<&Path>, store: Option<&Store>) -> bool {
+    let Some(store) = store else {
+        return false;
+    };
+    override_root.is_none()
+        && load_global_config(store).is_ok_and(|config| config.library_root().is_none())
 }
 
 /// **THÊM Story 5.3.** Bộ phân giải thư mục gốc Library MỚI — móc e2e ⇒ giá trị người dùng
 /// đã cấu hình (`AppConfig::library_root`) ⇒ [`default_library_root`]. **Mọi** chỗ gọi sản
 /// phẩm phải đi qua hàm này, không gọi thẳng `default_library_root` — nếu không, một Tác
-/// phẩm mới có thể sinh ra ở `~/Documents/AuraTranslate/` trong khi màn hình Library đang
+/// phẩm mới có thể sinh ra ở `~/Documents/ThoiXao/` trong khi màn hình Library đang
 /// hiển thị (và quét) một thư mục gốc KHÁC mà người dùng vừa chọn, một "chỗ rỗng im lặng
 /// thứ hai" mà AC5 của story tồn tại để chặn.
 ///

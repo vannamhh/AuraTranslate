@@ -47,7 +47,7 @@
  *    đó là bàn đo chạy tay, không phải WebdriverIO (`tests/AGENTS.md::Bốn đường nghiệm thu`).
  *    Spec này chỉ đọc `aria-valuenow`/`aria-valuemax` (thuộc tính DOM, không hình học).
  * 3. Spec này ghi vào thư mục gốc Library TẠM do `wdio.conf.mjs` cấp qua
- *    `AURATRANSLATE_E2E_LIBRARY_ROOT` — cùng khuôn `story-5-4-lifecycle.e2e.mjs`.
+ *    `THOIXAO_E2E_LIBRARY_ROOT` — cùng khuôn `story-5-4-lifecycle.e2e.mjs`.
  *
  * 🔴 Đối chứng bắt buộc (đã chạy thật, xem báo cáo triển khai): gỡ khối `onActivated` gọi
  * `loadWorks()` ở `LibraryMode.vue` ⇒ ca dưới đây phải ĐỎ ở bước chờ `aria-valuenow="1"` sau

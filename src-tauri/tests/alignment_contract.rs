@@ -5,28 +5,28 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::chapter::merge_chapters;
-use auratranslate_lib::commands::export::{
+use thoixao_lib::commands::chapter::merge_chapters;
+use thoixao_lib::commands::export::{
     PendingReviewerImportState, alignment_open, export_docx_two_column, export_text,
     reviewer_import_confirm, reviewer_import_preview,
 };
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
-use auratranslate_lib::commands::segment::{merge_segments, review_accept_change, split_segment};
-use auratranslate_lib::core::export::ExportContent;
-use auratranslate_lib::core::export::{
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
+use thoixao_lib::commands::segment::{merge_segments, review_accept_change, split_segment};
+use thoixao_lib::core::export::ExportContent;
+use thoixao_lib::core::export::{
     AlignmentError, AlignmentItem, ChapterAlignment, DecidedBy, ExportScope, ImageMode,
     MIN_PAIR_SIMILARITY, ReviewCopyError, TextFormat, join, read_alignment, read_review_copy,
     review_diff, skip, skip_change, unjoin,
 };
-use auratranslate_lib::core::matching::{DiffKind, DiffSpan, MatchLang, similarity_percent};
-use auratranslate_lib::core::store::Transaction;
+use thoixao_lib::core::matching::{DiffKind, DiffSpan, MatchLang, similarity_percent};
+use thoixao_lib::core::store::Transaction;
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-align-{}-{}-{}",
+        "thoixao-align-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -971,7 +971,7 @@ fn only_equal(spans: &[DiffSpan]) -> bool {
 }
 
 impl Work {
-    fn diff(&self, chapter: usize) -> Vec<auratranslate_lib::core::export::GroupDiff> {
+    fn diff(&self, chapter: usize) -> Vec<thoixao_lib::core::export::GroupDiff> {
         review_diff(&self.open.store, self.chapters[chapter]).expect("review_diff")
     }
 }
@@ -1174,9 +1174,7 @@ fn give_copy(work: &Work, id: i64, text: &'static str) {
         .expect("chen ban sao");
 }
 
-fn code_of<T: std::fmt::Debug>(
-    result: Result<T, auratranslate_lib::core::i18n::IpcError>,
-) -> String {
+fn code_of<T: std::fmt::Debug>(result: Result<T, thoixao_lib::core::i18n::IpcError>) -> String {
     result.expect_err("phai loi").code().to_owned()
 }
 
@@ -1445,7 +1443,7 @@ fn accepting_or_skipping_on_a_stale_copy_is_the_typed_error_and_writes_nothing()
     let (group, segment, _) = changed_group(&mine);
     give_copy(&mine, segment, "dich hai");
     let split_at = mine.segment_ids(0)[1];
-    auratranslate_lib::commands::chapter::split_chapter_at_segment(Some(&mut mine.open), split_at)
+    thoixao_lib::commands::chapter::split_chapter_at_segment(Some(&mut mine.open), split_at)
         .expect("tach Chuong");
     let before = mine.dump(DECISION_TABLE);
 

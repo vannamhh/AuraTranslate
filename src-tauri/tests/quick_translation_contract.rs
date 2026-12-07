@@ -5,15 +5,15 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use auratranslate_lib::commands::aitranslate::{
+use thoixao_lib::commands::aitranslate::{
     AiTranslateGeneration, PreparedTranslateCall, QuickLookupWire, QuickPrepareOutcome,
     QuickPurgeScopeWire, QuickSurface, QuickTranslateError, QuickTranslateGeneration,
     QuickTranslateOutcomeWire, quick_count_older_wire, quick_lookup_wire, quick_purge_wire,
     quick_stats_wire, quick_translate,
 };
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
-use auratranslate_lib::core::quick_translation::{QuickTranslationStore, quick_key};
-use auratranslate_lib::ports::translation_provider::{
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
+use thoixao_lib::core::quick_translation::{QuickTranslationStore, quick_key};
+use thoixao_lib::ports::translation_provider::{
     TranslateOutcome, TranslateRequest, TranslateUsage, TranslationProvider,
 };
 
@@ -22,7 +22,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-quick-{}-{}-{}",
+        "thoixao-quick-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -126,7 +126,7 @@ impl TranslationProvider for Fake {
     }
 }
 
-fn ready() -> Result<QuickPrepareOutcome, auratranslate_lib::core::i18n::IpcError> {
+fn ready() -> Result<QuickPrepareOutcome, thoixao_lib::core::i18n::IpcError> {
     Ok(QuickPrepareOutcome::Ready(PreparedTranslateCall {
         endpoint: "http://localhost/v1".to_owned(),
         model: "model-a".to_owned(),
@@ -608,12 +608,12 @@ fn a_stale_cancel_lets_the_running_sentence_finish_and_be_stored_and_its_own_can
 
 #[test]
 fn the_wires_return_a_hit_without_a_network_call_and_a_miss_reaches_the_send() {
-    use auratranslate_lib::commands::aitranslate::wire;
-    use auratranslate_lib::commands::project::OpenWorkState;
-    use auratranslate_lib::core::aiconfig::{AiConfigField, write_field};
-    use auratranslate_lib::core::store::{Store, StoreSpec};
     use tauri::Manager as _;
     use tauri::test::{mock_builder, mock_context, noop_assets};
+    use thoixao_lib::commands::aitranslate::wire;
+    use thoixao_lib::commands::project::OpenWorkState;
+    use thoixao_lib::core::aiconfig::{AiConfigField, write_field};
+    use thoixao_lib::core::store::{Store, StoreSpec};
 
     let gdir = temp_dir("wire-g");
     let qdir = temp_dir("wire-q");
@@ -642,7 +642,7 @@ fn the_wires_return_a_hit_without_a_network_call_and_a_miss_reaches_the_send() {
     let hit = tauri::async_runtime::block_on(wire::ai_context_reference_translate(
         handle.clone(),
         "cached sentence".to_owned(),
-        auratranslate_lib::commands::aitranslate::QuickTranslateTrigger::Manual,
+        thoixao_lib::commands::aitranslate::QuickTranslateTrigger::Manual,
         1,
         false,
         channel(),
@@ -659,7 +659,7 @@ fn the_wires_return_a_hit_without_a_network_call_and_a_miss_reaches_the_send() {
     let miss = tauri::async_runtime::block_on(wire::ai_context_reference_translate(
         handle.clone(),
         "other sentence".to_owned(),
-        auratranslate_lib::commands::aitranslate::QuickTranslateTrigger::Manual,
+        thoixao_lib::commands::aitranslate::QuickTranslateTrigger::Manual,
         2,
         false,
         channel(),
@@ -692,10 +692,10 @@ fn the_wires_return_a_hit_without_a_network_call_and_a_miss_reaches_the_send() {
 
 #[test]
 fn the_wire_reports_an_unmanaged_store_without_calling_out() {
-    use auratranslate_lib::commands::aitranslate::wire;
-    use auratranslate_lib::commands::project::OpenWorkState;
     use tauri::Manager as _;
     use tauri::test::{mock_builder, mock_context, noop_assets};
+    use thoixao_lib::commands::aitranslate::wire;
+    use thoixao_lib::commands::project::OpenWorkState;
 
     let app = mock_builder()
         .build(mock_context(noop_assets()))
@@ -706,7 +706,7 @@ fn the_wire_reports_an_unmanaged_store_without_calling_out() {
     let outcome = tauri::async_runtime::block_on(wire::ai_context_reference_translate(
         handle.clone(),
         "s".to_owned(),
-        auratranslate_lib::commands::aitranslate::QuickTranslateTrigger::Manual,
+        thoixao_lib::commands::aitranslate::QuickTranslateTrigger::Manual,
         1,
         false,
         tauri::ipc::Channel::<String>::new(|_| Ok(())),
@@ -721,15 +721,13 @@ fn the_wire_reports_an_unmanaged_store_without_calling_out() {
 
 #[test]
 fn automatic_command_wires_reject_off_incomplete_and_real_activity_before_provider_calls() {
-    use auratranslate_lib::commands::aitranslate::{
-        QuickBatchOutcomeWire, QuickTranslateTrigger, wire,
-    };
-    use auratranslate_lib::commands::project::OpenWorkState;
-    use auratranslate_lib::core::aiconfig::store::{write_quick_auto, write_quick_fields};
-    use auratranslate_lib::core::aiconfig::{AiConfigField, QuickAiConfigField, write_field};
-    use auratranslate_lib::core::store::{Store, StoreSpec};
     use tauri::Manager as _;
     use tauri::test::{mock_builder, mock_context, noop_assets};
+    use thoixao_lib::commands::aitranslate::{QuickBatchOutcomeWire, QuickTranslateTrigger, wire};
+    use thoixao_lib::commands::project::OpenWorkState;
+    use thoixao_lib::core::aiconfig::store::{write_quick_auto, write_quick_fields};
+    use thoixao_lib::core::aiconfig::{AiConfigField, QuickAiConfigField, write_field};
+    use thoixao_lib::core::store::{Store, StoreSpec};
 
     let fixture = CountingServer::start();
     let (endpoint, calls) = (fixture.endpoint.clone(), fixture.calls.clone());
@@ -942,9 +940,9 @@ enum AfterGate {
     SwitchAutoOff,
 }
 
-fn apply_after_gate(global: &auratranslate_lib::core::store::Store, change: AfterGate) {
-    use auratranslate_lib::core::aiconfig::QuickAiConfigField;
-    use auratranslate_lib::core::aiconfig::store::{write_quick_auto, write_quick_fields};
+fn apply_after_gate(global: &thoixao_lib::core::store::Store, change: AfterGate) {
+    use thoixao_lib::core::aiconfig::QuickAiConfigField;
+    use thoixao_lib::core::aiconfig::store::{write_quick_auto, write_quick_fields};
     let set = |endpoint: &str, model: &str| {
         write_quick_fields(
             global,
@@ -964,13 +962,9 @@ fn apply_after_gate(global: &auratranslate_lib::core::store::Store, change: Afte
     }
 }
 
-fn configure_main_and_quick(
-    global: &auratranslate_lib::core::store::Store,
-    main: &str,
-    quick: &str,
-) {
-    use auratranslate_lib::core::aiconfig::store::{write_quick_auto, write_quick_fields};
-    use auratranslate_lib::core::aiconfig::{AiConfigField, QuickAiConfigField, write_field};
+fn configure_main_and_quick(global: &thoixao_lib::core::store::Store, main: &str, quick: &str) {
+    use thoixao_lib::core::aiconfig::store::{write_quick_auto, write_quick_fields};
+    use thoixao_lib::core::aiconfig::{AiConfigField, QuickAiConfigField, write_field};
     write_field(global, AiConfigField::Provider, "ollama").unwrap();
     write_field(global, AiConfigField::Endpoint, main).unwrap();
     write_field(global, AiConfigField::Model, "main-fixture").unwrap();
@@ -989,13 +983,11 @@ fn configure_main_and_quick(
 #[test]
 fn an_automatic_blocks_run_whose_dedicated_config_changes_after_the_gate_never_reaches_a_provider()
 {
-    use auratranslate_lib::commands::aitranslate::{
-        QuickBatchOutcomeWire, QuickTranslateTrigger, wire,
-    };
-    use auratranslate_lib::commands::project::OpenWorkState;
-    use auratranslate_lib::core::store::Store;
     use tauri::Manager as _;
     use tauri::test::{mock_builder, mock_context, noop_assets};
+    use thoixao_lib::commands::aitranslate::{QuickBatchOutcomeWire, QuickTranslateTrigger, wire};
+    use thoixao_lib::commands::project::OpenWorkState;
+    use thoixao_lib::core::store::Store;
 
     for (change, expect_done) in [
         (AfterGate::ClearQuickEndpointAndModel, false),
@@ -1006,7 +998,7 @@ fn an_automatic_blocks_run_whose_dedicated_config_changes_after_the_gate_never_r
         let main = CountingServer::start();
         let quick = CountingServer::start();
         let dir = temp_dir("auto-after-gate-blocks");
-        let global = Store::open(auratranslate_lib::core::store::StoreSpec::global(
+        let global = Store::open(thoixao_lib::core::store::StoreSpec::global(
             dir.join("global.db"),
         ))
         .unwrap();
@@ -1068,12 +1060,12 @@ fn an_automatic_blocks_run_whose_dedicated_config_changes_after_the_gate_never_r
 #[test]
 fn an_automatic_glossary_run_whose_dedicated_config_changes_after_the_gate_never_reaches_a_provider()
  {
-    use auratranslate_lib::commands::aitranslate::{
+    use thoixao_lib::commands::aitranslate::{
         AiTranslateActivityWire, QuickTranslateTrigger, prepare_context_reference_call,
         quick_auto_gate,
     };
-    use auratranslate_lib::core::ai::client::OpenAiChatClient;
-    use auratranslate_lib::core::store::{Store, StoreSpec};
+    use thoixao_lib::core::ai::client::OpenAiChatClient;
+    use thoixao_lib::core::store::{Store, StoreSpec};
 
     for (change, expect_done) in [
         (AfterGate::ClearQuickEndpointAndModel, false),
@@ -1136,10 +1128,10 @@ fn an_automatic_glossary_run_whose_dedicated_config_changes_after_the_gate_never
 #[test]
 fn a_manual_quick_run_keeps_the_main_fallback_when_both_quick_fields_are_empty_and_rejects_half_set()
  {
-    use auratranslate_lib::commands::aitranslate::{
+    use thoixao_lib::commands::aitranslate::{
         QuickTranslateTrigger, prepare_context_reference_call,
     };
-    use auratranslate_lib::core::store::{Store, StoreSpec};
+    use thoixao_lib::core::store::{Store, StoreSpec};
 
     let dir = temp_dir("manual-r1");
     let global = Store::open(StoreSpec::global(dir.join("global.db"))).unwrap();

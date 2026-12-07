@@ -168,7 +168,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-boundary-scan-contract-{}-{}-{}",
+        "thoixao-boundary-scan-contract-{}-{}-{}",
         std::process::id(),
         tag,
         n

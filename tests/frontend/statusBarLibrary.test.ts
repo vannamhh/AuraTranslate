@@ -144,14 +144,14 @@ describe('StatusBar — Library branch', () => {
         updated_at: '2026-10-25T00:00:00.000Z',
         chapter_count: 1,
       },
-      folder: '/Users/x/Documents/AuraTranslate/test 1.atproj',
+      folder: '/Users/x/Documents/ThoiXao/test 1.atproj',
       images_saved: 0,
       images_failed: 0,
       source_lang_mismatch: false,
     }
     await wrapper.vm.$nextTick()
     const created = wrapper.find('[data-status-library-created]')
-    expect(created.text()).toBe('Đã tạo Tác phẩm "test 1" — /Users/x/Documents/AuraTranslate/test 1.atproj')
+    expect(created.text()).toBe('Đã tạo Tác phẩm "test 1" — /Users/x/Documents/ThoiXao/test 1.atproj')
     expect(created.attributes('title')).toBe(created.text())
 
     await works.loadWorks()

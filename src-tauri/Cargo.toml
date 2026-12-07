@@ -1,8 +1,8 @@
 [package]
-name = "auratranslate"
+name = "thoixao"
 version = "1.4.0"
-description = "AuraTranslate — dictionary lookup and translation workspace, fully offline"
-authors = ["AuraTranslate"]
+description = "ThoiXao — dictionary lookup and translation workspace, fully offline"
+authors = ["ThoiXao"]
 edition = "2024"
 rust-version = "1.97.1"
 license = "GPL-3.0-or-later"
@@ -12,7 +12,7 @@ license = "GPL-3.0-or-later"
 # sản phẩm. ⚠️ Khai `[lib]` mà không có `src/lib.rs` thì `cargo metadata` gãy trước
 # cả khi biên dịch (bẫy #2 của Story 1.1) — tệp đã tạo trước khối này.
 [lib]
-name = "auratranslate_lib"
+name = "thoixao_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -224,9 +224,9 @@ strip = true
 #
 # `[lib] crate-type` có `staticlib` + `cdylib` + `rlib`, và `[profile.release]` khai
 # `panic = "abort"`. Một test target thì Cargo LUÔN dựng bằng `unwind` (harness cần
-# `catch_unwind`), nên dưới profile `release` Cargo dựng `auratranslate_lib` HAI lần —
+# `catch_unwind`), nên dưới profile `release` Cargo dựng `thoixao_lib` HAI lần —
 # một bản `abort` cho staticlib/cdylib, một bản `unwind` cho rlib — và cả hai ghi đè
-# nhau ở đúng bốn đường: `deps/libauratranslate_lib.{a,dylib,dylib.dSYM,rlib}`
+# nhau ở đúng bốn đường: `deps/libthoixao_lib.{a,dylib,dylib.dSYM,rlib}`
 # (`cargo` cảnh báo `output filename collision`, rust-lang/cargo#6313). Bản nào ghi
 # sau thì thắng, nên `cargo test --release` xanh hay đỏ tuỳ thứ tự lượt dựng trước đó:
 # đo 2026-09-02, cùng một cây mã cho `segment_contract` đỏ lượt 15:44 rồi xanh lượt

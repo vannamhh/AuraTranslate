@@ -69,14 +69,14 @@ const TIMEOUT_MS = readTimeoutMs(process.env.AURA_SCOPE_TIMEOUT_MS)
 
 // ── Tên nhị phân: đọc từ Cargo.toml, KHÔNG từ `productName` ──────────────────────
 // Story 1.2 đã vấp đúng chỗ này: `productName` là "AuraTranslate" nhưng tên tiến trình
-// và tên nhị phân lấy từ `package.name` của Cargo — `auratranslate` chữ thường. Công
+// và tên nhị phân lấy từ `package.name` của Cargo — `thoixao` chữ thường. Công
 // thức `pgrep -n AuraTranslate` của bản nháp trả RỖNG vì lý do đó. Đọc, đừng đoán.
 //
 // ⚠️ Và đọc từ ĐÚNG section. Bản trước dùng `/^\s*name\s*=\s*"([^"]+)"/m` — match đầu
 // tiên trong CẢ TỆP. Hôm nay nó đúng chỉ vì `[package] name` (dòng 2) tình cờ đứng
-// trước `[lib] name = "auratranslate_lib"` (dòng 15). Không có gì cưỡng chế thứ tự đó:
+// trước `[lib] name = "thoixao_lib"` (dòng 15). Không có gì cưỡng chế thứ tự đó:
 // thêm một khối `[workspace]`/`[[bin]]` lên trên, hay sắp xếp lại manifest, là script đi
-// tìm `auratranslate_lib.exe` rồi chết với *"Không tìm thấy nhị phân đã dựng"* — một
+// tìm `thoixao_lib.exe` rồi chết với *"Không tìm thấy nhị phân đã dựng"* — một
 // thông báo trỏ sai hoàn toàn nguyên nhân, và trỏ sai SAU KHI đã trả trọn chi phí một
 // lượt biên dịch debug trên runner (macOS ×10).
 const cargoToml = readFileSync(join(REPO_ROOT, 'src-tauri', 'Cargo.toml'), 'utf8')

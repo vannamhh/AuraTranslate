@@ -6,19 +6,19 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text, open_work};
-use auratranslate_lib::commands::proofread::{
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text, open_work};
+use thoixao_lib::commands::proofread::{
     proofread_decision_counts, proofread_decision_skip, proofread_ignore_add,
     proofread_ignore_clear, proofread_ignore_remove,
 };
-use auratranslate_lib::commands::segment::{
+use thoixao_lib::commands::segment::{
     SegmentTargetEdit, accept_proofread_range, promote_ai_translation, read_open_chapter_segments,
     revert_proofread_range, save_segment_targets,
 };
-use auratranslate_lib::core::ai::proofread::ProofDecisionCounts;
-use auratranslate_lib::core::library::indexer::IndexedWork;
-use auratranslate_lib::core::segment::proofread_kind::ProofreadKind;
-use auratranslate_lib::core::store::Transaction;
+use thoixao_lib::core::ai::proofread::ProofDecisionCounts;
+use thoixao_lib::core::library::indexer::IndexedWork;
+use thoixao_lib::core::segment::proofread_kind::ProofreadKind;
+use thoixao_lib::core::store::Transaction;
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
@@ -30,10 +30,8 @@ const END: u32 = 9;
 
 fn temp_dir() -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!(
-        "auratranslate-proof-decision-{}-{n}",
-        std::process::id()
-    ));
+    let dir =
+        std::env::temp_dir().join(format!("thoixao-proof-decision-{}-{n}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("create temp dir");
     dir
@@ -336,7 +334,7 @@ fn accepting_and_reverting_a_suggestion_start_a_not_started_chapter() {
     let reset = |f: &Fixture| {
         f.open
             .store
-            .write(|tx: &auratranslate_lib::core::store::Transaction<'_>| {
+            .write(|tx: &thoixao_lib::core::store::Transaction<'_>| {
                 tx.execute("UPDATE chapter SET status = 'not_started'", [])
             })
             .expect("reset chapter");
@@ -358,7 +356,7 @@ fn accepting_and_reverting_a_suggestion_start_a_not_started_chapter() {
 
     reset(&f);
     let text = accepted.write.target_text.clone();
-    let reverted = auratranslate_lib::commands::segment::revert_proofread_range(
+    let reverted = thoixao_lib::commands::segment::revert_proofread_range(
         Some(&f.open),
         f.segment_id,
         &text,

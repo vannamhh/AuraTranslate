@@ -4,20 +4,20 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::export::{export_destination_from_dialog, export_scope_summary};
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
-use auratranslate_lib::commands::segment::read_open_chapter_segments;
-use auratranslate_lib::core::export::{ExportScope, ImageMode};
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::segment::omit::count_in_translation;
-use auratranslate_lib::core::store::Transaction;
+use thoixao_lib::commands::export::{export_destination_from_dialog, export_scope_summary};
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
+use thoixao_lib::commands::segment::read_open_chapter_segments;
+use thoixao_lib::core::export::{ExportScope, ImageMode};
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::segment::omit::count_in_translation;
+use thoixao_lib::core::store::Transaction;
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-export-{}-{}-{}",
+        "thoixao-export-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -417,8 +417,8 @@ fn the_summary_and_the_image_mode_have_the_wire_shape_the_webview_reads() {
 
 #[test]
 fn save_as_suggests_the_existing_format_suffixes_and_extensions() {
-    use auratranslate_lib::commands::export::export_default_file_name;
-    use auratranslate_lib::core::export::ExportFormat;
+    use thoixao_lib::commands::export::export_default_file_name;
+    use thoixao_lib::core::export::ExportFormat;
     let f = fixture("save-as-defaults");
     for (format, expected) in [
         (ExportFormat::DocxTwoColumn, "Pham Vi Xuat-hai-cot.docx"),

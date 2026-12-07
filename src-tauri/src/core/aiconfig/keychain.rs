@@ -34,8 +34,11 @@ use std::fmt;
 use keyring::Entry;
 
 /// Tên dịch vụ trên keychain hệ điều hành — khớp `identifier` của `tauri.conf.json`, để một
-/// entry của AuraTranslate không lẫn với ứng dụng khác trên cùng máy.
-const KEYCHAIN_SERVICE: &str = "com.auratranslate.desktop";
+/// entry của ThoiXao không lẫn với ứng dụng khác trên cùng máy.
+const KEYCHAIN_SERVICE: &str = "com.ztavi.thoixao";
+
+/// Only read, moved from and deleted (AD-73 Rule 4).
+const LEGACY_KEYCHAIN_SERVICE: &str = "com.auratranslate.desktop";
 
 /// Tên tài khoản — CỐ ĐỊNH, không tham số hoá theo Tác phẩm hay người dùng: đúng một entry
 /// cho toàn ứng dụng (xem doc-comment đầu tệp §Global-only).
@@ -152,7 +155,11 @@ impl KeyAccount {
 }
 
 fn entry(account: KeyAccount) -> Result<Entry, KeychainUnavailable> {
-    Entry::new(KEYCHAIN_SERVICE, account.as_str()).map_err(|e| {
+    entry_in(KEYCHAIN_SERVICE, account)
+}
+
+fn entry_in(service: &str, account: KeyAccount) -> Result<Entry, KeychainUnavailable> {
+    Entry::new(service, account.as_str()).map_err(|e| {
         log_keyring_error("entry_new", &e);
         KeychainUnavailable
     })
@@ -181,7 +188,13 @@ pub(crate) fn delete() -> Result<(), KeychainUnavailable> {
 }
 
 pub(crate) fn delete_account(account: KeyAccount) -> Result<(), KeychainUnavailable> {
-    match entry(account)?.delete_credential() {
+    let current = delete_in(KEYCHAIN_SERVICE, account);
+    let legacy = delete_in(LEGACY_KEYCHAIN_SERVICE, account);
+    current.and(legacy)
+}
+
+fn delete_in(service: &str, account: KeyAccount) -> Result<(), KeychainUnavailable> {
+    match entry_in(service, account)?.delete_credential() {
         Ok(()) => Ok(()),
         Err(keyring::Error::NoEntry) => Ok(()),
         Err(e) => {
@@ -198,15 +211,20 @@ pub(crate) fn configured() -> Result<bool, KeychainUnavailable> {
 }
 
 pub(crate) fn configured_account(account: KeyAccount) -> Result<bool, KeychainUnavailable> {
-    let entry = entry(account)?;
+    if configured_in(KEYCHAIN_SERVICE, account)? {
+        return Ok(true);
+    }
+    configured_in(LEGACY_KEYCHAIN_SERVICE, account)
+}
+
+fn configured_in(service: &str, account: KeyAccount) -> Result<bool, KeychainUnavailable> {
+    let entry = entry_in(service, account)?;
     // Search specs are store-specific: Windows accepts only `pattern`, Secret Service names the
     // account `username`; only the macOS keychain store takes `service` + `user`.
     #[cfg(target_os = "macos")]
     {
-        let spec = std::collections::HashMap::from([
-            ("service", KEYCHAIN_SERVICE),
-            ("user", account.as_str()),
-        ]);
+        let spec =
+            std::collections::HashMap::from([("service", service), ("user", account.as_str())]);
         match keyring_core::Entry::search(&spec) {
             Ok(found) => return Ok(!found.is_empty()),
             Err(keyring::Error::NotSupportedByStore(_)) => {}
@@ -250,12 +268,47 @@ pub(crate) fn read_account(
     account: KeyAccount,
 ) -> Result<Option<ApiKeySecret>, KeychainUnavailable> {
     match entry(account)?.get_password() {
-        Ok(value) => Ok(Some(ApiKeySecret::new(value))),
-        Err(keyring::Error::NoEntry) => Ok(None),
+        Ok(value) => return Ok(Some(ApiKeySecret::new(value))),
+        Err(keyring::Error::NoEntry) => {}
         Err(e) => {
             log_keyring_error("get_password[read]", &e);
+            return Err(KeychainUnavailable);
+        }
+    }
+    let legacy = entry_in(LEGACY_KEYCHAIN_SERVICE, account)?;
+    match legacy.get_password() {
+        Ok(value) => {
+            move_legacy_to_current(account, &legacy, &value);
+            Ok(Some(ApiKeySecret::new(value)))
+        }
+        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(e) => {
+            log_keyring_error("get_password[read_legacy]", &e);
             Err(KeychainUnavailable)
         }
+    }
+}
+
+/// Writes the key under the current service, reads it back, and only then removes the legacy
+/// entry; any failure is logged and leaves the legacy entry in place.
+fn move_legacy_to_current(account: KeyAccount, legacy: &Entry, value: &str) {
+    let Ok(current) = entry(account) else {
+        return;
+    };
+    if let Err(e) = current.set_password(value) {
+        log_keyring_error("set_password[migrate]", &e);
+        return;
+    }
+    match current.get_password() {
+        Ok(back) if back == value => {}
+        Ok(_) => return,
+        Err(e) => {
+            log_keyring_error("get_password[migrate_verify]", &e);
+            return;
+        }
+    }
+    if let Err(e) = legacy.delete_credential() {
+        log_keyring_error("delete_credential[migrate]", &e);
     }
 }
 

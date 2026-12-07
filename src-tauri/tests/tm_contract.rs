@@ -5,35 +5,30 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::project::{
+use tauri::Manager as _;
+use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
+use thoixao_lib::commands::project::{
     OpenWork, OpenWorkState, confirm_bilingual_import, create_work_from_text,
     stash_pending_import_source_for,
 };
-use auratranslate_lib::commands::segment::{
+use thoixao_lib::commands::segment::{
     SegmentTargetEdit, TRANSLATION_ORIGIN_BILINGUAL_IMPORT, TRANSLATION_ORIGIN_OTHER,
     TRANSLATION_ORIGIN_SELF, TmPrefillStatus, confirm_segment, flush_segment_targets,
     merge_segments, promote_ai_translation, read_open_chapter_segments, split_segment, wire,
 };
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::scope::ScopeResolver;
-use auratranslate_lib::core::segment::import::import_bilingual_file;
-use auratranslate_lib::core::store::{GLOBAL_MIGRATIONS, Store, StoreSpec, Transaction};
-use auratranslate_lib::core::tm::{
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::scope::ScopeResolver;
+use thoixao_lib::core::segment::import::import_bilingual_file;
+use thoixao_lib::core::store::{GLOBAL_MIGRATIONS, Store, StoreSpec, Transaction};
+use thoixao_lib::core::tm::{
     PairOrigin, PairSide, TmPair, TmSidePolicy, TmStoreError, TmTier, pairs_for_source,
 };
-use tauri::Manager as _;
-use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!(
-        "auratranslate-tm-{}-{}-{}",
-        std::process::id(),
-        tag,
-        n
-    ));
+    let dir = std::env::temp_dir().join(format!("thoixao-tm-{}-{}-{}", std::process::id(), tag, n));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("tao {}: {e}", dir.display()));
     dir
@@ -622,8 +617,8 @@ fn set_baseline(open: &OpenWork, id: i64, text: &'static str, pair_origin: &'sta
         .expect("dat moc that bai");
 }
 
-fn indexed_of(open: &OpenWork) -> auratranslate_lib::core::library::indexer::IndexedWork {
-    auratranslate_lib::core::library::indexer::IndexedWork {
+fn indexed_of(open: &OpenWork) -> thoixao_lib::core::library::indexer::IndexedWork {
+    thoixao_lib::core::library::indexer::IndexedWork {
         work_id: open.meta.work_id.clone(),
         atproj_path: open.dir.clone(),
         name: open.meta.name.clone(),
@@ -641,7 +636,7 @@ fn indexed_of(open: &OpenWork) -> auratranslate_lib::core::library::indexer::Ind
 fn reopen(open: OpenWork) -> OpenWork {
     let indexed = indexed_of(&open);
     drop(open);
-    auratranslate_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
+    thoixao_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
         .expect("mo lai tac pham")
 }
 
@@ -744,13 +739,8 @@ fn restoring_an_older_version_then_confirming_unchanged_takes_that_versions_orig
         })
         .expect("tim phien ban A");
 
-    auratranslate_lib::commands::segment::restore_segment_version(
-        Some(&open),
-        id,
-        version_a,
-        false,
-    )
-    .expect("khoi phuc");
+    thoixao_lib::commands::segment::restore_segment_version(Some(&open), id, version_a, false)
+        .expect("khoi phuc");
     confirm_segment(Some(&open), id).expect("xac nhan sau khoi phuc");
 
     let rows = tm_rows(&open);
@@ -1063,7 +1053,7 @@ fn collapsing_keeps_the_first_row_per_distinct_target() {
     );
     let all = lookup(&global, Some(&open), "S").expect("tra");
     assert_eq!(all.len(), 4);
-    let distinct = auratranslate_lib::core::tm::distinct_exact_targets(all);
+    let distinct = thoixao_lib::core::tm::distinct_exact_targets(all);
     assert_eq!(shape(&distinct), [("A", TmTier::Work), ("B", TmTier::Work)]);
     assert_eq!(distinct[0].created_at, "2026-04-01T00:00:00.000Z");
     drop((open, global));
@@ -1303,7 +1293,7 @@ impl Wired {
         f(guard.as_ref().expect("dang mo"))
     }
 
-    fn load(&self) -> auratranslate_lib::commands::segment::ChapterSegments {
+    fn load(&self) -> thoixao_lib::commands::segment::ChapterSegments {
         wire::read_open_chapter_segments(self.app.handle().clone(), None).expect("nap chuong")
     }
 
@@ -1420,7 +1410,7 @@ fn confirmed_omitted_and_retired_segments_are_left_untouched() {
         let (chapter_id, _) = segment_ids(open);
         type_text(open, chapter_id, ids[0], "Da ky.");
         confirm_segment(Some(open), ids[0]).expect("xac nhan");
-        auratranslate_lib::commands::segment::set_segment_omitted(Some(open), ids[1], true)
+        thoixao_lib::commands::segment::set_segment_omitted(Some(open), ids[1], true)
             .expect("cat bo");
         let retire = ids[2];
         open.store
@@ -1605,9 +1595,9 @@ fn a_valid_load_reports_ran_and_an_unasked_load_reports_not_asked() {
 #[test]
 #[cfg(unix)]
 fn a_failing_segment_read_still_fails_the_load_whether_the_prefill_ran_or_was_skipped() {
-    use auratranslate_lib::commands::segment::load_open_chapter_segments;
     use std::ffi::OsString;
     use std::os::unix::ffi::OsStringExt;
+    use thoixao_lib::commands::segment::load_open_chapter_segments;
 
     let (root, mut open) = work("fill-read-fails", "一。二。");
     let global = open_global_db(&root);
@@ -1645,7 +1635,7 @@ impl Wired {
         &self,
         id: i64,
         text: &str,
-    ) -> auratranslate_lib::commands::segment::ConfirmOutcome {
+    ) -> thoixao_lib::commands::segment::ConfirmOutcome {
         self.with_open(|open| {
             let (chapter_id, _) = segment_ids(open);
             type_text(open, chapter_id, id, text);
@@ -1749,7 +1739,7 @@ fn a_pair_of_others_hidden_by_only_mine_fills_nothing_and_reports_the_hidden_cou
     let ids = w.ids();
     w.with_open(|open| {
         promote_ai_translation(Some(open), ids[0], "B", false).expect("nang");
-        auratranslate_lib::core::tm::write_only_mine(&open.store, true).expect("bat chi cua toi");
+        thoixao_lib::core::tm::write_only_mine(&open.store, true).expect("bat chi cua toi");
     });
 
     let outcome = wire::confirm_segment(w.app.handle().clone(), ids[0]).expect("xac nhan");
@@ -1848,13 +1838,11 @@ fn the_exact_lookup_uses_the_source_index_in_both_stores() {
 const FUZZY_CURRENT: &str = "The quick brown fox jumps over the lazy dog.";
 const FUZZY_NEAR: &str = "The quick brown fox jumps over the lazy cat.";
 
-fn fuzzy(w: &Wired, id: i64) -> auratranslate_lib::commands::segment::TmFuzzyMatches {
+fn fuzzy(w: &Wired, id: i64) -> thoixao_lib::commands::segment::TmFuzzyMatches {
     wire::tm_fuzzy_matches(w.app.handle().clone(), id).expect("quet khop mo")
 }
 
-fn fuzzy_shape(
-    m: &auratranslate_lib::commands::segment::TmFuzzyMatches,
-) -> Vec<(&str, &str, &str)> {
+fn fuzzy_shape(m: &thoixao_lib::commands::segment::TmFuzzyMatches) -> Vec<(&str, &str, &str)> {
     m.matches
         .iter()
         .map(|x| (x.target_text.as_str(), x.tier, x.side))
@@ -1862,7 +1850,7 @@ fn fuzzy_shape(
 }
 
 fn set_threshold(w: &Wired, value: &str) {
-    auratranslate_lib::commands::config::put_config(
+    thoixao_lib::commands::config::put_config(
         Some(&w.app.state::<Store>()),
         "app_config",
         "tm_fuzzy_threshold",
@@ -1999,7 +1987,7 @@ fn an_unmanaged_global_store_or_an_unknown_segment_is_an_error_not_an_empty_list
 
 #[test]
 fn a_hit_carries_the_source_diff_from_the_pair_source_to_the_caret_source() {
-    use auratranslate_lib::core::matching::DiffKind;
+    use thoixao_lib::core::matching::DiffKind;
     let w = wired("fz-diff", FUZZY_CURRENT, true);
     w.seed_work(FUZZY_NEAR, "near", "self");
     let got = fuzzy(&w, w.first_id());
@@ -2025,11 +2013,11 @@ fn a_hit_carries_the_source_diff_from_the_pair_source_to_the_caret_source() {
 fn accept(
     w: &Wired,
     id: i64,
-    m: &auratranslate_lib::commands::segment::TmFuzzyMatch,
+    m: &thoixao_lib::commands::segment::TmFuzzyMatch,
     force: bool,
 ) -> Result<
-    auratranslate_lib::commands::segment::PromoteAiTranslationOutcome,
-    auratranslate_lib::core::i18n::IpcError,
+    thoixao_lib::commands::segment::PromoteAiTranslationOutcome,
+    thoixao_lib::core::i18n::IpcError,
 > {
     wire::accept_tm_fuzzy(
         w.app.handle().clone(),
@@ -2144,7 +2132,7 @@ fn scoring_runs_on_rows_read_earlier_so_the_open_work_lock_is_not_needed() {
     let prepared = {
         let global = w.app.state::<Store>();
         w.with_open(|open| {
-            auratranslate_lib::commands::segment::prepare_tm_fuzzy(Some(&*global), Some(open), id)
+            thoixao_lib::commands::segment::prepare_tm_fuzzy(Some(&*global), Some(open), id)
         })
         .expect("chuan bi")
     };
@@ -2152,7 +2140,7 @@ fn scoring_runs_on_rows_read_earlier_so_the_open_work_lock_is_not_needed() {
     let held = state
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let got = auratranslate_lib::commands::segment::score_tm_fuzzy(prepared).expect("cham diem");
+    let got = thoixao_lib::commands::segment::score_tm_fuzzy(prepared).expect("cham diem");
     drop(held);
     assert_eq!(got.matches.len(), 1);
 }
@@ -2288,8 +2276,8 @@ fn fuzzy_scan_latency_over_100k_pairs_per_tier() {
 }
 
 fn glossary_marks_term_in(term: &str, text: &str, other: &str, source_lang: &str) -> bool {
-    use auratranslate_lib::core::dict::DictLayers;
-    use auratranslate_lib::core::glossary::{
+    use thoixao_lib::core::dict::DictLayers;
+    use thoixao_lib::core::glossary::{
         Category, GlossaryTier, add_manual_term, marks_for_source_text, match_lang_for_source_lang,
     };
     let dir = temp_dir("parity-glossary");
@@ -2327,8 +2315,8 @@ fn glossary_marks_term_in(term: &str, text: &str, other: &str, source_lang: &str
 }
 
 fn tm_ranks_sentence_top(stored: &str, query: &str, source_lang: &str) -> bool {
-    use auratranslate_lib::core::glossary::match_lang_for_source_lang;
-    use auratranslate_lib::core::tm::{rank_fuzzy_candidates, read_tier_rows};
+    use thoixao_lib::core::glossary::match_lang_for_source_lang;
+    use thoixao_lib::core::tm::{rank_fuzzy_candidates, read_tier_rows};
     let dir = temp_dir("parity-tm");
     let _guard = DirGuard(dir.clone());
     let global = open_global_db(&dir);
@@ -2360,8 +2348,8 @@ fn tm_ranks_sentence_top(stored: &str, query: &str, source_lang: &str) -> bool {
 
 #[test]
 fn a_source_differing_only_by_surrounding_whitespace_scores_99_and_no_other_pair_changes() {
-    use auratranslate_lib::core::matching::{DiffKind, MatchLang, diff_spans};
-    use auratranslate_lib::core::tm::{rank_fuzzy_candidates, read_tier_rows};
+    use thoixao_lib::core::matching::{DiffKind, MatchLang, diff_spans};
+    use thoixao_lib::core::tm::{rank_fuzzy_candidates, read_tier_rows};
     let dir = temp_dir("same-text");
     let _guard = DirGuard(dir.clone());
     let global = open_global_db(&dir);
@@ -2444,13 +2432,11 @@ fn glossary_and_tm_catch_exactly_the_same_variants_in_both_directions() {
     assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
 }
 
-fn concordance(w: &Wired, query: &str) -> auratranslate_lib::commands::segment::TmConcordance {
+fn concordance(w: &Wired, query: &str) -> thoixao_lib::commands::segment::TmConcordance {
     wire::tm_concordance(w.app.handle().clone(), query.to_owned()).expect("tra Concordance")
 }
 
-fn concordance_shape(
-    c: &auratranslate_lib::commands::segment::TmConcordance,
-) -> Vec<(&str, &str, &str)> {
+fn concordance_shape(c: &thoixao_lib::commands::segment::TmConcordance) -> Vec<(&str, &str, &str)> {
     c.hits
         .iter()
         .map(|h| (h.target_text.as_str(), h.tier, h.side))
@@ -2532,7 +2518,7 @@ fn more_than_fifty_matches_ship_fifty_rows_and_the_true_total() {
 
 #[test]
 fn concordance_spans_are_code_point_ranges_of_every_match_under_the_same_fold_as_the_filter() {
-    use auratranslate_lib::core::tm::concordance_spans;
+    use thoixao_lib::core::tm::concordance_spans;
     assert_eq!(
         concordance_spans("他叫师父，师父来了。", "师父"),
         vec![[2, 4], [5, 7]]
@@ -2630,7 +2616,7 @@ impl Wired {
 }
 
 fn exact_shape(
-    m: &auratranslate_lib::commands::segment::TmFuzzyMatches,
+    m: &thoixao_lib::commands::segment::TmFuzzyMatches,
 ) -> Vec<(&str, &str, &str, &str)> {
     m.exact
         .iter()
@@ -2653,8 +2639,8 @@ fn pick(
     expected: &str,
     force: bool,
 ) -> Result<
-    auratranslate_lib::commands::segment::PromoteAiTranslationOutcome,
-    auratranslate_lib::core::i18n::IpcError,
+    thoixao_lib::commands::segment::PromoteAiTranslationOutcome,
+    thoixao_lib::core::i18n::IpcError,
 > {
     wire::accept_tm_exact(
         w.app.handle().clone(),
@@ -2879,13 +2865,7 @@ fn no_exact_pair_leaves_the_exact_list_empty() {
     assert_eq!(got.matches.len(), 1);
 }
 
-fn two_targets(
-    tag: &str,
-) -> (
-    Wired,
-    i64,
-    auratranslate_lib::commands::segment::TmFuzzyMatches,
-) {
+fn two_targets(tag: &str) -> (Wired, i64, thoixao_lib::commands::segment::TmFuzzyMatches) {
     let w = wired(tag, "A dragon roared.", true);
     let id = w.first_id();
     let source = w.source(id);
@@ -3153,7 +3133,7 @@ fn a_pair_stored_twice_is_one_concordance_hit_and_counts_once_in_the_total() {
 
 mod manage {
     use super::*;
-    use auratranslate_lib::commands::tm::{TmPairList, wire as tm_wire};
+    use thoixao_lib::commands::tm::{TmPairList, wire as tm_wire};
 
     fn list(w: &Wired, pair_origin: &str, tier: &str, search: &str) -> TmPairList {
         tm_wire::tm_list_pairs(
@@ -3518,19 +3498,17 @@ mod manage {
         assert_eq!(err.code(), "work.none_open");
     }
 
-    type PairResult = Result<
-        auratranslate_lib::commands::tm::TmPairWire,
-        auratranslate_lib::core::i18n::IpcError,
-    >;
+    type PairResult =
+        Result<thoixao_lib::commands::tm::TmPairWire, thoixao_lib::core::i18n::IpcError>;
 
-    fn arg(tier: &str, id: i64) -> auratranslate_lib::commands::tm::TmCopyArg {
-        auratranslate_lib::commands::tm::TmCopyArg {
+    fn arg(tier: &str, id: i64) -> thoixao_lib::commands::tm::TmCopyArg {
+        thoixao_lib::commands::tm::TmCopyArg {
             tier: tier.to_owned(),
             unit_id: id,
         }
     }
 
-    fn args(copies: &[(&str, i64)]) -> Vec<auratranslate_lib::commands::tm::TmCopyArg> {
+    fn args(copies: &[(&str, i64)]) -> Vec<thoixao_lib::commands::tm::TmCopyArg> {
         copies.iter().map(|(t, i)| arg(t, *i)).collect()
     }
 
@@ -3564,7 +3542,7 @@ mod manage {
         copies: &[(&str, i64)],
         source: &str,
         expected: &str,
-    ) -> Result<(), auratranslate_lib::core::i18n::IpcError> {
+    ) -> Result<(), thoixao_lib::core::i18n::IpcError> {
         tm_wire::tm_delete_pair(
             w.app.handle().clone(),
             args(copies),
@@ -3587,18 +3565,12 @@ mod manage {
         update_row(w, &[(tier, id)], &source, &target, text)
     }
 
-    fn delete_one(
-        w: &Wired,
-        tier: &str,
-        id: i64,
-    ) -> Result<(), auratranslate_lib::core::i18n::IpcError> {
+    fn delete_one(w: &Wired, tier: &str, id: i64) -> Result<(), thoixao_lib::core::i18n::IpcError> {
         let (source, target) = stored_pair(w, tier, id);
         delete_row(w, &[(tier, id)], &source, &target)
     }
 
-    fn edited_others_pair(
-        tag: &str,
-    ) -> (Wired, TmRow, auratranslate_lib::commands::tm::TmPairWire) {
+    fn edited_others_pair(tag: &str) -> (Wired, TmRow, thoixao_lib::commands::tm::TmPairWire) {
         let w = wired(tag, FUZZY_CURRENT, true);
         dated_work(&w, &[(FUZZY_NEAR, "old text", "other", D1)]);
         let before = work_ids(&w).remove(0);
@@ -3765,10 +3737,7 @@ mod manage {
         assert_eq!(work_ids(&w).len(), 1);
     }
 
-    fn delete_others(
-        w: &Wired,
-        tier: &str,
-    ) -> auratranslate_lib::commands::tm::TmDeleteOthersOutcome {
+    fn delete_others(w: &Wired, tier: &str) -> thoixao_lib::commands::tm::TmDeleteOthersOutcome {
         tm_wire::tm_delete_others(w.app.handle().clone(), tier.to_owned()).expect("xoa nguoi khac")
     }
 
@@ -4314,7 +4283,7 @@ mod manage {
     }
 }
 
-use auratranslate_lib::commands::glossary::{GlossaryTmSuggestion, glossary_tm_suggestions};
+use thoixao_lib::commands::glossary::{GlossaryTmSuggestion, glossary_tm_suggestions};
 
 fn suggestions(global: &Store, open: Option<&OpenWork>, term: &str) -> Vec<(String, u32)> {
     glossary_tm_suggestions(Some(global), open, term)
@@ -4387,7 +4356,7 @@ fn the_count_wire_splits_both_tiers_by_side() {
     w.seed_global_dated("s3", "c", "bilingual_import", "2026-03-01T00:00:00.000Z");
     w.seed_global_dated("s4", "a", "self", "2026-03-01T00:00:00.000Z");
 
-    let counted = auratranslate_lib::commands::tm::wire::tm_count_pairs(w.app.handle().clone())
+    let counted = thoixao_lib::commands::tm::wire::tm_count_pairs(w.app.handle().clone())
         .expect("dem cap TM");
 
     assert_eq!((counted.total, counted.mine, counted.others), (4, 2, 2));
@@ -4449,7 +4418,7 @@ fn the_exact_tm_prefill_on_load_leaves_the_chapter_not_started() {
 
 #[test]
 fn a_sentence_differing_only_by_han_form_is_a_99_percent_fuzzy_match_and_not_a_prefill() {
-    use auratranslate_lib::core::tm::{rank_fuzzy_candidates, read_tier_rows};
+    use thoixao_lib::core::tm::{rank_fuzzy_candidates, read_tier_rows};
     let dir = temp_dir("fold-fuzzy");
     let _guard = DirGuard(dir.clone());
     let global = open_global_db(&dir);
@@ -4461,7 +4430,7 @@ fn a_sentence_differing_only_by_han_form_is_a_99_percent_fuzzy_match_and_not_a_p
         &ScopeResolver::global_only(),
         candidates,
         query,
-        auratranslate_lib::core::matching::MatchLang::Zh,
+        thoixao_lib::core::matching::MatchLang::Zh,
         65,
         None,
     )

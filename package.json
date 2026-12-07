@@ -1,9 +1,9 @@
 {
-  "name": "auratranslate",
+  "name": "thoixao",
   "version": "1.4.0",
   "private": true,
   "type": "module",
-  "description": "AuraTranslate — dictionary lookup and translation workspace, fully offline",
+  "description": "ThoiXao — dictionary lookup and translation workspace, fully offline",
   "license": "GPL-3.0-or-later",
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",

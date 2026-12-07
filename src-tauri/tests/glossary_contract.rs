@@ -22,9 +22,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::aiprompt::GlossaryTierWire;
-use auratranslate_lib::core::glossary::scan::ScanCandidate;
-use auratranslate_lib::core::glossary::{
+use thoixao_lib::commands::aiprompt::GlossaryTierWire;
+use thoixao_lib::core::glossary::scan::ScanCandidate;
+use thoixao_lib::core::glossary::{
     CandidateOrigin, Category, GlossaryError, GlossaryInjectionTerm, GlossaryTier,
     ReviewHarvestDetail, ReviewHarvestProposal, TermOrigin, WorkContext, add_manual_term,
     approve_candidate, candidate_chapter_span_counts, confirm_translation,
@@ -33,9 +33,9 @@ use auratranslate_lib::core::glossary::{
     pending_candidates, promote_to_global, reject_candidate, resolve_term_for_quick_add,
     update_manual_term, variant_term_for_quick_add,
 };
-use auratranslate_lib::core::matching::MatchLang;
-use auratranslate_lib::core::scope::{ScopeError, ScopeResolver, WorkScope};
-use auratranslate_lib::core::store::{
+use thoixao_lib::core::matching::MatchLang;
+use thoixao_lib::core::scope::{ScopeError, ScopeResolver, WorkScope};
+use thoixao_lib::core::store::{
     GLOBAL_MIGRATIONS, GLOSSARY_CANDIDATE_DDL, GLOSSARY_ENTRY_DDL, Store, StoreError, StoreSpec,
     Transaction,
 };
@@ -68,7 +68,7 @@ fn insert_harvest_candidate(store: &Store, source_term: &str) -> i64 {
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-glossary-{}-{}-{}",
+        "thoixao-glossary-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -457,7 +457,7 @@ fn resolving_glossary_data_with_a_misspelled_wire_kind_is_refused() {
     use std::collections::BTreeMap;
 
     let resolver = ScopeResolver::global_only();
-    let empty: BTreeMap<String, auratranslate_lib::core::glossary::GlossaryEntry> = BTreeMap::new();
+    let empty: BTreeMap<String, thoixao_lib::core::glossary::GlossaryEntry> = BTreeMap::new();
 
     let err = resolver
         .apply_override("glosary", &empty, None)
@@ -476,8 +476,8 @@ fn resolving_glossary_data_with_a_misspelled_wire_kind_is_refused() {
 
 #[test]
 fn resolving_glossary_data_through_merge_semantics_is_refused() {
-    use auratranslate_lib::core::glossary::GlossaryEntry;
-    use auratranslate_lib::core::scope::kinds::Semantics;
+    use thoixao_lib::core::glossary::GlossaryEntry;
+    use thoixao_lib::core::scope::kinds::Semantics;
 
     let resolver = ScopeResolver::global_only();
     let empty: Vec<GlossaryEntry> = Vec::new();
@@ -939,7 +939,7 @@ fn every_column_round_trips_through_load_tier() {
 /// bắt được nó".
 #[test]
 fn a_row_whose_term_origin_drifted_from_the_check_makes_load_tier_refuse_the_whole_tier() {
-    use auratranslate_lib::core::store::Migration;
+    use thoixao_lib::core::store::Migration;
 
     /// Bước 4 KHÔNG `CHECK` — mô phỏng "một bản ứng dụng cũ/hỏng đã ghi ra hàng này".
     /// Cùng bảy cột, cùng thứ tự, để `load_tier` đọc được tới đúng chỗ nó phải trượt.
@@ -3343,7 +3343,7 @@ fn promote_to_global_rejects_an_id_that_does_not_exist_at_the_work_tier() {
 /// khi một bước sớm hơn đổi hình dạng.
 #[test]
 fn migrating_past_the_old_three_value_check_keeps_ids_and_carries_the_watermark_forward() {
-    use auratranslate_lib::core::store::Migration;
+    use thoixao_lib::core::store::Migration;
 
     let dir = temp_dir("term-origin-migration-watermark");
     let db = dir.join("global.db");
@@ -3576,7 +3576,7 @@ fn variant_term_for_quick_add_reports_a_stored_term_of_another_han_form() {
 
 #[test]
 fn two_different_words_sharing_a_fold_class_can_both_be_added() {
-    use auratranslate_lib::commands::glossary::glossary_add_term;
+    use thoixao_lib::commands::glossary::glossary_add_term;
     let dir = temp_dir("quick-add-two-words");
     let store = open_global(&dir);
     insert_manual_entry(&store, "发", Some("phát"), "", Category::Other).expect("chen 发");

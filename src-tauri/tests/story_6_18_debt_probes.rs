@@ -13,13 +13,13 @@
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use auratranslate_lib::commands::project::create_work_from_file;
-use auratranslate_lib::core::segment::chapterpattern::ChapterPattern;
-use auratranslate_lib::core::segment::normalize::normalize;
+use thoixao_lib::commands::project::create_work_from_file;
+use thoixao_lib::core::segment::chapterpattern::ChapterPattern;
+use thoixao_lib::core::segment::normalize::normalize;
 
 fn temp_dir(tag: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-6-18-debt-probes-{tag}-{}",
+        "thoixao-6-18-debt-probes-{tag}-{}",
         std::process::id()
     ));
     let _ = std::fs::remove_dir_all(&dir);
@@ -155,7 +155,7 @@ fn perf_probe_match_starts_recompiles_the_regex_every_call() {
     // Đối chứng: một Regex biên dịch MỘT LẦN rồi quét bảy lần (đường "nếu có cache") --
     // dùng thẳng `regex::Regex` qua `chapterpattern::compile`, không qua `match_starts`, để
     // cô lập đúng phần "biên dịch lại" mà món nợ nói tới.
-    let compiled = auratranslate_lib::core::segment::chapterpattern::compile(r"^Chuong \d+:.*$")
+    let compiled = thoixao_lib::core::segment::chapterpattern::compile(r"^Chuong \d+:.*$")
         .expect("bien dich mot lan");
     let t2 = Instant::now();
     for _ in 0..CALLS_PER_PREVIEW_RELOAD {

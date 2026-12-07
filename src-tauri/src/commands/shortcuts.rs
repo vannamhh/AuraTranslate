@@ -109,7 +109,7 @@ pub mod wire {
             .dialog()
             .file()
             .add_filter("JSON", &["json"])
-            .set_file_name("auratranslate-shortcuts.json")
+            .set_file_name("thoixao-shortcuts.json")
             .blocking_save_file()
         else {
             return Ok(None);

@@ -38,8 +38,8 @@ use std::sync::{Arc, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use auratranslate_lib::core::i18n::{IpcError, MessageKey};
-use auratranslate_lib::core::store::{
+use thoixao_lib::core::i18n::{IpcError, MessageKey};
+use thoixao_lib::core::store::{
     GLOBAL_MIGRATIONS, Migration, SCHEMA_MIGRATION_LOG_DDL, SqlResult, Store, StoreError,
     StoreKind, StoreSpec, Tuning,
 };
@@ -54,7 +54,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-store-{}-{}-{}",
+        "thoixao-store-{}-{}-{}",
         std::process::id(),
         tag,
         n

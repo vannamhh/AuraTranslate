@@ -1,7 +1,7 @@
 <!-- bmad:context -->
 <!-- Condensed 2026-09-23 (Ice): rules only. The history and measurements behind each rule moved verbatim to `_bmad-output/initiative-auratranslate/evidence-agent-rules/evidence-agent-rules.md`. Managed by bmad-project-context; edits inside this block are replaced on refresh. -->
 
-## AuraTranslate
+## ThoiXao
 
 Fully offline dictionary-lookup and translation workspace. Tauri v2 · Rust in `src-tauri/` · Vue 3 + TypeScript in `src/` · bundled SQLite. GPL-3.0-or-later.
 

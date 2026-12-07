@@ -37,12 +37,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::core::dict::{
+use thoixao_lib::core::dict::{
     DictLayers, GroupedLookup, HAN_VIET_BATCH, HanVietHit, HanVietLookup, LookupMode,
     MINIMUM_SCHEMA_VERSION, QueryBranch, QueryRoute, SENSE_BATCH, SUPPORTED_SCHEMA_VERSION,
     SenseRecord, SkipReason, is_han,
 };
-use auratranslate_lib::ports::DictionarySource;
+use thoixao_lib::ports::DictionarySource;
 
 // ═════════════════════════════════════════════════════════════════════════════════
 // 🔴 STORY 1.19 — HAI VỎ *"KHÔNG TẮT NGUỒN NÀO"*, CỐ Ý MANG ĐÚNG TÊN HÀM THẬT
@@ -54,7 +54,7 @@ use auratranslate_lib::ports::DictionarySource;
 // thêm gì.
 //
 // ⚠️ Hai vỏ này **che** tên đã import, có chủ ý và đúng một hướng: một ca **về** bộ lọc gọi
-// thẳng `auratranslate_lib::core::dict::lookup_grouped` với tập thật, và sự khác biệt đó
+// thẳng `thoixao_lib::core::dict::lookup_grouped` với tập thật, và sự khác biệt đó
 // đọc được ngay tại chỗ gọi. Đừng thêm tham số vào hai vỏ này — chúng tồn tại để nói
 // *"ca này không tắt nguồn nào"*, không phải để làm một API thứ hai.
 
@@ -65,25 +65,25 @@ fn lookup_grouped(
     mode: LookupMode,
     limit: usize,
 ) -> GroupedLookup {
-    auratranslate_lib::core::dict::lookup_grouped(layers, query, mode, limit, &BTreeSet::new())
+    thoixao_lib::core::dict::lookup_grouped(layers, query, mode, limit, &BTreeSet::new())
 }
 
 /// Gom âm Hán Việt **không tắt nguồn nào**.
 fn lookup_han_viet(layers: &DictLayers, chars: &[&str]) -> HanVietLookup {
-    auratranslate_lib::core::dict::lookup_han_viet(layers, chars, &BTreeSet::new(), &[])
+    thoixao_lib::core::dict::lookup_han_viet(layers, chars, &BTreeSet::new(), &[])
 }
 
 /// Đường sản phẩm Panel Lookup (`commands::dict::lookup`), **không tắt nguồn nào**.
 fn command_lookup(
     layers: Option<&DictLayers>,
     query: &str,
-) -> auratranslate_lib::commands::dict::LookupResponse {
-    auratranslate_lib::commands::dict::lookup(layers, query, &BTreeSet::new(), &[])
+) -> thoixao_lib::commands::dict::LookupResponse {
+    thoixao_lib::commands::dict::lookup(layers, query, &BTreeSet::new(), &[])
 }
 
 /// Đường sản phẩm tab Hán Việt (`commands::dict::read_han_viet`), **không tắt nguồn nào**.
 fn command_read_han_viet(layers: Option<&DictLayers>, chars: &[String]) -> HanVietLookup {
-    auratranslate_lib::commands::dict::read_han_viet(layers, chars, &BTreeSet::new(), &[])
+    thoixao_lib::commands::dict::read_han_viet(layers, chars, &BTreeSet::new(), &[])
 }
 
 /// 🔴 Trần pha một (Quyết định #4, Story 1.17) — mọi fixture của tệp này có dưới hai
@@ -210,7 +210,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-layers-{}-{}-{}",
+        "thoixao-layers-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -690,7 +690,7 @@ fn layer_ids(layers: &DictLayers) -> Vec<String> {
 }
 
 /// `(mã nguồn, các đầu mục)` của từng nhóm, theo đúng thứ tự kết quả.
-fn groups_of(result: &auratranslate_lib::core::dict::GroupedLookup) -> Vec<(String, Vec<String>)> {
+fn groups_of(result: &thoixao_lib::core::dict::GroupedLookup) -> Vec<(String, Vec<String>)> {
     result
         .groups
         .iter()
@@ -3305,7 +3305,7 @@ fn a_query_past_the_length_ceiling_is_truncated_before_it_reaches_the_lookup() {
     let result = command_lookup(None, &long_query);
     assert_eq!(
         result.grouped.route,
-        auratranslate_lib::core::dict::QueryRoute::En,
+        thoixao_lib::core::dict::QueryRoute::En,
         "201 ký tự bị cắt còn 200 ký tự Latin thuần TRƯỚC khi pick_route chạy — route phải \
          là En, không Zh (nếu Zh thì ký tự Hán ở vị trí 201 đã lọt qua sàn)"
     );
@@ -3371,7 +3371,7 @@ fn a_native_language_pos_label_is_not_marked_as_foreign() {
 /// Vị từ thuần, ghim **trực tiếp** — kể cả các ca fixture không dựng được.
 #[test]
 fn the_foreign_language_predicate_reads_the_field_and_nothing_else() {
-    use auratranslate_lib::core::dict::is_foreign_lang;
+    use thoixao_lib::core::dict::is_foreign_lang;
 
     assert!(
         !is_foreign_lang(None),
@@ -3951,8 +3951,8 @@ fn bench_the_auto_lookup_path_on_distinct_queries() {
 // `close()` trước khi xoá · không một ngưỡng thời gian nào chạy trong CI · đường dẫn đi
 // qua `CARGO_MANIFEST_DIR`.
 
-use auratranslate_lib::core::dict::{SourceAttribution, list_source_attributions};
-use auratranslate_lib::core::scope::parse_disabled_sources;
+use thoixao_lib::core::dict::{SourceAttribution, list_source_attributions};
+use thoixao_lib::core::scope::parse_disabled_sources;
 
 /// Tập `code` bị tắt, viết gọn ngay tại chỗ gọi.
 fn off(codes: &[&str]) -> BTreeSet<String> {
@@ -4167,7 +4167,7 @@ fn a_disabled_source_still_appears_in_full_in_the_attribution_table() {
     let layers = DictLayers::open(&dir);
 
     // Đối chứng: nó THẬT SỰ biến mất khỏi kết quả tra cứu…
-    let hidden = auratranslate_lib::core::dict::lookup_grouped(
+    let hidden = thoixao_lib::core::dict::lookup_grouped(
         &layers,
         "山",
         LookupMode::Exact,
@@ -4192,8 +4192,8 @@ fn a_disabled_source_still_appears_in_full_in_the_attribution_table() {
 fn command_license_text(
     layers: Option<&DictLayers>,
     code: &str,
-) -> Result<String, auratranslate_lib::core::i18n::IpcError> {
-    auratranslate_lib::commands::dict::license_text_for_ipc(layers, code)
+) -> Result<String, thoixao_lib::core::i18n::IpcError> {
+    thoixao_lib::commands::dict::license_text_for_ipc(layers, code)
 }
 
 #[test]
@@ -4263,7 +4263,7 @@ fn a_layer_closed_after_attach_gives_a_named_read_error() {
 
     assert_eq!(
         err.message_key(),
-        auratranslate_lib::core::i18n::MessageKey::StoreReadFailed,
+        thoixao_lib::core::i18n::MessageKey::StoreReadFailed,
         "{err:?}"
     );
     cleanup(&dir);
@@ -4446,7 +4446,7 @@ fn disabling_one_source_leaves_every_other_group_untouched() {
         group_codes(&before)
     );
 
-    let after = auratranslate_lib::core::dict::lookup_grouped(
+    let after = thoixao_lib::core::dict::lookup_grouped(
         &layers,
         "山",
         LookupMode::Exact,
@@ -4507,7 +4507,7 @@ fn the_filter_holds_at_the_limit_ceiling_and_never_shrinks_the_survivors() {
     );
 
     // ── ① tắt `fx-limit-b` ⇒ `fx-limit-a` KHÔNG được ít kết quả hơn ────────────────
-    let without_b = auratranslate_lib::core::dict::lookup_grouped(
+    let without_b = thoixao_lib::core::dict::lookup_grouped(
         &layers,
         "共",
         LookupMode::Exact,
@@ -4529,7 +4529,7 @@ fn the_filter_holds_at_the_limit_ceiling_and_never_shrinks_the_survivors() {
     );
 
     // ── ③ tắt nguồn ĐANG chiếm hết trang ⇒ nguồn kia vẫn được gọi tên đúng số ─────
-    let without_a = auratranslate_lib::core::dict::lookup_grouped(
+    let without_a = thoixao_lib::core::dict::lookup_grouped(
         &layers,
         "共",
         LookupMode::Exact,
@@ -4566,7 +4566,7 @@ fn two_sources_in_one_file_and_only_the_disabled_one_goes() {
         "đối chứng dương — fx-core-a phải có nhóm trước khi tắt"
     );
 
-    let after = auratranslate_lib::core::dict::lookup_grouped(
+    let after = thoixao_lib::core::dict::lookup_grouped(
         &layers,
         "山",
         LookupMode::Exact,
@@ -4598,7 +4598,7 @@ fn turning_every_source_off_is_not_the_same_state_as_having_no_layers() {
     build_all_layers(&dir);
     let layers = DictLayers::open(&dir);
 
-    let all_off = auratranslate_lib::core::dict::lookup_grouped(
+    let all_off = thoixao_lib::core::dict::lookup_grouped(
         &layers,
         "山",
         LookupMode::Exact,
@@ -4631,7 +4631,7 @@ fn a_disabled_code_with_no_file_behind_it_is_ignored_in_silence() {
     let layers = DictLayers::open(&dir);
 
     let baseline = lookup_grouped(&layers, "山", LookupMode::Exact, UNLIMITED);
-    let with_ghost = auratranslate_lib::core::dict::lookup_grouped(
+    let with_ghost = thoixao_lib::core::dict::lookup_grouped(
         &layers,
         "山",
         LookupMode::Exact,
@@ -4705,8 +4705,7 @@ fn disabling_a_detachable_source_changes_the_reading_it_does_not_erase_it() {
     assert_eq!(reading.primary, "am-cua-lop-go-roi");
     assert_eq!(reading.source_code, "fx-hv");
 
-    let after =
-        auratranslate_lib::core::dict::lookup_han_viet(&layers, &["山"], &off(&["fx-hv"]), &[]);
+    let after = thoixao_lib::core::dict::lookup_han_viet(&layers, &["山"], &off(&["fx-hv"]), &[]);
     let reading = after.characters[0]
         .reading
         .as_ref()
@@ -4739,7 +4738,7 @@ fn turning_off_every_reading_source_leaves_the_layers_loaded_flag_alone() {
     set_han_viet(&dir, "mmm.db", 1, "am-cua-lop-go-roi");
 
     let layers = DictLayers::open(&dir);
-    let result = auratranslate_lib::core::dict::lookup_han_viet(
+    let result = thoixao_lib::core::dict::lookup_han_viet(
         &layers,
         &["山"],
         &off(&["fx-core-a", "fx-core-b", "fx-hv", "fx-vp"]),
@@ -4769,8 +4768,7 @@ fn the_substring_fallback_honours_the_filter_too() {
     let layers = DictLayers::open(&dir);
 
     // `國` không khớp `Exact` ở đâu cả nhưng khớp `Substring` (`中國`) — đúng ca đường lui.
-    let before =
-        auratranslate_lib::commands::dict::lookup(Some(&layers), "國", &BTreeSet::new(), &[]);
+    let before = thoixao_lib::commands::dict::lookup(Some(&layers), "國", &BTreeSet::new(), &[]);
     let codes_before = group_codes(&before.grouped);
     assert!(
         !codes_before.is_empty(),
@@ -4778,8 +4776,7 @@ fn the_substring_fallback_honours_the_filter_too() {
     );
 
     let target = codes_before[0].clone();
-    let after =
-        auratranslate_lib::commands::dict::lookup(Some(&layers), "國", &off(&[&target]), &[]);
+    let after = thoixao_lib::commands::dict::lookup(Some(&layers), "國", &off(&[&target]), &[]);
     assert!(
         !group_codes(&after.grouped).contains(&target),
         "nguồn đã tắt không được sống lại ở lượt tra thứ hai"
@@ -4799,7 +4796,7 @@ fn user_order_puts_chosen_sources_first_and_keeps_default_for_the_rest() {
     build_all_layers(&dir);
     let layers = DictLayers::open(&dir);
     let lookup = |order: &[String], disabled: &BTreeSet<String>| {
-        auratranslate_lib::commands::dict::lookup(Some(&layers), "中國", disabled, order)
+        thoixao_lib::commands::dict::lookup(Some(&layers), "中國", disabled, order)
     };
 
     let default = lookup(&[], &BTreeSet::new());
@@ -4839,7 +4836,7 @@ fn user_order_applies_to_the_source_list_too() {
     build_all_layers(&dir);
     let layers = DictLayers::open(&dir);
     let list = |order: &[String]| -> Vec<String> {
-        auratranslate_lib::commands::dict::list_sources(Some(&layers), order)
+        thoixao_lib::commands::dict::list_sources(Some(&layers), order)
             .sources
             .into_iter()
             .map(|s| s.code)
@@ -4859,7 +4856,7 @@ fn user_order_applies_to_the_source_list_too() {
 
 #[test]
 fn source_order_parsing_keeps_order_and_drops_blanks_and_repeats() {
-    use auratranslate_lib::core::scope::parse_source_order;
+    use thoixao_lib::core::scope::parse_source_order;
     assert!(parse_source_order("").is_empty());
     assert!(parse_source_order(" , ,").is_empty());
     assert_eq!(
@@ -5001,8 +4998,7 @@ fn bench_the_source_filter_on_the_real_dictionaries() {
             let mut groups_total = 0usize;
             for q in &queries {
                 let start = std::time::Instant::now();
-                let response =
-                    auratranslate_lib::commands::dict::lookup(Some(&layers), q, disabled, &[]);
+                let response = thoixao_lib::commands::dict::lookup(Some(&layers), q, disabled, &[]);
                 samples.push(start.elapsed().as_secs_f64() * 1000.0);
                 if !response.grouped.truncated_layers.is_empty() {
                     truncated += 1;
@@ -5033,7 +5029,7 @@ fn bench_the_source_filter_on_the_real_dictionaries() {
         let mut samples: Vec<f64> = Vec::with_capacity(RUNS);
         for _ in 0..RUNS {
             let start = std::time::Instant::now();
-            let _ = auratranslate_lib::commands::dict::lookup(Some(&layers), "山", disabled, &[]);
+            let _ = thoixao_lib::commands::dict::lookup(Some(&layers), "山", disabled, &[]);
             samples.push(start.elapsed().as_secs_f64() * 1000.0);
         }
         samples.sort_by(|a, b| a.partial_cmp(b).expect("không NaN"));
@@ -5648,7 +5644,7 @@ fn build_query_plan_fixture(dir: &Path) -> PathBuf {
 /// `?N` placeholders, as `query.rs` runs them.
 #[test]
 fn branch_one_and_two_never_scan_the_table() {
-    use auratranslate_lib::core::dict::{char_idx_one_sql, char_idx_two_sql, exact_sql};
+    use thoixao_lib::core::dict::{char_idx_one_sql, char_idx_two_sql, exact_sql};
 
     let dir = temp_dir("query-plan");
     let path = build_query_plan_fixture(&dir);
@@ -5959,8 +5955,7 @@ fn build_ranked_han_viet_layers(tag: &str) -> PathBuf {
 }
 
 fn han_viet_of_shan(layers: &DictLayers, order: &[String]) -> (String, String) {
-    let result =
-        auratranslate_lib::core::dict::lookup_han_viet(layers, &["山"], &BTreeSet::new(), order);
+    let result = thoixao_lib::core::dict::lookup_han_viet(layers, &["山"], &BTreeSet::new(), order);
     let reading = result.characters[0].reading.clone().expect("山 có âm");
     (reading.primary, reading.source_code)
 }
@@ -6076,7 +6071,7 @@ fn an_unranked_base_source_does_not_ride_a_ranked_base_source() {
         han_viet_of_shan(&layers, &["fx-hv".to_owned()]),
         ("am-cua-hv".to_owned(), "fx-hv".to_owned())
     );
-    let without_core_b = auratranslate_lib::core::dict::lookup_han_viet(
+    let without_core_b = thoixao_lib::core::dict::lookup_han_viet(
         &layers,
         &["山"],
         &off(&["fx-core-b"]),

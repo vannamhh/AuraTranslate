@@ -10,10 +10,10 @@ import { resetPanelState } from '../support/panelReset.mjs'
 import { waitForGridRows } from '../support/gridWait.mjs'
 import { aimWork, openAimedWork, reloadWorks } from '../support/libraryGrid.mjs'
 
-const OUT = process.env.AURATRANSLATE_CAPTURE_OUT
-const CONTENT = process.env.AURATRANSLATE_CAPTURE_CONTENT
-const DATA_DIR = process.env.AURATRANSLATE_E2E_DATA_DIR
-const LIBRARY_ROOT = process.env.AURATRANSLATE_E2E_LIBRARY_ROOT
+const OUT = process.env.THOIXAO_CAPTURE_OUT
+const CONTENT = process.env.THOIXAO_CAPTURE_CONTENT
+const DATA_DIR = process.env.THOIXAO_E2E_DATA_DIR
+const LIBRARY_ROOT = process.env.THOIXAO_E2E_LIBRARY_ROOT
 const CONFIRMED = 5
 
 const TERMS = [

@@ -6,17 +6,17 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use auratranslate_lib::commands::aitranslate::{
+use thoixao_lib::commands::aitranslate::{
     QuickPrepareOutcome, QuickTranslateOutcomeWire, QuickTranslateTrigger,
     prepare_context_reference_call, quick_translate,
 };
-use auratranslate_lib::commands::glossary::glossary_context_translation;
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
-use auratranslate_lib::core::ai::rag::assemble_context_reference_prompt;
-use auratranslate_lib::core::aiconfig::{AiConfigField, write_field};
-use auratranslate_lib::core::quick_translation::QuickTranslationStore;
-use auratranslate_lib::core::store::{Store, StoreSpec};
-use auratranslate_lib::ports::translation_provider::{
+use thoixao_lib::commands::glossary::glossary_context_translation;
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
+use thoixao_lib::core::ai::rag::assemble_context_reference_prompt;
+use thoixao_lib::core::aiconfig::{AiConfigField, write_field};
+use thoixao_lib::core::quick_translation::QuickTranslationStore;
+use thoixao_lib::core::store::{Store, StoreSpec};
+use thoixao_lib::ports::translation_provider::{
     TranslateOutcome, TranslateRequest, TranslationProvider,
 };
 
@@ -25,7 +25,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-ctx-ref-{}-{}-{}",
+        "thoixao-ctx-ref-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -263,12 +263,12 @@ impl TranslationProvider for Fake {
 
 #[test]
 fn the_wire_reaches_the_send_on_its_own_generation_and_leaves_the_batch_and_rows_alone() {
-    use auratranslate_lib::commands::aitranslate::{
-        AiTranslateGeneration, QuickTranslateGeneration, wire,
-    };
-    use auratranslate_lib::commands::project::OpenWorkState;
     use tauri::Manager as _;
     use tauri::test::{mock_builder, mock_context, noop_assets};
+    use thoixao_lib::commands::aitranslate::{
+        AiTranslateGeneration, QuickTranslateGeneration, wire,
+    };
+    use thoixao_lib::commands::project::OpenWorkState;
 
     let (root, gdir, global, open) = configured_local();
     write_field(&global, AiConfigField::Endpoint, "http://127.0.0.1:1/v1").expect("endpoint");
@@ -293,7 +293,7 @@ fn the_wire_reaches_the_send_on_its_own_generation_and_leaves_the_batch_and_rows
     let result = tauri::async_runtime::block_on(wire::ai_context_reference_translate(
         handle.clone(),
         "一二三。".to_owned(),
-        auratranslate_lib::commands::aitranslate::QuickTranslateTrigger::Manual,
+        thoixao_lib::commands::aitranslate::QuickTranslateTrigger::Manual,
         5,
         false,
         channel,
@@ -326,10 +326,8 @@ fn the_wire_reaches_the_send_on_its_own_generation_and_leaves_the_batch_and_rows
 
 #[test]
 fn quick_routing_uses_dedicated_or_whole_main_global_despite_work_overrides() {
-    use auratranslate_lib::commands::aiconfig::{
-        QuickAiConfigFieldValue, quick_ai_config_save_fields,
-    };
-    use auratranslate_lib::core::aiconfig::QuickAiConfigField;
+    use thoixao_lib::commands::aiconfig::{QuickAiConfigFieldValue, quick_ai_config_save_fields};
+    use thoixao_lib::core::aiconfig::QuickAiConfigField;
     let (root, gdir, global, open) = configured_local();
     write_field(
         &open.store,
@@ -362,14 +360,13 @@ fn quick_routing_uses_dedicated_or_whole_main_global_despite_work_overrides() {
         });
         quick_ai_config_save_fields(
             Some(&global),
-            auratranslate_lib::core::aiconfig::AiConfigTier::Global,
+            thoixao_lib::core::aiconfig::AiConfigTier::Global,
             &fields,
         )
         .unwrap();
-        let resolved =
-            auratranslate_lib::commands::aitranslate::resolve_quick_call_config(Some(&global))
-                .unwrap()
-                .unwrap();
+        let resolved = thoixao_lib::commands::aitranslate::resolve_quick_call_config(Some(&global))
+            .unwrap()
+            .unwrap();
         assert_eq!(
             resolved.provider,
             if dedicated { "lmstudio" } else { "ollama" }
@@ -404,12 +401,12 @@ fn quick_routing_uses_dedicated_or_whole_main_global_despite_work_overrides() {
 
 #[test]
 fn quick_wire_and_connection_test_work_without_any_work_state_and_cancel_independently() {
-    use auratranslate_lib::commands::aitranslate::{
+    use tauri::Manager as _;
+    use tauri::test::{mock_builder, mock_context, noop_assets};
+    use thoixao_lib::commands::aitranslate::{
         AiTranslateGeneration, ConnectionCheckGeneration, QuickConnectionCheckGeneration,
         QuickTranslateGeneration, wire,
     };
-    use tauri::Manager as _;
-    use tauri::test::{mock_builder, mock_context, noop_assets};
     let (root, gdir, global, open) = configured_local();
     write_field(&global, AiConfigField::Endpoint, "http://127.0.0.1:1/v1").unwrap();
     let qdir = temp_dir("no-work-wire");
@@ -424,7 +421,7 @@ fn quick_wire_and_connection_test_work_without_any_work_state_and_cancel_indepen
     let result = tauri::async_runtime::block_on(wire::ai_context_reference_translate(
         handle.clone(),
         "句".into(),
-        auratranslate_lib::commands::aitranslate::QuickTranslateTrigger::Manual,
+        thoixao_lib::commands::aitranslate::QuickTranslateTrigger::Manual,
         77,
         false,
         tauri::ipc::Channel::new(|_| Ok(())),

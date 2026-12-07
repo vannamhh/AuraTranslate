@@ -14,22 +14,22 @@
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, Once, OnceLock};
 
 use keyring_core::api::{CredentialApi, CredentialStoreApi};
 
-use auratranslate_lib::commands::aiconfig::{
+use thoixao_lib::commands::aiconfig::{
     AiConfigFieldValue, AiConfigTierWire, AiNotReadyReason, ai_config_clear_field,
     ai_config_clear_override, ai_config_delete_key, ai_config_get, ai_config_save_field,
     ai_config_save_fields, ai_config_save_key,
 };
-use auratranslate_lib::commands::project::{OpenWork, create_work};
-use auratranslate_lib::core::aiconfig::{AiConfigField, AiConfigTier, validate_field};
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::scope::{ScopeResolver, WorkScope};
-use auratranslate_lib::core::segment::pipeline::{ChapterInput, PipelineShape};
-use auratranslate_lib::core::store::{Store, StoreSpec};
+use thoixao_lib::commands::project::{OpenWork, create_work};
+use thoixao_lib::core::aiconfig::{AiConfigField, AiConfigTier, validate_field};
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::scope::{ScopeResolver, WorkScope};
+use thoixao_lib::core::segment::pipeline::{ChapterInput, PipelineShape};
+use thoixao_lib::core::store::{Store, StoreSpec};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
@@ -48,8 +48,12 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 /// keychain" bên dưới tự lộ — chúng sẽ bơm lỗi vào một entry mock KHÁC entry mà mã sản
 /// phẩm mở, nên một khẳng định "phải thấy `keychain_unavailable`" sẽ ĐỎ (không quan sát
 /// được lỗi đã bơm) thay vì lặng lẽ không kiểm gì cả.
-const KEYCHAIN_SERVICE: &str = "com.auratranslate.desktop";
+const KEYCHAIN_SERVICE: &str = "com.ztavi.thoixao";
+const LEGACY_KEYCHAIN_SERVICE: &str = "com.auratranslate.desktop";
 const KEYCHAIN_ACCOUNT: &str = "ai_provider_api_key";
+
+static FAIL_NEXT_SET: AtomicBool = AtomicBool::new(false);
+static FAIL_NEXT_DELETE: AtomicBool = AtomicBool::new(false);
 
 /// The mock keychain store is process-global with one fixed account. `ai_config_get` probes
 /// the keychain on every call and that probe consumes a pending one-shot error, so every case
@@ -67,6 +71,12 @@ struct CountingCred(keyring_core::Entry);
 
 impl CredentialApi for CountingCred {
     fn set_secret(&self, secret: &[u8]) -> keyring_core::Result<()> {
+        if FAIL_NEXT_SET.swap(false, Ordering::SeqCst) {
+            return Err(keyring_core::Error::Invalid(
+                "mock".into(),
+                "set refused".into(),
+            ));
+        }
         self.0.set_secret(secret)
     }
     fn get_secret(&self) -> keyring_core::Result<Vec<u8>> {
@@ -74,6 +84,12 @@ impl CredentialApi for CountingCred {
         self.0.get_secret()
     }
     fn delete_credential(&self) -> keyring_core::Result<()> {
+        if FAIL_NEXT_DELETE.swap(false, Ordering::SeqCst) {
+            return Err(keyring_core::Error::Invalid(
+                "mock".into(),
+                "delete refused".into(),
+            ));
+        }
         self.0.delete_credential()
     }
     fn get_credential(&self) -> keyring_core::Result<Option<Arc<keyring_core::Credential>>> {
@@ -242,7 +258,7 @@ fn reset_key_to_not_configured() {
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-aiconfig-{}-{}-{}",
+        "thoixao-aiconfig-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -295,16 +311,16 @@ fn open_work_real(documents_root: &Path) -> OpenWork {
 
 fn unset_value(field: AiConfigField) -> &'static str {
     if field == AiConfigField::SystemPrompt {
-        auratranslate_lib::core::aiconfig::DEFAULT_SYSTEM_PROMPT
+        thoixao_lib::core::aiconfig::DEFAULT_SYSTEM_PROMPT
     } else {
         ""
     }
 }
 
 fn field_wire(
-    fields: &[auratranslate_lib::commands::aiconfig::AiConfigFieldWire],
+    fields: &[thoixao_lib::commands::aiconfig::AiConfigFieldWire],
     field: AiConfigField,
-) -> &auratranslate_lib::commands::aiconfig::AiConfigFieldWire {
+) -> &thoixao_lib::commands::aiconfig::AiConfigFieldWire {
     fields
         .iter()
         .find(|f| f.field == field.as_str())
@@ -340,7 +356,7 @@ fn no_configuration_anywhere_renders_every_field_empty_from_global() {
     for field in AiConfigField::ALL {
         let wire = field_wire(&fields, *field);
         let expected = if *field == AiConfigField::SystemPrompt {
-            auratranslate_lib::core::aiconfig::DEFAULT_SYSTEM_PROMPT
+            thoixao_lib::core::aiconfig::DEFAULT_SYSTEM_PROMPT
         } else {
             ""
         };
@@ -1473,12 +1489,12 @@ fn not_ready_reasons_serialise_as_snake_case_strings() {
 
 #[test]
 fn test_connection_without_endpoint_or_model_or_key_invites_configuration_and_opens_no_socket() {
-    use auratranslate_lib::commands::aitranslate::{
+    use tauri::Manager as _;
+    use tauri::test::{mock_builder, mock_context, noop_assets};
+    use thoixao_lib::commands::aitranslate::{
         ConnectionCheckGeneration, ConnectionCheckPrep, ConnectionCheckWire,
         prepare_connection_check,
     };
-    use tauri::Manager as _;
-    use tauri::test::{mock_builder, mock_context, noop_assets};
 
     let _guard = KEYCHAIN_KEY_TEST_LOCK
         .lock()
@@ -1538,7 +1554,7 @@ fn test_connection_without_endpoint_or_model_or_key_invites_configuration_and_op
     app.manage(ConnectionCheckGeneration::default());
     app.manage(global);
     let outcome = tauri::async_runtime::block_on(
-        auratranslate_lib::commands::aitranslate::wire::ai_config_test_connection(
+        thoixao_lib::commands::aitranslate::wire::ai_config_test_connection(
             app.handle().clone(),
             AiConfigTier::Global,
         ),
@@ -1760,7 +1776,7 @@ fn the_system_prompt_validator_keeps_the_text_verbatim_and_accepts_a_blank_one()
 
 #[test]
 fn a_blank_saved_system_prompt_reads_back_blank_while_a_missing_row_reads_as_the_app_default() {
-    use auratranslate_lib::core::aiconfig::DEFAULT_SYSTEM_PROMPT;
+    use thoixao_lib::core::aiconfig::DEFAULT_SYSTEM_PROMPT;
     let _guard = KEYCHAIN_KEY_TEST_LOCK
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -1801,16 +1817,12 @@ fn a_blank_saved_system_prompt_reads_back_blank_while_a_missing_row_reads_as_the
 
 #[test]
 fn default_system_prompt_forbids_markdown() {
-    assert!(
-        auratranslate_lib::core::aiconfig::DEFAULT_SYSTEM_PROMPT.contains("Không dùng Markdown")
-    );
+    assert!(thoixao_lib::core::aiconfig::DEFAULT_SYSTEM_PROMPT.contains("Không dùng Markdown"));
 }
 
 fn quick_fields(global: &Store, endpoint: &str, model: &str) {
-    use auratranslate_lib::commands::aiconfig::{
-        QuickAiConfigFieldValue, quick_ai_config_save_fields,
-    };
-    use auratranslate_lib::core::aiconfig::QuickAiConfigField;
+    use thoixao_lib::commands::aiconfig::{QuickAiConfigFieldValue, quick_ai_config_save_fields};
+    use thoixao_lib::core::aiconfig::QuickAiConfigField;
     quick_ai_config_save_fields(
         Some(global),
         AiConfigTier::Global,
@@ -1847,11 +1859,11 @@ fn deny_quick_key() {
 
 #[test]
 fn quick_configuration_is_global_and_keys_are_isolated_with_unknown_denials() {
-    use auratranslate_lib::commands::aiconfig::{
+    use thoixao_lib::commands::aiconfig::{
         quick_ai_config_delete_key, quick_ai_config_get, quick_ai_config_save_fields,
         quick_ai_config_save_key,
     };
-    use auratranslate_lib::commands::aitranslate::{
+    use thoixao_lib::commands::aitranslate::{
         QuickPrepareOutcome, QuickTranslateTrigger, prepare_context_reference_call,
     };
     let _lock = KEYCHAIN_KEY_TEST_LOCK
@@ -1946,8 +1958,8 @@ fn quick_configuration_is_global_and_keys_are_isolated_with_unknown_denials() {
 
 #[test]
 fn partial_quick_configuration_rejects_before_either_key_read_or_fallback() {
-    use auratranslate_lib::commands::aiconfig::quick_ai_config_get;
-    use auratranslate_lib::commands::aitranslate::{
+    use thoixao_lib::commands::aiconfig::quick_ai_config_get;
+    use thoixao_lib::commands::aitranslate::{
         QuickPrepareOutcome, QuickTranslateTrigger, prepare_context_reference_call,
         prepare_quick_connection_check,
     };
@@ -1988,7 +2000,7 @@ fn partial_quick_configuration_rejects_before_either_key_read_or_fallback() {
         ));
         assert!(matches!(
             prepare_quick_connection_check(Some(&global)).unwrap(),
-            auratranslate_lib::commands::aitranslate::ConnectionCheckPrep::NotConfigured
+            thoixao_lib::commands::aitranslate::ConnectionCheckPrep::NotConfigured
         ));
         let wire = quick_ai_config_get(Some(&global)).unwrap();
         assert_eq!(wire.ready, Some(false));
@@ -2014,11 +2026,11 @@ fn partial_quick_configuration_rejects_before_either_key_read_or_fallback() {
 
 #[test]
 fn quick_auto_requires_dedicated_fields_and_clearing_either_resets_saved_opt_in() {
-    use auratranslate_lib::commands::aiconfig::quick_ai_config_set_auto;
-    use auratranslate_lib::commands::aitranslate::{
+    use thoixao_lib::commands::aiconfig::quick_ai_config_set_auto;
+    use thoixao_lib::commands::aitranslate::{
         AiTranslateActivityWire, QuickTranslateOutcomeWire, QuickTranslateTrigger, quick_auto_gate,
     };
-    use auratranslate_lib::core::scope::store::load_global_config;
+    use thoixao_lib::core::scope::store::load_global_config;
     let dir = temp_dir("quick-auto");
     let global = open_global(&dir);
     let idle = AiTranslateActivityWire::default();
@@ -2058,7 +2070,7 @@ fn quick_auto_requires_dedicated_fields_and_clearing_either_resets_saved_opt_in(
 #[cfg(target_os = "macos")]
 #[test]
 fn configured_status_asks_the_store_to_search_and_never_reads_the_secret() {
-    use auratranslate_lib::commands::aiconfig::{quick_ai_config_get, quick_ai_config_save_key};
+    use thoixao_lib::commands::aiconfig::{quick_ai_config_get, quick_ai_config_save_key};
     let _guard = KEYCHAIN_KEY_TEST_LOCK
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -2093,6 +2105,238 @@ fn configured_status_asks_the_store_to_search_and_never_reads_the_secret() {
 
 #[cfg(target_os = "macos")]
 fn quick_ai_config_delete_quick_key() {
-    auratranslate_lib::commands::aiconfig::quick_ai_config_delete_key(AiConfigTier::Global)
+    thoixao_lib::commands::aiconfig::quick_ai_config_delete_key(AiConfigTier::Global)
         .expect("xoa khoa nhanh that bai");
+}
+
+fn entry_in_service(service: &str) -> keyring_core::Entry {
+    install_mock_keychain_store_once();
+    keyring_core::Entry::new(service, KEYCHAIN_ACCOUNT).expect("tao entry that bai")
+}
+
+fn clear_both_services() {
+    reset_key_to_not_configured();
+    FAIL_NEXT_SET.store(false, Ordering::SeqCst);
+    FAIL_NEXT_DELETE.store(false, Ordering::SeqCst);
+    for service in [KEYCHAIN_SERVICE, LEGACY_KEYCHAIN_SERVICE] {
+        let _ = entry_in_service(service).delete_credential();
+    }
+}
+
+fn configure_main_provider(global: &Store) {
+    ai_config_save_fields(
+        Some(global),
+        None,
+        AiConfigTier::Global,
+        &preset_fields("https://global.example.com/v1"),
+    )
+    .expect("luu ba truong global");
+}
+
+fn stored_key_via_connection_check(global: &Store) -> Result<Option<String>, ()> {
+    use thoixao_lib::commands::aitranslate::{ConnectionCheckPrep, prepare_connection_check};
+    match prepare_connection_check(Some(global), None, AiConfigTier::Global) {
+        Ok(ConnectionCheckPrep::Ready(prepared)) => Ok(prepared.api_key),
+        Ok(ConnectionCheckPrep::NotConfigured) => Ok(None),
+        Err(_) => Err(()),
+    }
+}
+
+// AC11 -- the key only under the legacy service: returned, written to the new service, then
+// the legacy entry removed.
+#[test]
+fn a_key_only_under_the_legacy_service_is_returned_and_moved_to_the_new_service() {
+    let _guard = KEYCHAIN_KEY_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let root = temp_dir("key-legacy-move");
+    let global = open_global(&root);
+    clear_both_services();
+    configure_main_provider(&global);
+    entry_in_service(LEGACY_KEYCHAIN_SERVICE)
+        .set_password("sk-cu")
+        .expect("dat khoa cu");
+
+    let key = stored_key_via_connection_check(&global).expect("doc khoa that bai");
+
+    assert_eq!(key.as_deref(), Some("sk-cu"));
+    assert_eq!(
+        entry_in_service(KEYCHAIN_SERVICE)
+            .get_password()
+            .ok()
+            .as_deref(),
+        Some("sk-cu"),
+        "khoa phai duoc ghi sang service moi"
+    );
+    assert!(
+        matches!(
+            entry_in_service(LEGACY_KEYCHAIN_SERVICE).get_password(),
+            Err(keyring_core::Error::NoEntry)
+        ),
+        "muc cu phai bi xoa sau khi doc lai thanh cong"
+    );
+
+    clear_both_services();
+    drop(global);
+    cleanup_dir(&root);
+}
+
+// AC11 error handling -- a failed write to the new service or a failed delete of the old one
+// only logs; the key is still returned.
+#[test]
+fn a_failed_write_or_delete_while_moving_the_key_still_returns_it() {
+    let _guard = KEYCHAIN_KEY_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let root = temp_dir("key-legacy-move-fails");
+    let global = open_global(&root);
+    clear_both_services();
+    configure_main_provider(&global);
+
+    entry_in_service(LEGACY_KEYCHAIN_SERVICE)
+        .set_password("sk-cu")
+        .expect("dat khoa cu");
+    FAIL_NEXT_SET.store(true, Ordering::SeqCst);
+    let key = stored_key_via_connection_check(&global).expect("ghi moi loi van phai tra khoa");
+    assert_eq!(key.as_deref(), Some("sk-cu"));
+    assert!(
+        matches!(
+            entry_in_service(KEYCHAIN_SERVICE).get_password(),
+            Err(keyring_core::Error::NoEntry)
+        ),
+        "ghi moi that bai thi khong co muc moi"
+    );
+    assert_eq!(
+        entry_in_service(LEGACY_KEYCHAIN_SERVICE)
+            .get_password()
+            .ok()
+            .as_deref(),
+        Some("sk-cu"),
+        "ghi moi that bai thi muc cu phai con"
+    );
+
+    FAIL_NEXT_DELETE.store(true, Ordering::SeqCst);
+    let key = stored_key_via_connection_check(&global).expect("xoa cu loi van phai tra khoa");
+    assert_eq!(key.as_deref(), Some("sk-cu"));
+    assert_eq!(
+        entry_in_service(KEYCHAIN_SERVICE)
+            .get_password()
+            .ok()
+            .as_deref(),
+        Some("sk-cu"),
+        "muc moi da duoc ghi truoc khi xoa cu loi"
+    );
+
+    clear_both_services();
+    drop(global);
+    cleanup_dir(&root);
+}
+
+// AC12 -- the user denies the legacy read: keychain error, nothing written or deleted, the
+// next read retries.
+#[test]
+fn a_denied_legacy_read_is_a_keychain_error_that_writes_and_deletes_nothing() {
+    let _guard = KEYCHAIN_KEY_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let root = temp_dir("key-legacy-denied");
+    let global = open_global(&root);
+    clear_both_services();
+    configure_main_provider(&global);
+    entry_in_service(LEGACY_KEYCHAIN_SERVICE)
+        .set_password("sk-cu")
+        .expect("dat khoa cu");
+
+    entry_in_service(LEGACY_KEYCHAIN_SERVICE)
+        .as_any()
+        .downcast_ref::<keyring_core::mock::Cred>()
+        .expect("mock cred")
+        .set_error(keyring_core::Error::Invalid("mock".into(), "denied".into()));
+    assert!(
+        stored_key_via_connection_check(&global).is_err(),
+        "tu choi quyen phai la loi keychain"
+    );
+    assert!(
+        matches!(
+            entry_in_service(KEYCHAIN_SERVICE).get_password(),
+            Err(keyring_core::Error::NoEntry)
+        ),
+        "khong duoc ghi muc moi"
+    );
+    assert_eq!(
+        entry_in_service(LEGACY_KEYCHAIN_SERVICE)
+            .get_password()
+            .ok()
+            .as_deref(),
+        Some("sk-cu"),
+        "khong duoc xoa muc cu"
+    );
+
+    let key = stored_key_via_connection_check(&global).expect("lan doc sau phai thu lai");
+    assert_eq!(key.as_deref(), Some("sk-cu"));
+
+    clear_both_services();
+    drop(global);
+    cleanup_dir(&root);
+}
+
+// AC13 -- "configured" sees a legacy-only key without reading the secret on macOS; delete
+// removes both services and a missing side is not an error.
+#[test]
+fn configured_and_delete_cover_both_services() {
+    let _guard = KEYCHAIN_KEY_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let root = temp_dir("key-legacy-configured-delete");
+    let global = open_global(&root);
+    clear_both_services();
+    entry_in_service(LEGACY_KEYCHAIN_SERVICE)
+        .set_password("sk-cu")
+        .expect("dat khoa cu");
+
+    let reads_before = SECRET_READS.load(Ordering::SeqCst);
+    let status = ai_config_get(Some(&global), None).expect("doc ai_config that bai");
+    assert_eq!(
+        status.key_configured,
+        Some(true),
+        "khoa chi o service cu van la da cau hinh"
+    );
+    #[cfg(target_os = "macos")]
+    assert_eq!(
+        SECRET_READS.load(Ordering::SeqCst),
+        reads_before,
+        "macOS khong doc bi mat khi hoi da cau hinh"
+    );
+    #[cfg(not(target_os = "macos"))]
+    let _ = reads_before;
+
+    ai_config_delete_key(AiConfigTier::Global).expect("xoa khi chi co service cu");
+    assert!(matches!(
+        entry_in_service(LEGACY_KEYCHAIN_SERVICE).get_password(),
+        Err(keyring_core::Error::NoEntry)
+    ));
+    let status = ai_config_get(Some(&global), None).expect("doc ai_config that bai");
+    assert_eq!(
+        status.key_configured,
+        Some(false),
+        "sau khi xoa phai chua cau hinh"
+    );
+
+    entry_in_service(KEYCHAIN_SERVICE)
+        .set_password("sk-moi")
+        .expect("dat khoa moi");
+    entry_in_service(LEGACY_KEYCHAIN_SERVICE)
+        .set_password("sk-cu")
+        .expect("dat khoa cu");
+    ai_config_delete_key(AiConfigTier::Global).expect("xoa ca hai");
+    for service in [KEYCHAIN_SERVICE, LEGACY_KEYCHAIN_SERVICE] {
+        assert!(matches!(
+            entry_in_service(service).get_password(),
+            Err(keyring_core::Error::NoEntry)
+        ));
+    }
+
+    clear_both_services();
+    drop(global);
+    cleanup_dir(&root);
 }

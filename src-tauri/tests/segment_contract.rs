@@ -23,36 +23,36 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::chapter::split_chapter_at_segment;
-use auratranslate_lib::commands::lifecycle::set_chapter_status;
-use auratranslate_lib::commands::project::{
+use thoixao_lib::commands::chapter::split_chapter_at_segment;
+use thoixao_lib::commands::lifecycle::set_chapter_status;
+use thoixao_lib::commands::project::{
     BlockBodyWire, BlockWire, ChapterBlocksPreviewWire, ChapterSplitPreviewEntryWire,
     ChapterSplitPreviewWire, ConfidenceWire, EncodingCandidateWire, ImportEncodingPreview,
     NormalizedPreviewWire, PendingImportSourceState, ReviewCauseWire, cancel_import_preview,
     cleanup_and_chapters_preview_for, confirm_import_with_encoding, create_work,
     create_work_from_text, preview_import_encoding, stash_pending_import_source_for,
 };
-use auratranslate_lib::commands::segment::TRANSLATION_ORIGIN_OTHER;
-use auratranslate_lib::commands::segment::{
+use thoixao_lib::commands::segment::TRANSLATION_ORIGIN_OTHER;
+use thoixao_lib::commands::segment::{
     ReadingFrontierKind, SEGMENT_STATUS_CONFIRMED, SegmentTargetEdit, SplitOutcome,
     confirm_segment, flush_segment_targets, list_reading_marks, mark_reading_segment,
     merge_segments, read_open_chapter_segments, read_reading_run, read_segment_history,
     restore_segment_version, save_chapter_position, save_segment_targets, set_segment_omitted,
     split_chapter_into_segments, split_segment, unconfirm_edited_segments,
 };
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::library::meta::WorkMeta;
-use auratranslate_lib::core::segment::chapterpattern::ChapterPattern;
-use auratranslate_lib::core::segment::import::{ImportError, import_file, import_files};
-use auratranslate_lib::core::segment::normalize;
-use auratranslate_lib::core::segment::pipeline::{
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::library::meta::WorkMeta;
+use thoixao_lib::core::segment::chapterpattern::ChapterPattern;
+use thoixao_lib::core::segment::import::{ImportError, import_file, import_files};
+use thoixao_lib::core::segment::normalize;
+use thoixao_lib::core::segment::pipeline::{
     ChapterInput, PIPELINE_ORDER, PipelineInput, PipelineShape, Step, run_import,
     run_import_with_order,
 };
-use auratranslate_lib::core::segment::split::{
+use thoixao_lib::core::segment::split::{
     EN_ABBREVIATIONS, LANG_CHINESE, SplitSegment, split_source_text,
 };
-use auratranslate_lib::core::store::{
+use thoixao_lib::core::store::{
     GLOBAL_MIGRATIONS, Migration, PINNED_ENTRY_DDL, PROJECT_MIGRATIONS, Store, StoreSpec,
     Transaction,
 };
@@ -63,7 +63,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-segment-{}-{}-{}",
+        "thoixao-segment-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -2267,7 +2267,7 @@ fn a_project_database_newer_than_the_app_is_refused_and_never_written_to() {
     let err = refused.expect_err(
         "mot `project.db` o phien ban 47 PHAI bi tu choi mo -- AD-30 noi \"khong bao gio ghi vao\"",
     );
-    let ipc: auratranslate_lib::core::i18n::IpcError = err.into();
+    let ipc: thoixao_lib::core::i18n::IpcError = err.into();
     assert_eq!(
         ipc.message_key(),
         MessageKey::StoreSchemaTooNew,
@@ -2931,7 +2931,7 @@ struct SegmentRow(
     String,
 );
 
-fn read_all_segment_rows(open: &auratranslate_lib::commands::project::OpenWork) -> Vec<SegmentRow> {
+fn read_all_segment_rows(open: &thoixao_lib::commands::project::OpenWork) -> Vec<SegmentRow> {
     open.store
         .read(|conn| {
             let mut stmt = conn.prepare(
@@ -3198,7 +3198,7 @@ fn a_flush_touches_exactly_target_text_and_updated_at_and_nothing_else() {
 // ═════════════════════════════════════════════════════════════════════════════
 
 /// Đọc `(status, số hàng segment_version)` của một segment — thứ mọi ca dưới đây so.
-fn read_state(open: &auratranslate_lib::commands::project::OpenWork, id: i64) -> (String, i64) {
+fn read_state(open: &thoixao_lib::commands::project::OpenWork, id: i64) -> (String, i64) {
     open.store
         .read(move |conn| {
             let status: String =
@@ -4253,7 +4253,7 @@ fn every_refusal_of_omitting_carries_its_own_message_key_and_writes_nothing() {
 /// thành lỗi, chỉ thành một bản dịch đọc không hiểu.
 #[test]
 fn the_output_filter_drops_omitted_segments_and_keeps_the_order_of_the_rest() {
-    use auratranslate_lib::core::segment::omit::{count_in_translation, segments_in_translation};
+    use thoixao_lib::core::segment::omit::{count_in_translation, segments_in_translation};
 
     let root = temp_dir("output-filter");
     let opened = create_work_from_text(&root, "Chot loc", "zh", "", "一。二。三。四。".to_owned())
@@ -4298,7 +4298,7 @@ fn the_output_filter_drops_omitted_segments_and_keeps_the_order_of_the_rest() {
 /// những câu người dùng cố ý để trống. Ca này khoá vị từ lại ở đúng một vế.
 #[test]
 fn the_output_filter_looks_at_exactly_one_axis() {
-    use auratranslate_lib::core::segment::omit::segments_in_translation;
+    use thoixao_lib::core::segment::omit::segments_in_translation;
 
     let root = temp_dir("filter-one-axis");
     let opened = create_work_from_text(&root, "Mot truc", "zh", "", "一。二。三。".to_owned())
@@ -4349,7 +4349,7 @@ fn the_output_filter_looks_at_exactly_one_axis() {
 /// không hỏi cờ cũ, và cũng là ca duy nhất **đã có mã thi hành** ở đường nhập.
 #[test]
 fn the_last_segment_of_a_chapter_ends_no_paragraph_in_either_column() {
-    use auratranslate_lib::core::segment::paragraph::{ParagraphFlags, at_end_of_chapter};
+    use thoixao_lib::core::segment::paragraph::{ParagraphFlags, at_end_of_chapter};
 
     for current in [
         ParagraphFlags::mirrored(false),
@@ -4382,7 +4382,7 @@ fn the_last_segment_of_a_chapter_ends_no_paragraph_in_either_column() {
 /// gộp mà mọi cặp đều soi gương sẽ xanh với **cả** một hàm chỉ chép cờ nguồn.
 #[test]
 fn merging_takes_both_flags_from_the_last_sentence_independently() {
-    use auratranslate_lib::core::segment::paragraph::{ParagraphFlags, merged};
+    use thoixao_lib::core::segment::paragraph::{ParagraphFlags, merged};
 
     let group = [
         ParagraphFlags::mirrored(true),
@@ -4419,7 +4419,7 @@ fn merging_takes_both_flags_from_the_last_sentence_independently() {
 /// **Ca ③ — tách: mảnh cuối giữ cặp cờ, mọi mảnh trước tắt CẢ HAI cột.**
 #[test]
 fn splitting_keeps_both_flags_on_the_last_piece_and_clears_every_piece_before_it() {
-    use auratranslate_lib::core::segment::paragraph::{ParagraphFlags, split_into};
+    use thoixao_lib::core::segment::paragraph::{ParagraphFlags, split_into};
 
     let current = ParagraphFlags {
         source: true,
@@ -4458,7 +4458,7 @@ fn splitting_keeps_both_flags_on_the_last_piece_and_clears_every_piece_before_it
 /// chúng sẽ lệch nhau vào ngày quy tắc đổi.
 #[test]
 fn mirroring_at_import_time_gives_the_target_flag_the_source_value() {
-    use auratranslate_lib::core::segment::paragraph::ParagraphFlags;
+    use thoixao_lib::core::segment::paragraph::ParagraphFlags;
 
     assert_eq!(
         ParagraphFlags::mirrored(true),
@@ -4480,7 +4480,7 @@ fn mirroring_at_import_time_gives_the_target_flag_the_source_value() {
 /// Story 2.5d, AC2 · AC4 · Quyết định #3 đường (c).
 #[test]
 fn setting_the_target_paragraph_flag_writes_one_column_and_leaves_the_source_flag_alone() {
-    use auratranslate_lib::commands::segment::set_segment_paragraph_end;
+    use thoixao_lib::commands::segment::set_segment_paragraph_end;
 
     let root = temp_dir("set-target-para");
     // "一。二。\n三。" ⇒ cau 2 ket doan o CA HAI cot luc nhap (soi guong).
@@ -4553,7 +4553,7 @@ fn setting_the_target_paragraph_flag_writes_one_column_and_leaves_the_source_fla
 /// sống**, và vẫn không mang cờ được.
 #[test]
 fn every_refusal_of_the_target_paragraph_command_carries_its_own_message_key() {
-    use auratranslate_lib::commands::segment::set_segment_paragraph_end;
+    use thoixao_lib::commands::segment::set_segment_paragraph_end;
 
     let root = temp_dir("set-target-para-refuse");
     let opened = create_work_from_text(&root, "Tu choi", "zh", "", "一。二。".to_owned())
@@ -5328,7 +5328,7 @@ fn two_versions_sharing_a_millisecond_still_come_back_in_a_deterministic_order()
 /// `unconfirm_edited_segments` — vỏ `wire::save_segment_targets` gọi hàm hạ **trước**, và
 /// thứ tự đó là một quyết định về mất mát dữ liệu, không một chi tiết.
 fn sign_repeatedly(
-    opened: &auratranslate_lib::commands::project::OpenWork,
+    opened: &thoixao_lib::commands::project::OpenWork,
     texts: &[&str],
 ) -> (i64, i64) {
     let rows = read_all_segment_rows(opened);
@@ -5412,7 +5412,7 @@ fn restoring_rewrites_the_target_and_drops_the_status_without_growing_the_histor
          (a), Ice ky 2026-08-16). Bang Rule cua AD-31 co dung SAU hang va khong hang nao la \
          \"khoi phuc\"; mot hang thu bay phai di qua thu tuc viet mot `AD` moi"
     );
-    let stored = |rows: &[auratranslate_lib::commands::segment::SegmentVersionRow]| {
+    let stored = |rows: &[thoixao_lib::commands::segment::SegmentVersionRow]| {
         rows.iter()
             .map(|v| {
                 (
@@ -5878,7 +5878,7 @@ fn restoring_a_row_born_from_merging_two_unsigned_empty_segments_finds_no_versio
 // văn bản **nguồn**, nên bản dịch lúc nạp là chuỗi rỗng.
 
 /// Xuất xứ đang nằm trên đĩa của một segment.
-fn read_origin(open: &auratranslate_lib::commands::project::OpenWork, id: i64) -> String {
+fn read_origin(open: &thoixao_lib::commands::project::OpenWork, id: i64) -> String {
     open.store
         .read(move |conn| {
             conn.query_row(
@@ -5901,7 +5901,7 @@ fn read_origin(open: &auratranslate_lib::commands::project::OpenWork, id: i64) -
 /// Chạy đỏ-rồi-xanh: thêm một phần tử vào `TRANSLATION_ORIGINS`, ca này phải ĐỎ.
 #[test]
 fn the_translation_origin_catalogue_matches_ad_47_row_by_row() {
-    use auratranslate_lib::commands::segment::TRANSLATION_ORIGINS;
+    use thoixao_lib::commands::segment::TRANSLATION_ORIGINS;
 
     assert_eq!(
         TRANSLATION_ORIGINS.len(),
@@ -5930,8 +5930,8 @@ fn the_translation_origin_catalogue_matches_ad_47_row_by_row() {
 /// Chạy đỏ-rồi-xanh: đổi `TRANSLATION_ORIGIN_SELF` thành `"mine"`, ca này phải ĐỎ.
 #[test]
 fn the_backfill_literal_matches_the_origin_constant_it_copies() {
-    use auratranslate_lib::commands::segment::TRANSLATION_ORIGIN_SELF;
-    use auratranslate_lib::core::store::SEGMENT_TRANSLATION_ORIGIN_DDL;
+    use thoixao_lib::commands::segment::TRANSLATION_ORIGIN_SELF;
+    use thoixao_lib::core::store::SEGMENT_TRANSLATION_ORIGIN_DDL;
 
     let expected = format!("translation_origin = '{TRANSLATION_ORIGIN_SELF}'");
     assert!(
@@ -5943,7 +5943,7 @@ fn the_backfill_literal_matches_the_origin_constant_it_copies() {
 /// **AC1 — gõ bản dịch rồi xác nhận ⇒ *tôi dịch*.**
 #[test]
 fn confirming_text_the_user_typed_records_it_as_their_own() {
-    use auratranslate_lib::commands::segment::TRANSLATION_ORIGIN_SELF;
+    use thoixao_lib::commands::segment::TRANSLATION_ORIGIN_SELF;
 
     let root = temp_dir("origin-typed");
     let opened = create_work_from_text(&root, "Go moi", "zh", "", "一。二。".to_owned())
@@ -5984,7 +5984,7 @@ fn confirming_text_the_user_typed_records_it_as_their_own() {
 /// đường sản phẩm là một ca không chạy được cho tới Epic 6.
 #[test]
 fn confirming_an_edit_of_a_sentence_that_came_from_elsewhere_claims_it_as_their_own() {
-    use auratranslate_lib::commands::segment::{TRANSLATION_ORIGIN_OTHER, TRANSLATION_ORIGIN_SELF};
+    use thoixao_lib::commands::segment::{TRANSLATION_ORIGIN_OTHER, TRANSLATION_ORIGIN_SELF};
 
     let root = temp_dir("origin-edited");
     let opened = create_work_from_text(&root, "Sua lai", "zh", "", "一。二。".to_owned())
@@ -6030,7 +6030,7 @@ fn confirming_an_edit_of_a_sentence_that_came_from_elsewhere_claims_it_as_their_
 /// một cột chỉ ở bảng đó không biểu diễn được AC này)*.
 #[test]
 fn reviewing_a_sentence_word_for_word_keeps_the_baseline_origin() {
-    use auratranslate_lib::commands::segment::TRANSLATION_ORIGIN_BILINGUAL_IMPORT;
+    use thoixao_lib::commands::segment::TRANSLATION_ORIGIN_BILINGUAL_IMPORT;
 
     let root = temp_dir("origin-kept");
     let opened = create_work_from_text(&root, "Duyet nguyen van", "zh", "", "一。二。".to_owned())
@@ -6079,7 +6079,7 @@ fn reviewing_a_sentence_word_for_word_keeps_the_baseline_origin() {
 /// thời điểm chúng chạy — chỉ mốc **lúc nạp** mới trả lời đúng.
 #[test]
 fn typing_and_undoing_back_to_the_mark_counts_as_untouched() {
-    use auratranslate_lib::commands::segment::TRANSLATION_ORIGIN_OTHER;
+    use thoixao_lib::commands::segment::TRANSLATION_ORIGIN_OTHER;
 
     let root = temp_dir("origin-undo");
     let opened = create_work_from_text(&root, "Hoan tac", "zh", "", "一。二。".to_owned())
@@ -6138,7 +6138,7 @@ fn typing_and_undoing_back_to_the_mark_counts_as_untouched() {
 /// Chạy đỏ-rồi-xanh: bỏ `.trim()` ở một trong hai vế của `segment.rs`, ca này phải ĐỎ.
 #[test]
 fn a_stray_invisible_space_is_not_an_edit() {
-    use auratranslate_lib::commands::segment::TRANSLATION_ORIGIN_OTHER;
+    use thoixao_lib::commands::segment::TRANSLATION_ORIGIN_OTHER;
 
     let root = temp_dir("origin-nbsp");
     let opened = create_work_from_text(
@@ -6194,7 +6194,7 @@ fn a_stray_invisible_space_is_not_an_edit() {
 /// `segment.rs`, this case must go red.
 #[test]
 fn text_that_differs_only_by_unicode_normalization_form_keeps_the_baseline_origin() {
-    use auratranslate_lib::commands::segment::TRANSLATION_ORIGIN_OTHER;
+    use thoixao_lib::commands::segment::TRANSLATION_ORIGIN_OTHER;
 
     let root = temp_dir("origin-nfc-nfd");
     let opened = create_work_from_text(&root, "Chuan hoa Unicode", "zh", "", "一。二。".to_owned())
@@ -6250,7 +6250,7 @@ fn text_that_differs_only_by_unicode_normalization_form_keeps_the_baseline_origi
 /// truyền một mốc **sai**.
 #[test]
 fn re_confirming_an_already_signed_segment_leaves_the_origin_alone() {
-    use auratranslate_lib::commands::segment::TRANSLATION_ORIGIN_OTHER;
+    use thoixao_lib::commands::segment::TRANSLATION_ORIGIN_OTHER;
 
     let root = temp_dir("origin-noop");
     let opened = create_work_from_text(&root, "Ky lai", "zh", "", "一。二。".to_owned())
@@ -6299,7 +6299,7 @@ fn re_confirming_an_already_signed_segment_leaves_the_origin_alone() {
 /// phải `self` mà lượt ký thứ hai vừa ghi xuống `translation_origin`.
 #[test]
 fn re_signing_after_an_edit_and_an_undo_uses_the_baseline_origin() {
-    use auratranslate_lib::commands::segment::{
+    use thoixao_lib::commands::segment::{
         TRANSLATION_ORIGIN_BILINGUAL_IMPORT, TRANSLATION_ORIGIN_SELF,
     };
 
@@ -6384,7 +6384,7 @@ fn re_signing_after_an_edit_and_an_undo_uses_the_baseline_origin() {
 /// Chạy đỏ-rồi-xanh: gỡ `|| translation_origin.is_empty()` khỏi `confirm_segment`, ca này ĐỎ.
 #[test]
 fn a_signed_sentence_can_never_be_left_claiming_it_has_no_translation() {
-    use auratranslate_lib::commands::segment::TRANSLATION_ORIGIN_SELF;
+    use thoixao_lib::commands::segment::TRANSLATION_ORIGIN_SELF;
 
     let root = temp_dir("origin-sentinel");
     let opened = create_work_from_text(&root, "Ban nhap chua ky", "zh", "", "一。二。".to_owned())
@@ -6466,7 +6466,7 @@ fn a_freshly_imported_chapter_starts_with_no_translation_origin() {
 /// fixture chép tay trôi khỏi hằng thật ở đúng story mà hằng thật đổi.
 #[test]
 fn a_project_database_at_version_ten_backfills_the_origin_only_for_signed_rows() {
-    use auratranslate_lib::commands::segment::TRANSLATION_ORIGIN_SELF;
+    use thoixao_lib::commands::segment::TRANSLATION_ORIGIN_SELF;
 
     let dir = temp_dir("v10-backfills-origin");
     let db = dir.join("project.db");
@@ -6588,8 +6588,8 @@ fn a_project_database_at_version_ten_backfills_the_origin_only_for_signed_rows()
 /// Trung, tức ca thường nhất của sản phẩm.
 #[test]
 fn merging_joins_chinese_sources_without_a_space_and_every_other_language_with_one() {
-    use auratranslate_lib::core::segment::paragraph::ParagraphFlags;
-    use auratranslate_lib::core::segment::regroup::{SegmentPart, merge};
+    use thoixao_lib::core::segment::paragraph::ParagraphFlags;
+    use thoixao_lib::core::segment::regroup::{SegmentPart, merge};
 
     let parts = [
         SegmentPart {
@@ -6651,8 +6651,8 @@ fn merging_joins_chinese_sources_without_a_space_and_every_other_language_with_o
 /// đúng, và không cổng nào đọc `target_text`. Một lỗi im lặng hoàn hảo.
 #[test]
 fn merging_never_manufactures_whitespace_the_user_never_typed() {
-    use auratranslate_lib::core::segment::paragraph::ParagraphFlags;
-    use auratranslate_lib::core::segment::regroup::{SegmentPart, merge};
+    use thoixao_lib::core::segment::paragraph::ParagraphFlags;
+    use thoixao_lib::core::segment::regroup::{SegmentPart, merge};
 
     let da_dich = SegmentPart {
         source_text: "他走了。",
@@ -6704,8 +6704,8 @@ fn merging_never_manufactures_whitespace_the_user_never_typed() {
 /// ⚠️ Chiều này **ngược** AD-47 ④ ở ca bất đồng, và ca kế tiếp canh chính chỗ đó.
 #[test]
 fn merging_carries_the_omitted_flag_from_any_piece_not_from_all_of_them() {
-    use auratranslate_lib::core::segment::paragraph::ParagraphFlags;
-    use auratranslate_lib::core::segment::regroup::{SegmentPart, merge};
+    use thoixao_lib::core::segment::paragraph::ParagraphFlags;
+    use thoixao_lib::core::segment::regroup::{SegmentPart, merge};
 
     let base = SegmentPart {
         source_text: "x",
@@ -6740,8 +6740,8 @@ fn merging_carries_the_omitted_flag_from_any_piece_not_from_all_of_them() {
 /// "sửa" nó thành `self` — đó là luật, không phải một lỗi.
 #[test]
 fn merging_keeps_a_unanimous_origin_and_falls_back_to_other_on_any_disagreement() {
-    use auratranslate_lib::core::segment::paragraph::ParagraphFlags;
-    use auratranslate_lib::core::segment::regroup::{ORIGIN_OTHER, SegmentPart, merge};
+    use thoixao_lib::core::segment::paragraph::ParagraphFlags;
+    use thoixao_lib::core::segment::regroup::{ORIGIN_OTHER, SegmentPart, merge};
 
     let part = |pair_origin: &'static str| SegmentPart {
         source_text: "x",
@@ -6787,7 +6787,7 @@ fn merging_keeps_a_unanimous_origin_and_falls_back_to_other_on_any_disagreement(
 /// Nhóm **rỗng** ⇒ `None`, ở cả hai luật cùng lúc.
 #[test]
 fn merging_an_empty_group_invents_nothing() {
-    use auratranslate_lib::core::segment::regroup::merge;
+    use thoixao_lib::core::segment::regroup::merge;
 
     assert_eq!(
         merge(&[], "zh"),
@@ -6803,8 +6803,8 @@ fn merging_an_empty_group_invents_nothing() {
 /// *"tôi đã dịch câu này"* + `target_text` rỗng.
 #[test]
 fn splitting_gives_the_tail_piece_no_translation_and_therefore_no_origin() {
-    use auratranslate_lib::core::segment::paragraph::ParagraphFlags;
-    use auratranslate_lib::core::segment::regroup::{ORIGIN_NONE, SegmentPart, split_at};
+    use thoixao_lib::core::segment::paragraph::ParagraphFlags;
+    use thoixao_lib::core::segment::regroup::{ORIGIN_NONE, SegmentPart, split_at};
 
     let part = SegmentPart {
         source_text: "Mr. Smith den.",
@@ -6872,8 +6872,8 @@ fn splitting_gives_the_tail_piece_no_translation_and_therefore_no_origin() {
 /// webview, nên nó là chỗ duy nhất phải chịu được một số bất kỳ.
 #[test]
 fn splitting_counts_characters_not_bytes_and_refuses_a_cut_that_leaves_an_empty_piece() {
-    use auratranslate_lib::core::segment::paragraph::ParagraphFlags;
-    use auratranslate_lib::core::segment::regroup::{SegmentPart, split_at};
+    use thoixao_lib::core::segment::paragraph::ParagraphFlags;
+    use thoixao_lib::core::segment::regroup::{SegmentPart, split_at};
 
     // "他走了。" = 4 ký tự, **12 byte**. Một chỉ số byte ở đây rơi giữa một ký tự.
     let part = SegmentPart {
@@ -6910,8 +6910,8 @@ fn splitting_counts_characters_not_bytes_and_refuses_a_cut_that_leaves_an_empty_
 /// **cuối** giữ cặp cờ; ④ thứ tự bấm chuột của người dùng không phải thứ tự trong câu.
 #[test]
 fn splitting_at_many_cuts_makes_one_piece_more_than_the_cuts_in_a_single_pass() {
-    use auratranslate_lib::core::segment::paragraph::ParagraphFlags;
-    use auratranslate_lib::core::segment::regroup::{ORIGIN_NONE, SegmentPart, split_at};
+    use thoixao_lib::core::segment::paragraph::ParagraphFlags;
+    use thoixao_lib::core::segment::regroup::{ORIGIN_NONE, SegmentPart, split_at};
 
     // 12 ky tu: 他走了。她来了。我看见。
     let part = SegmentPart {
@@ -6985,8 +6985,8 @@ fn splitting_at_many_cuts_makes_one_piece_more_than_the_cuts_in_a_single_pass() 
 /// một `id` mới, lịch sử rỗng, không một ký tự nào đổi.
 #[test]
 fn splitting_refuses_duplicate_cuts_and_an_empty_cut_list() {
-    use auratranslate_lib::core::segment::paragraph::ParagraphFlags;
-    use auratranslate_lib::core::segment::regroup::{SegmentPart, split_at};
+    use thoixao_lib::core::segment::paragraph::ParagraphFlags;
+    use thoixao_lib::core::segment::regroup::{SegmentPart, split_at};
 
     let part = SegmentPart {
         source_text: "他走了。她来了。",
@@ -7026,8 +7026,8 @@ fn splitting_refuses_duplicate_cuts_and_an_empty_cut_list() {
 /// chỗ và **không cổng nào** canh chúng khớp nhau. Ca này là cái canh đó.
 #[test]
 fn the_two_origin_constants_of_the_pure_layer_match_the_command_layer_verbatim() {
-    use auratranslate_lib::commands::segment::{TRANSLATION_ORIGIN_NONE, TRANSLATION_ORIGIN_OTHER};
-    use auratranslate_lib::core::segment::regroup::{ORIGIN_NONE, ORIGIN_OTHER};
+    use thoixao_lib::commands::segment::{TRANSLATION_ORIGIN_NONE, TRANSLATION_ORIGIN_OTHER};
+    use thoixao_lib::core::segment::regroup::{ORIGIN_NONE, ORIGIN_OTHER};
 
     assert_eq!(
         ORIGIN_OTHER, TRANSLATION_ORIGIN_OTHER,
@@ -7054,7 +7054,7 @@ fn the_two_origin_constants_of_the_pure_layer_match_the_command_layer_verbatim()
     reason = "fixture shape local to this test file"
 )]
 fn hang_tho(
-    opened: &auratranslate_lib::commands::project::OpenWork,
+    opened: &thoixao_lib::commands::project::OpenWork,
 ) -> Vec<(i64, i64, String, String, bool, bool, bool, String, bool)> {
     opened
         .store
@@ -7094,7 +7094,7 @@ fn hang_tho(
 /// trước khi cho về hưu — và lượt chụp đó phá AC3 theo một cách đọc rất giống một tính năng.
 #[test]
 fn merging_retires_both_rows_and_creates_one_unconfirmed_row_with_an_empty_history() {
-    use auratranslate_lib::commands::segment::{
+    use thoixao_lib::commands::segment::{
         SegmentTargetEdit, confirm_segment, merge_segments, save_segment_targets,
     };
 
@@ -7172,7 +7172,7 @@ fn merging_retires_both_rows_and_creates_one_unconfirmed_row_with_an_empty_histo
 /// đóng được vế đó, và đây là ca đóng nó.
 #[test]
 fn the_history_of_a_genuinely_retired_segment_still_reads_back_after_a_real_merge() {
-    use auratranslate_lib::commands::segment::{
+    use thoixao_lib::commands::segment::{
         SegmentTargetEdit, confirm_segment, merge_segments, save_segment_targets,
     };
 
@@ -7223,7 +7223,7 @@ fn the_history_of_a_genuinely_retired_segment_still_reads_back_after_a_real_merg
 /// cũ ở cuối dãy sẽ đáp xuống sai chỗ.
 #[test]
 fn merging_renumbers_the_living_rows_from_one_and_parks_the_retired_ones_at_the_group_head() {
-    use auratranslate_lib::commands::segment::merge_segments;
+    use thoixao_lib::commands::segment::merge_segments;
 
     let root = temp_dir("2-8-ord");
     let opened = create_work_from_text(&root, "2.8 ord", "zh", "", "一。二。三。四。".to_owned())
@@ -7257,7 +7257,7 @@ fn merging_renumbers_the_living_rows_from_one_and_parks_the_retired_ones_at_the_
 /// kết đoạn theo **mảnh cuối** với mọi mảnh trước **tắt cả hai cột**.
 #[test]
 fn splitting_retires_the_source_row_and_creates_the_pieces_in_reading_order() {
-    use auratranslate_lib::commands::segment::{set_segment_paragraph_end, split_segment};
+    use thoixao_lib::commands::segment::{set_segment_paragraph_end, split_segment};
 
     let root = temp_dir("2-8-split");
     let opened = create_work_from_text(
@@ -7324,7 +7324,7 @@ fn splitting_retires_the_source_row_and_creates_the_pieces_in_reading_order() {
 /// **AD-37 ca ①** — gộp hai câu **CUỐI Chương**: cặp cờ của hàng mới **TẮT cả hai**, luôn luôn.
 #[test]
 fn merging_the_last_two_sentences_of_a_chapter_ends_no_paragraph_in_either_column() {
-    use auratranslate_lib::commands::segment::{merge_segments, set_segment_paragraph_end};
+    use thoixao_lib::commands::segment::{merge_segments, set_segment_paragraph_end};
 
     let root = temp_dir("2-8-cuoi");
     let opened = create_work_from_text(&root, "2.8 cuoi", "zh", "", "一。二。三。".to_owned())
@@ -7362,7 +7362,7 @@ fn merging_the_last_two_sentences_of_a_chapter_ends_no_paragraph_in_either_colum
 /// dùng đi sửa nhầm chỗ.
 #[test]
 fn every_refusal_of_merge_and_split_carries_its_own_message_key() {
-    use auratranslate_lib::commands::segment::{merge_segments, split_segment};
+    use thoixao_lib::commands::segment::{merge_segments, split_segment};
 
     let root = temp_dir("2-8-tu-choi");
     let opened = create_work_from_text(&root, "2.8 tu choi", "zh", "", "一。二。".to_owned())
@@ -7431,7 +7431,7 @@ fn every_refusal_of_merge_and_split_carries_its_own_message_key() {
 /// phạm nó **không cổng nào đỏ**.
 #[test]
 fn neither_merge_nor_split_ever_writes_a_segment_version_row() {
-    use auratranslate_lib::commands::segment::{
+    use thoixao_lib::commands::segment::{
         SegmentTargetEdit, confirm_segment, merge_segments, save_segment_targets, split_segment,
     };
 
@@ -7450,7 +7450,7 @@ fn neither_merge_nor_split_ever_writes_a_segment_version_row() {
     .expect("ghi ban dich");
     confirm_segment(Some(&opened), 1).expect("xac nhan -- luot DUY NHAT duoc phep sinh version");
 
-    let dem = |opened: &auratranslate_lib::commands::project::OpenWork| -> i64 {
+    let dem = |opened: &thoixao_lib::commands::project::OpenWork| -> i64 {
         opened
             .store
             .read(|conn| conn.query_row("SELECT COUNT(*) FROM segment_version", [], |r| r.get(0)))
@@ -7486,7 +7486,7 @@ fn neither_merge_nor_split_ever_writes_a_segment_version_row() {
 /// đường ghi thật sinh ra đúng thứ bộ lọc đang chờ.
 #[test]
 fn the_grid_stops_showing_a_row_the_moment_a_real_merge_or_split_retires_it() {
-    use auratranslate_lib::commands::segment::{merge_segments, split_segment};
+    use thoixao_lib::commands::segment::{merge_segments, split_segment};
 
     let root = temp_dir("2-8-loc-luoi");
     let opened = create_work_from_text(&root, "2.8 loc", "zh", "", "一。二。三。".to_owned())
@@ -7607,7 +7607,7 @@ fn the_grid_stops_showing_a_row_the_moment_a_real_merge_or_split_retires_it() {
 /// segment vai": vai KHÔNG nhân bản, một hàng mới không thừa kế vai của câu cũ.
 #[test]
 fn a_row_born_from_regroup_has_every_column_set_on_purpose_not_by_default() {
-    use auratranslate_lib::commands::segment::{
+    use thoixao_lib::commands::segment::{
         SegmentTargetEdit, TRANSLATION_ORIGIN_SELF, confirm_segment, merge_segments,
         save_segment_targets,
     };
@@ -7716,7 +7716,7 @@ fn a_row_born_from_regroup_has_every_column_set_on_purpose_not_by_default() {
 /// `target_text`/`translation_origin` RỖNG — không một cột nào rơi về `DEFAULT` ngoài ý muốn.
 #[test]
 fn a_row_born_from_split_has_every_column_set_on_purpose_not_by_default() {
-    use auratranslate_lib::commands::segment::TRANSLATION_ORIGIN_SELF;
+    use thoixao_lib::commands::segment::TRANSLATION_ORIGIN_SELF;
 
     let root = temp_dir("split-cot-14-column");
     let opened = create_work_from_text(&root, "Cot split", "zh", "", "一二三四。".to_owned())
@@ -7883,7 +7883,7 @@ fn a_saved_chapter_position_is_reported_back_as_caret_segment_id_and_a_second_sa
 /// đoán (không được trả một id mà lưới không dựng ô cho).
 #[test]
 fn a_position_pointing_at_a_retired_segment_falls_back_to_the_first_living_segment() {
-    use auratranslate_lib::commands::segment::split_segment;
+    use thoixao_lib::commands::segment::split_segment;
 
     let root = temp_dir("5-7-position-retired");
     let opened = create_work_from_text(
@@ -8154,7 +8154,7 @@ fn a_split_moves_the_remembered_position_row_to_the_new_chapter() {
 // -- đúng khuôn I/O Matrix của Story 5.11 ("câu 2 và 4 mang is_target_paragraph_end = 1").
 
 /// Ids theo đúng thứ tự `(ord, id)` -- cùng thứ tự mà `read_reading_run` phải giữ.
-fn ordered_ids(open: &auratranslate_lib::commands::project::OpenWork) -> Vec<i64> {
+fn ordered_ids(open: &thoixao_lib::commands::project::OpenWork) -> Vec<i64> {
     open.store
         .read(|conn| {
             let mut stmt = conn.prepare("SELECT id FROM segment ORDER BY ord, id")?;
@@ -8164,7 +8164,7 @@ fn ordered_ids(open: &auratranslate_lib::commands::project::OpenWork) -> Vec<i64
         .expect("doc danh sach id segment that bai")
 }
 
-fn set_omitted(open: &auratranslate_lib::commands::project::OpenWork, ids: &[i64]) {
+fn set_omitted(open: &thoixao_lib::commands::project::OpenWork, ids: &[i64]) {
     for &id in ids {
         open.store
             .write(move |tx: &Transaction<'_>| {
@@ -8179,14 +8179,14 @@ fn set_omitted(open: &auratranslate_lib::commands::project::OpenWork, ids: &[i64
 /// nhóm gom đoạn (kế thừa từ Story 5.11) phải đặt trạng thái này TRƯỚC khi gọi
 /// `read_reading_run`. Đi qua `set_chapter_status` — đường DUY NHẤT ghi `chapter.status`
 /// (Code Map của story), không một `UPDATE` tay.
-fn make_done(open: &mut auratranslate_lib::commands::project::OpenWork, chapter_id: i64) {
+fn make_done(open: &mut thoixao_lib::commands::project::OpenWork, chapter_id: i64) {
     translate_every_segment(open);
     set_chapter_status(Some(open), chapter_id, "done").expect("dat trang thai done that bai");
 }
 
 /// Gives every segment still without a translation a non-empty `target_text`, so a grouping
 /// fixture reads as paragraphs instead of an untranslated block.
-fn translate_every_segment(open: &auratranslate_lib::commands::project::OpenWork) {
+fn translate_every_segment(open: &thoixao_lib::commands::project::OpenWork) {
     open.store
         .write(|tx: &Transaction<'_>| {
             tx.execute(
@@ -8198,7 +8198,7 @@ fn translate_every_segment(open: &auratranslate_lib::commands::project::OpenWork
 }
 
 fn set_target_directly(
-    open: &auratranslate_lib::commands::project::OpenWork,
+    open: &thoixao_lib::commands::project::OpenWork,
     segment_id: i64,
     target: &str,
 ) {
@@ -8215,16 +8215,14 @@ fn set_target_directly(
 
 /// The `Paragraph` blocks of a chapter, in order.
 fn paragraph_blocks(
-    chapter: &auratranslate_lib::commands::segment::ReadingChapter,
-) -> Vec<&Vec<auratranslate_lib::commands::segment::ReadingSegment>> {
+    chapter: &thoixao_lib::commands::segment::ReadingChapter,
+) -> Vec<&Vec<thoixao_lib::commands::segment::ReadingSegment>> {
     chapter
         .blocks
         .iter()
         .filter_map(|block| match block {
-            auratranslate_lib::commands::segment::ReadingBlock::Paragraph { segments } => {
-                Some(segments)
-            }
-            auratranslate_lib::commands::segment::ReadingBlock::Untranslated { .. } => None,
+            thoixao_lib::commands::segment::ReadingBlock::Paragraph { segments } => Some(segments),
+            thoixao_lib::commands::segment::ReadingBlock::Untranslated { .. } => None,
         })
         .collect()
 }
@@ -8232,17 +8230,17 @@ fn paragraph_blocks(
 /// Every block as `P[index…]` or `U[index…]` (1-based positions in `ordered_ids`).
 fn block_shapes(
     ids: &[i64],
-    chapter: &auratranslate_lib::commands::segment::ReadingChapter,
+    chapter: &thoixao_lib::commands::segment::ReadingChapter,
 ) -> Vec<(char, Vec<usize>)> {
     let pos = |id: i64| ids.iter().position(|&x| x == id).expect("id la thanh vien") + 1;
     chapter
         .blocks
         .iter()
         .map(|block| match block {
-            auratranslate_lib::commands::segment::ReadingBlock::Paragraph { segments } => {
+            thoixao_lib::commands::segment::ReadingBlock::Paragraph { segments } => {
                 ('P', segments.iter().map(|s| pos(s.id)).collect())
             }
-            auratranslate_lib::commands::segment::ReadingBlock::Untranslated { segment_ids } => {
+            thoixao_lib::commands::segment::ReadingBlock::Untranslated { segment_ids } => {
                 ('U', segment_ids.iter().map(|&id| pos(id)).collect())
             }
         })
@@ -8255,7 +8253,7 @@ fn block_shapes(
 /// — đúng cách bộ ca của Story 5.4 đã dựng ca tương tự ("Ca hợp đồng dựng trạng thái đó bằng
 /// SQL trực tiếp").
 fn set_chapter_status_raw(
-    open: &auratranslate_lib::commands::project::OpenWork,
+    open: &thoixao_lib::commands::project::OpenWork,
     chapter_id: i64,
     status: &str,
 ) {
@@ -8274,7 +8272,7 @@ fn set_chapter_status_raw(
 /// "câu đã xác nhận"/"câu chưa xác nhận" mà không phải lo điều kiện `target_text` không rỗng
 /// của `confirm_segment` (AC13/AC14 của Story 2.7, không liên quan gì tới story này).
 fn set_segment_status_directly(
-    open: &auratranslate_lib::commands::project::OpenWork,
+    open: &thoixao_lib::commands::project::OpenWork,
     segment_id: i64,
     status: &str,
 ) {
@@ -8291,10 +8289,7 @@ fn set_segment_status_directly(
 
 /// **THÊM Story 5.12.** Xoá hẳn một hàng `chapter` bằng SQL TRỰC TIẾP — dựng ca "hàng Chương
 /// biến mất" của §I/O Matrix; không đường sản phẩm nào xoá Chương hôm nay.
-fn delete_chapter_row_directly(
-    open: &auratranslate_lib::commands::project::OpenWork,
-    chapter_id: i64,
-) {
+fn delete_chapter_row_directly(open: &thoixao_lib::commands::project::OpenWork, chapter_id: i64) {
     open.store
         .write(move |tx: &Transaction<'_>| {
             tx.execute("DELETE FROM chapter WHERE id = ?1", [chapter_id])
@@ -8307,7 +8302,7 @@ fn delete_chapter_row_directly(
 /// của id, không giá trị `id` tuyệt đối (id là `AUTOINCREMENT`, khác nhau giữa các Tác phẩm).
 fn paragraph_shapes(
     ids: &[i64],
-    chapter: &auratranslate_lib::commands::segment::ReadingChapter,
+    chapter: &thoixao_lib::commands::segment::ReadingChapter,
 ) -> Vec<Vec<usize>> {
     paragraph_blocks(chapter)
         .into_iter()
@@ -8493,7 +8488,7 @@ fn reading_a_run_without_an_open_work_fails_with_work_none_open() {
 fn open_reading_fixture_with_blanks(
     tag: &str,
     blank: &[(usize, &str)],
-) -> (auratranslate_lib::commands::project::OpenWork, Vec<i64>) {
+) -> (thoixao_lib::commands::project::OpenWork, Vec<i64>) {
     let root = temp_dir(tag);
     let mut opened = create_work_from_text(
         &root,
@@ -8512,7 +8507,7 @@ fn open_reading_fixture_with_blanks(
     (opened, ids)
 }
 
-fn finish_reading_fixture(opened: auratranslate_lib::commands::project::OpenWork) {
+fn finish_reading_fixture(opened: thoixao_lib::commands::project::OpenWork) {
     let dir = opened.dir.clone();
     drop(opened);
     cleanup(&dir);
@@ -9292,7 +9287,7 @@ fn bench_reading_run_over_five_thousand_chapters() {
             let chapter_ids = {
                 let mut stmt = tx.prepare("SELECT id, ord FROM chapter ORDER BY ord, id")?;
                 stmt.query_map([], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?)))?
-                    .collect::<auratranslate_lib::core::store::SqlResult<Vec<_>>>()?
+                    .collect::<thoixao_lib::core::store::SqlResult<Vec<_>>>()?
             };
             assert_eq!(
                 chapter_ids.len(),
@@ -9371,12 +9366,12 @@ fn bench_reading_run_over_five_thousand_chapters() {
             .iter()
             .flat_map(|chapter| &chapter.blocks)
             .map(|block| match block {
-                auratranslate_lib::commands::segment::ReadingBlock::Paragraph { segments } => {
+                thoixao_lib::commands::segment::ReadingBlock::Paragraph { segments } => {
                     segments.len()
                 }
-                auratranslate_lib::commands::segment::ReadingBlock::Untranslated {
-                    segment_ids,
-                } => segment_ids.len(),
+                thoixao_lib::commands::segment::ReadingBlock::Untranslated { segment_ids } => {
+                    segment_ids.len()
+                }
             })
             .sum();
         assert_eq!(run.chapters.len(), CHAPTERS, "full-run phải trả đủ Chương");
@@ -9404,8 +9399,8 @@ fn bench_reading_run_over_five_thousand_chapters() {
     {
         let raw = export_root.to_string_lossy();
         assert!(
-            raw.contains("auratranslate-nfr-bench-"),
-            "đích export phải là HOME nháp có marker auratranslate-nfr-bench-, nhận {raw}"
+            raw.contains("thoixao-nfr-bench-"),
+            "đích export phải là HOME nháp có marker thoixao-nfr-bench-, nhận {raw}"
         );
         if export_root.exists() {
             assert!(
@@ -9492,8 +9487,8 @@ fn splitting_chapters_before_decoding_reproduces_the_ad_39_symptom_exactly_one_c
         bilingual_has_header: false,
         bilingual_regroupings: Vec::new(),
         bilingual_mismatched_rows:
-            auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
-        bilingual_unit: auratranslate_lib::core::segment::bilingual::BilingualUnit::Sentence,
+            thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        bilingual_unit: thoixao_lib::core::segment::bilingual::BilingualUnit::Sentence,
     };
 
     let outcome = run_import_with_order(&wrong_order, input)
@@ -9547,8 +9542,8 @@ fn splitting_chapters_after_decoding_finds_the_pattern_and_produces_n_chapters()
         bilingual_has_header: false,
         bilingual_regroupings: Vec::new(),
         bilingual_mismatched_rows:
-            auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
-        bilingual_unit: auratranslate_lib::core::segment::bilingual::BilingualUnit::Sentence,
+            thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        bilingual_unit: thoixao_lib::core::segment::bilingual::BilingualUnit::Sentence,
     };
 
     let outcome =
@@ -9613,8 +9608,8 @@ fn an_already_text_shape_skips_the_transcode_half_of_the_decode_step() {
         bilingual_has_header: false,
         bilingual_regroupings: Vec::new(),
         bilingual_mismatched_rows:
-            auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
-        bilingual_unit: auratranslate_lib::core::segment::bilingual::BilingualUnit::Sentence,
+            thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        bilingual_unit: thoixao_lib::core::segment::bilingual::BilingualUnit::Sentence,
     };
 
     let outcome = run_import(input).expect("hình dạng AlreadyText không được lỗi");
@@ -9666,8 +9661,8 @@ fn an_already_chapters_shape_skips_chapter_splitting_and_keeps_the_input_unit_co
         bilingual_has_header: false,
         bilingual_regroupings: Vec::new(),
         bilingual_mismatched_rows:
-            auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
-        bilingual_unit: auratranslate_lib::core::segment::bilingual::BilingualUnit::Sentence,
+            thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        bilingual_unit: thoixao_lib::core::segment::bilingual::BilingualUnit::Sentence,
     };
 
     let outcome = run_import(input).expect("hình dạng đã-chia-Chương không được lỗi");
@@ -9706,8 +9701,8 @@ fn a_single_element_chapters_shape_is_not_split_even_though_its_length_matches_a
         bilingual_has_header: false,
         bilingual_regroupings: Vec::new(),
         bilingual_mismatched_rows:
-            auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
-        bilingual_unit: auratranslate_lib::core::segment::bilingual::BilingualUnit::Sentence,
+            thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        bilingual_unit: thoixao_lib::core::segment::bilingual::BilingualUnit::Sentence,
     };
 
     let outcome = run_import(input).expect("hình dạng đã-chia-Chương (1 phần tử) không được lỗi");
@@ -9740,8 +9735,8 @@ fn an_empty_chapter_pattern_is_a_no_op_for_decoded_text() {
         bilingual_has_header: false,
         bilingual_regroupings: Vec::new(),
         bilingual_mismatched_rows:
-            auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
-        bilingual_unit: auratranslate_lib::core::segment::bilingual::BilingualUnit::Sentence,
+            thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        bilingual_unit: thoixao_lib::core::segment::bilingual::BilingualUnit::Sentence,
     };
     let outcome = run_import(input).expect("mẫu rỗng không được lỗi");
     assert_eq!(outcome.chapters.len(), 1);
@@ -9779,8 +9774,8 @@ fn an_empty_chapter_pattern_is_a_no_op_for_raw_bytes_too() {
         bilingual_has_header: false,
         bilingual_regroupings: Vec::new(),
         bilingual_mismatched_rows:
-            auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
-        bilingual_unit: auratranslate_lib::core::segment::bilingual::BilingualUnit::Sentence,
+            thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        bilingual_unit: thoixao_lib::core::segment::bilingual::BilingualUnit::Sentence,
     };
     let outcome = run_import_with_order(&wrong_order, input).expect("mẫu rỗng không được lỗi");
     assert_eq!(outcome.chapters.len(), 1);
@@ -9811,8 +9806,8 @@ fn splitting_by_position_keeps_the_matched_title_line_at_the_front_of_each_new_c
         bilingual_has_header: false,
         bilingual_regroupings: Vec::new(),
         bilingual_mismatched_rows:
-            auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
-        bilingual_unit: auratranslate_lib::core::segment::bilingual::BilingualUnit::Sentence,
+            thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        bilingual_unit: thoixao_lib::core::segment::bilingual::BilingualUnit::Sentence,
     };
 
     let outcome = run_import(input).expect("mau regex hop le khong duoc loi");
@@ -9867,8 +9862,8 @@ fn a_literal_pattern_matching_three_times_yields_three_chapters_each_starting_wi
         bilingual_has_header: false,
         bilingual_regroupings: Vec::new(),
         bilingual_mismatched_rows:
-            auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
-        bilingual_unit: auratranslate_lib::core::segment::bilingual::BilingualUnit::Sentence,
+            thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        bilingual_unit: thoixao_lib::core::segment::bilingual::BilingualUnit::Sentence,
     };
 
     let outcome = run_import(input).expect("mau literal hop le khong duoc loi");
@@ -9914,8 +9909,8 @@ fn text_before_the_first_match_becomes_its_own_untitled_chapter_instead_of_being
         bilingual_has_header: false,
         bilingual_regroupings: Vec::new(),
         bilingual_mismatched_rows:
-            auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
-        bilingual_unit: auratranslate_lib::core::segment::bilingual::BilingualUnit::Sentence,
+            thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        bilingual_unit: thoixao_lib::core::segment::bilingual::BilingualUnit::Sentence,
     };
 
     let outcome = run_import(input).expect("mau regex hop le khong duoc loi");
@@ -9960,8 +9955,8 @@ fn a_zero_length_regex_chapter_pattern_is_filtered_at_the_source_and_yields_one_
         bilingual_has_header: false,
         bilingual_regroupings: Vec::new(),
         bilingual_mismatched_rows:
-            auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
-        bilingual_unit: auratranslate_lib::core::segment::bilingual::BilingualUnit::Sentence,
+            thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        bilingual_unit: thoixao_lib::core::segment::bilingual::BilingualUnit::Sentence,
     };
     let outcome = run_import(input).expect("mau khop do dai 0 khong duoc la loi");
     assert_eq!(
@@ -9989,8 +9984,8 @@ fn a_pattern_matching_nothing_yields_exactly_one_untitled_chapter_not_an_error()
         bilingual_has_header: false,
         bilingual_regroupings: Vec::new(),
         bilingual_mismatched_rows:
-            auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
-        bilingual_unit: auratranslate_lib::core::segment::bilingual::BilingualUnit::Sentence,
+            thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        bilingual_unit: thoixao_lib::core::segment::bilingual::BilingualUnit::Sentence,
     };
     let outcome = run_import(input).expect("mau khong khop khong duoc la loi");
     assert_eq!(outcome.chapters.len(), 1);
@@ -10024,8 +10019,8 @@ fn a_chapter_piece_collapsed_to_a_single_line_by_normalization_has_no_title() {
         bilingual_has_header: false,
         bilingual_regroupings: Vec::new(),
         bilingual_mismatched_rows:
-            auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
-        bilingual_unit: auratranslate_lib::core::segment::bilingual::BilingualUnit::Sentence,
+            thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        bilingual_unit: thoixao_lib::core::segment::bilingual::BilingualUnit::Sentence,
     };
     let outcome = run_import(input).expect("mau literal hop le khong duoc loi");
 
@@ -10072,8 +10067,8 @@ fn a_chapter_piece_with_a_blank_line_separator_keeps_its_title() {
         bilingual_has_header: false,
         bilingual_regroupings: Vec::new(),
         bilingual_mismatched_rows:
-            auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
-        bilingual_unit: auratranslate_lib::core::segment::bilingual::BilingualUnit::Sentence,
+            thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        bilingual_unit: thoixao_lib::core::segment::bilingual::BilingualUnit::Sentence,
     };
     let outcome = run_import(input).expect("mau literal hop le khong duoc loi");
 
@@ -10118,8 +10113,8 @@ fn a_regex_chapter_pattern_never_runs_against_undecoded_bytes() {
         bilingual_has_header: false,
         bilingual_regroupings: Vec::new(),
         bilingual_mismatched_rows:
-            auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
-        bilingual_unit: auratranslate_lib::core::segment::bilingual::BilingualUnit::Sentence,
+            thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        bilingual_unit: thoixao_lib::core::segment::bilingual::BilingualUnit::Sentence,
     };
 
     let outcome = run_import_with_order(&wrong_order, input)
@@ -10152,8 +10147,8 @@ fn an_invalid_chapter_pattern_regex_propagates_an_error_instead_of_being_swallow
         bilingual_has_header: false,
         bilingual_regroupings: Vec::new(),
         bilingual_mismatched_rows:
-            auratranslate_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
-        bilingual_unit: auratranslate_lib::core::segment::bilingual::BilingualUnit::Sentence,
+            thoixao_lib::core::segment::bilingual::MismatchedRowPolicy::Refuse,
+        bilingual_unit: thoixao_lib::core::segment::bilingual::BilingualUnit::Sentence,
     };
 
     let err = run_import(input).expect_err(
@@ -10270,7 +10265,7 @@ fn fresh_pending_source() -> PendingImportSourceState {
 }
 
 fn read_chapter_source_text_6_3(
-    opened: &auratranslate_lib::commands::project::OpenWork,
+    opened: &thoixao_lib::commands::project::OpenWork,
     chapter_id: i64,
 ) -> String {
     opened
@@ -11698,12 +11693,12 @@ fn the_same_mid_sentence_bytes_normalize_differently_by_source_lang_through_rend
 // chưa tách" — `Files`/`Blob`/`import_files` N=1 — sống cạnh nhau vì chúng CÙNG một cơ chế
 // nạp): "N text files, no pattern" · "N files + pattern" · "One file" (Blob, N = 1, không đổi).
 
-fn cleanup_rule_matching(id: i64, pattern: &str) -> auratranslate_lib::core::cleanup::CleanupRule {
-    auratranslate_lib::core::cleanup::CleanupRule {
-        tier: auratranslate_lib::core::cleanup::CleanupRuleTier::Global,
+fn cleanup_rule_matching(id: i64, pattern: &str) -> thoixao_lib::core::cleanup::CleanupRule {
+    thoixao_lib::core::cleanup::CleanupRule {
+        tier: thoixao_lib::core::cleanup::CleanupRuleTier::Global,
         id,
         pattern: pattern.to_owned(),
-        kind: auratranslate_lib::core::cleanup::CleanupRuleKind::Literal,
+        kind: thoixao_lib::core::cleanup::CleanupRuleKind::Literal,
         enabled: true,
     }
 }
@@ -12185,8 +12180,8 @@ fn a_files_batch_whose_units_detect_different_encodings_reports_low_confidence()
     else {
         unreachable!()
     };
-    let ascii_verdict = auratranslate_lib::core::segment::encoding::detect(ascii_bytes_ref);
-    let gbk_verdict = auratranslate_lib::core::segment::encoding::detect(gbk_bytes_ref);
+    let ascii_verdict = thoixao_lib::core::segment::encoding::detect(ascii_bytes_ref);
+    let gbk_verdict = thoixao_lib::core::segment::encoding::detect(gbk_bytes_ref);
     assert_ne!(
         ascii_verdict.encoding, gbk_verdict.encoding,
         "tien de phep do: hai tep phai do ra hai bang ma THAT SU khac nhau"
@@ -12286,9 +12281,9 @@ fn a_files_batch_whose_units_all_agree_on_encoding_keeps_its_real_confidence() {
     let ChapterInput::RawBytes { bytes: b3, .. } = &unit_3 else {
         unreachable!()
     };
-    let v1 = auratranslate_lib::core::segment::encoding::detect(b1);
-    let v2 = auratranslate_lib::core::segment::encoding::detect(b2);
-    let v3 = auratranslate_lib::core::segment::encoding::detect(b3);
+    let v1 = thoixao_lib::core::segment::encoding::detect(b1);
+    let v2 = thoixao_lib::core::segment::encoding::detect(b2);
+    let v3 = thoixao_lib::core::segment::encoding::detect(b3);
     assert_eq!(
         v1.encoding, v2.encoding,
         "tien de phep do: ba tep phai dong thuan bang ma"
@@ -12314,7 +12309,7 @@ fn a_files_batch_whose_units_all_agree_on_encoding_keeps_its_real_confidence() {
 }
 
 fn read_target_and_status(
-    open: &auratranslate_lib::commands::project::OpenWork,
+    open: &thoixao_lib::commands::project::OpenWork,
     id: i64,
 ) -> (String, String) {
     open.store
@@ -12329,7 +12324,7 @@ fn read_target_and_status(
 }
 
 fn set_target_and_origin(
-    open: &auratranslate_lib::commands::project::OpenWork,
+    open: &thoixao_lib::commands::project::OpenWork,
     id: i64,
     text: &'static str,
     pair_origin: &'static str,
@@ -12345,7 +12340,7 @@ fn set_target_and_origin(
         .expect("dung fixture that bai");
 }
 
-fn retire_segment(open: &auratranslate_lib::commands::project::OpenWork, id: i64) {
+fn retire_segment(open: &thoixao_lib::commands::project::OpenWork, id: i64) {
     open.store
         .write(move |tx: &Transaction<'_>| {
             tx.execute(
@@ -12400,7 +12395,7 @@ fn confirming_with_an_origin_outside_the_catalogue_on_the_keep_branch_is_refused
     );
     assert_eq!(read_state(&opened, id), ("draft".to_owned(), 0));
 
-    let indexed = auratranslate_lib::core::library::indexer::IndexedWork {
+    let indexed = thoixao_lib::core::library::indexer::IndexedWork {
         work_id: opened.meta.work_id.clone(),
         atproj_path: opened.dir.clone(),
         name: opened.meta.name.clone(),
@@ -12415,11 +12410,8 @@ fn confirming_with_an_origin_outside_the_catalogue_on_the_keep_branch_is_refused
     };
     let dir = opened.dir.clone();
     drop(opened);
-    let reopened =
-        auratranslate_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
-            .expect_err(
-                "mot moc xuat xu ngoai danh muc tren dia chan viec mo Tac pham (AD-50 rule 1)",
-            );
+    let reopened = thoixao_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
+        .expect_err("mot moc xuat xu ngoai danh muc tren dia chan viec mo Tac pham (AD-50 rule 1)");
     assert_eq!(reopened.code(), "store.unknown_translation_origin");
 
     cleanup(&dir);
@@ -12500,7 +12492,7 @@ fn work_with_one_live_and_one_retired_segment(
     tag: &str,
 ) -> (
     PathBuf,
-    auratranslate_lib::commands::project::OpenWork,
+    thoixao_lib::commands::project::OpenWork,
     i64,
     i64,
     i64,
@@ -12593,7 +12585,7 @@ fn restoring_a_version_starts_a_not_started_chapter() {
     let oldest = versions.last().expect("phien ban cu nhat");
     opened
         .store
-        .write(|tx: &auratranslate_lib::core::store::Transaction<'_>| {
+        .write(|tx: &thoixao_lib::core::store::Transaction<'_>| {
             tx.execute("UPDATE chapter SET status = 'not_started'", [])
         })
         .expect("dat Chuong ve Chua bat dau");

@@ -8,11 +8,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::Duration;
 
-use auratranslate_lib::commands::config::put_config;
-use auratranslate_lib::commands::update::{UpdateCheckWire, open_release_page, run_update_check};
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::store::{Store, StoreSpec, Tuning};
-use auratranslate_lib::core::update::{self, UpdateError, Version};
+use thoixao_lib::commands::config::put_config;
+use thoixao_lib::commands::update::{UpdateCheckWire, open_release_page, run_update_check};
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::store::{Store, StoreSpec, Tuning};
+use thoixao_lib::core::update::{self, UpdateError, Version};
 
 #[path = "support/boundary_scan.rs"]
 #[allow(dead_code)] // shared module: not every helper is used in this file
@@ -23,7 +23,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir() -> PathBuf {
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-update-{}-{}",
+        "thoixao-update-{}-{}",
         std::process::id(),
         NEXT_DIR.fetch_add(1, Ordering::Relaxed)
     ));
@@ -93,7 +93,7 @@ fn releases(tags: &[(&str, bool, bool)]) -> String {
     format!("[{}]", items.join(","))
 }
 
-fn check(fake: &Fake) -> Result<UpdateCheckWire, auratranslate_lib::core::i18n::IpcError> {
+fn check(fake: &Fake) -> Result<UpdateCheckWire, thoixao_lib::core::i18n::IpcError> {
     let dir = temp_dir();
     let store = open_store(&dir);
     let out = run_update_check(Some(&store), &fake.base, "0.1.0");

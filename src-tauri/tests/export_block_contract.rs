@@ -6,25 +6,21 @@ use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::export::{
+use thoixao_lib::commands::export::{
     export_docx_one_block, export_docx_two_column, export_scope_summary,
 };
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
-use auratranslate_lib::core::docx::{DocxParsed, read_docx};
-use auratranslate_lib::core::export::ExportContent;
-use auratranslate_lib::core::export::{ExportScope, ImageMode, is_untranslated};
-use auratranslate_lib::core::store::Transaction;
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
+use thoixao_lib::core::docx::{DocxParsed, read_docx};
+use thoixao_lib::core::export::ExportContent;
+use thoixao_lib::core::export::{ExportScope, ImageMode, is_untranslated};
+use thoixao_lib::core::store::Transaction;
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!(
-        "auratranslate-docx-{}-{}-{}",
-        std::process::id(),
-        tag,
-        n
-    ));
+    let dir =
+        std::env::temp_dir().join(format!("thoixao-docx-{}-{}-{}", std::process::id(), tag, n));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("tao {}: {e}", dir.display()));
     dir
@@ -631,8 +627,8 @@ fn confirmed_and_unconfirmed_sentences_are_written_identically() {
 #[test]
 fn scope_errors_a_closed_work_and_a_bad_folder_are_the_named_errors_of_the_scope_screen() {
     let f = fixture("errors", None, vec![seg("a", "b")]);
-    let code = |r: Result<_, auratranslate_lib::core::i18n::IpcError>| {
-        r.map(|_: auratranslate_lib::commands::export::ExportedFile| ())
+    let code = |r: Result<_, thoixao_lib::core::i18n::IpcError>| {
+        r.map(|_: thoixao_lib::commands::export::ExportedFile| ())
             .expect_err("phai loi")
             .code()
             .to_owned()

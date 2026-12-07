@@ -46,7 +46,7 @@
  *    là bàn đo hành vi DOM (`aria-current`, giá trị `<select>`, thứ tự tên), không phải
  *    một phép đo bố cục (`tests/AGENTS.md::Bốn đường nghiệm thu`).
  * 3. Spec này ghi vào thư mục gốc Library TẠM do `wdio.conf.mjs` cấp qua
- *    `AURATRANSLATE_E2E_LIBRARY_ROOT` — cùng khuôn mọi spec Epic 5 khác.
+ *    `THOIXAO_E2E_LIBRARY_ROOT` — cùng khuôn mọi spec Epic 5 khác.
  * 4. Lọc theo NGÔN NGỮ NGUỒN không có ca riêng — cùng cơ chế (`<select>` + `@change` +
  *    `WorkQuery::source_lang`) với lọc LĨNH VỰC mà ca "lọc theo lĩnh vực" đã đo trọn;
  *    một ca thứ hai chỉ đổi tên trường sẽ không bắt thêm được lớp lỗi nào.

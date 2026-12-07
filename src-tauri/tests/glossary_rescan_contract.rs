@@ -6,23 +6,23 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::project::{
+use thoixao_lib::commands::project::{
     OpenWork, OpenWorkState, create_work_from_text, rescan_open_work_glossary,
 };
-use auratranslate_lib::core::dict::DictLayers;
-use auratranslate_lib::core::glossary::scan::ScanCandidate;
-use auratranslate_lib::core::glossary::{
+use thoixao_lib::core::dict::DictLayers;
+use thoixao_lib::core::glossary::scan::ScanCandidate;
+use thoixao_lib::core::glossary::{
     Category, approve_candidate, insert_import_scan_candidates, pending_candidates,
 };
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::store::{Store, StoreSpec};
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::store::{Store, StoreSpec};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-glossary-rescan-{}-{tag}-{n}",
+        "thoixao-glossary-rescan-{}-{tag}-{n}",
         std::process::id()
     ));
     let _ = fs::remove_dir_all(&dir);

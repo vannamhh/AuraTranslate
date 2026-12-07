@@ -5,20 +5,20 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
-use auratranslate_lib::commands::segment::{
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
+use thoixao_lib::commands::segment::{
     TmPrefillStatus, load_open_chapter_segments, prepare_tm_concordance,
     read_open_chapter_segments, score_tm_concordance,
 };
-use auratranslate_lib::commands::tm::{tm_export_counts, tm_export_tier};
-use auratranslate_lib::core::ai::rag::{
+use thoixao_lib::commands::tm::{tm_export_counts, tm_export_tier};
+use thoixao_lib::core::ai::rag::{
     GlossaryInjectionStatus, TmInjectionStatus, assemble_prompt, gather_tm_context, load_tm_rows,
 };
-use auratranslate_lib::core::matching::MatchLang;
-use auratranslate_lib::core::scope::ScopeResolver;
-use auratranslate_lib::core::store::{Store, StoreSpec, Transaction};
-use auratranslate_lib::core::tm::tmx::distinct_tier_pairs;
-use auratranslate_lib::core::tm::{
+use thoixao_lib::core::matching::MatchLang;
+use thoixao_lib::core::scope::ScopeResolver;
+use thoixao_lib::core::store::{Store, StoreSpec, Transaction};
+use thoixao_lib::core::tm::tmx::distinct_tier_pairs;
+use thoixao_lib::core::tm::{
     MANAGE_GROUP_LIMIT, ManageSort, PairOrigin, PairOriginFilter, TierFilter, TmExportFilter,
     TmSidePolicy, TmStoreError, TmTier, pairs_for_source, rank_fuzzy_candidates,
     rank_manage_listing, read_only_mine, read_tier_rows, target_suggestions_for_term,
@@ -30,7 +30,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-tm-policy-{}-{tag}-{n}",
+        "thoixao-tm-policy-{}-{tag}-{n}",
         std::process::id()
     ));
     let _ = fs::remove_dir_all(&dir);

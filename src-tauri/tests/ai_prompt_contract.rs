@@ -41,29 +41,29 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::aiprompt::{
+use thoixao_lib::commands::aiprompt::{
     GlossaryTierWire, LastAssembledPromptState, PromptPieceKindWire, PromptPieceWire, TmRowsCache,
     assemble_and_record_prompt, assemble_and_record_prompt_with_tm,
     clear_last_assembled_prompt_on_work_close, read_last_assembled_prompt,
     read_record_or_report_unmanaged,
 };
-use auratranslate_lib::commands::config::put_config;
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
-use auratranslate_lib::commands::promptset::{PromptSetTierWire, prompt_set_create};
-use auratranslate_lib::commands::segment::{read_open_chapter_segments, set_segment_omitted};
-use auratranslate_lib::core::ai::batch::{TM_BLOCK_LEAD, system_with_variant_format};
-use auratranslate_lib::core::glossary::{Category, GlossaryTier, add_manual_term};
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::promptset::{PromptSetKind, PromptSetTier};
-use auratranslate_lib::core::store::{Store, StoreSpec};
-use auratranslate_lib::core::tm::{PairOrigin, insert_pair};
+use thoixao_lib::commands::config::put_config;
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
+use thoixao_lib::commands::promptset::{PromptSetTierWire, prompt_set_create};
+use thoixao_lib::commands::segment::{read_open_chapter_segments, set_segment_omitted};
+use thoixao_lib::core::ai::batch::{TM_BLOCK_LEAD, system_with_variant_format};
+use thoixao_lib::core::glossary::{Category, GlossaryTier, add_manual_term};
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::promptset::{PromptSetKind, PromptSetTier};
+use thoixao_lib::core::store::{Store, StoreSpec};
+use thoixao_lib::core::tm::{PairOrigin, insert_pair};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-ai-prompt-{}-{}-{}",
+        "thoixao-ai-prompt-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -1626,7 +1626,7 @@ fn the_wire_returned_by_assemble_and_record_prompt_serializes_with_the_exact_tag
     assert_eq!(
         json["system"],
         serde_json::json!(system_with_variant_format(Some(
-            auratranslate_lib::core::aiconfig::DEFAULT_SYSTEM_PROMPT
+            thoixao_lib::core::aiconfig::DEFAULT_SYSTEM_PROMPT
         )))
     );
     assert_eq!(json["sent_at"], serde_json::json!(null));
@@ -1935,17 +1935,15 @@ fn the_record_carries_the_app_default_system_prompt_when_no_tier_has_a_row() {
     assert_eq!(
         system.as_deref(),
         Some(
-            system_with_variant_format(Some(
-                auratranslate_lib::core::aiconfig::DEFAULT_SYSTEM_PROMPT
-            ))
-            .as_str()
+            system_with_variant_format(Some(thoixao_lib::core::aiconfig::DEFAULT_SYSTEM_PROMPT))
+                .as_str()
         )
     );
 }
 
 #[test]
 fn a_global_system_prompt_is_recorded_verbatim_including_newlines_and_edge_spaces() {
-    use auratranslate_lib::core::aiconfig::{AiConfigField, write_field};
+    use thoixao_lib::core::aiconfig::{AiConfigField, write_field};
     let typed = "  Dong 1\n\n  Dong 2 \n";
     let system = recorded_system_after_assembling("sys-global", |global, _| {
         write_field(global, AiConfigField::SystemPrompt, typed).expect("ghi");
@@ -1958,7 +1956,7 @@ fn a_global_system_prompt_is_recorded_verbatim_including_newlines_and_edge_space
 
 #[test]
 fn a_work_system_prompt_overrides_global_and_clearing_it_falls_back_to_global() {
-    use auratranslate_lib::core::aiconfig::{AiConfigField, clear_field, write_field};
+    use thoixao_lib::core::aiconfig::{AiConfigField, clear_field, write_field};
     let overridden = recorded_system_after_assembling("sys-work", |global, open| {
         write_field(global, AiConfigField::SystemPrompt, "A").expect("ghi global");
         write_field(&open.store, AiConfigField::SystemPrompt, "B").expect("ghi work");
@@ -1981,7 +1979,7 @@ fn a_work_system_prompt_overrides_global_and_clearing_it_falls_back_to_global() 
 
 #[test]
 fn a_blank_system_prompt_row_turns_it_off_only_at_the_tier_that_saved_it() {
-    use auratranslate_lib::core::aiconfig::{AiConfigField, write_field};
+    use thoixao_lib::core::aiconfig::{AiConfigField, write_field};
     let off_global = recorded_system_after_assembling("sys-off-global", |global, _| {
         write_field(global, AiConfigField::SystemPrompt, "").expect("ghi rong");
     });

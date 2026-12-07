@@ -7,11 +7,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use auratranslate_lib::commands::project::{OpenWorkState, create_work_from_text};
-use auratranslate_lib::commands::tm::{PendingTmxImportState, wire};
-use auratranslate_lib::core::store::{Store, StoreSpec};
 use tauri::Manager as _;
 use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
+use thoixao_lib::commands::project::{OpenWorkState, create_work_from_text};
+use thoixao_lib::commands::tm::{PendingTmxImportState, wire};
+use thoixao_lib::core::store::{Store, StoreSpec};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
@@ -23,7 +23,7 @@ const FILE_PAIRS: usize = 40_000;
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-tm-wire-{}-{}-{}",
+        "thoixao-tm-wire-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -338,7 +338,7 @@ fn closing_or_switching_work_does_not_wait_for_a_global_confirm_that_is_writing(
     let handle = app.handle().clone();
     std::thread::spawn(move || {
         let pending = handle.state::<PendingTmxImportState>();
-        auratranslate_lib::commands::tm::clear_pending_tmx_import_for_work(&pending);
+        thoixao_lib::commands::tm::clear_pending_tmx_import_for_work(&pending);
         let _ = tx.send(());
     });
     let cleared = rx.recv_timeout(Duration::from_secs(2));

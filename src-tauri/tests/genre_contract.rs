@@ -4,22 +4,22 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::genre::{
+use thoixao_lib::commands::genre::{
     GenreWire, genre_create, genre_delete, genre_list, genre_rename,
 };
-use auratranslate_lib::commands::promptset::prompt_set_list;
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::library::indexer::Indexer;
-use auratranslate_lib::core::library::meta::{META_SCHEMA_VERSION, WorkMeta};
-use auratranslate_lib::core::promptset::{PromptSetKind, PromptSetTier, create};
-use auratranslate_lib::core::store::{Store, StoreSpec, Transaction};
+use thoixao_lib::commands::promptset::prompt_set_list;
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::library::indexer::Indexer;
+use thoixao_lib::core::library::meta::{META_SCHEMA_VERSION, WorkMeta};
+use thoixao_lib::core::promptset::{PromptSetKind, PromptSetTier, create};
+use thoixao_lib::core::store::{Store, StoreSpec, Transaction};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-genre-{}-{}-{}",
+        "thoixao-genre-{}-{}-{}",
         std::process::id(),
         tag,
         n

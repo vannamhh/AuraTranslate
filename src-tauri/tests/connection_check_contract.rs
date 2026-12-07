@@ -2,15 +2,15 @@
 //! twice: through a scripted provider, and through the real `OpenAiChatClient` against a local
 //! fake HTTP server.
 
-use auratranslate_lib::commands::aitranslate::{
+use thoixao_lib::commands::aitranslate::{
     ConnectionCheckWire, PreparedConnectionCheck, run_connection_check,
 };
-use auratranslate_lib::commands::shortcuts::{shortcuts_read_file, shortcuts_write_file};
-use auratranslate_lib::core::ai::client::{
+use thoixao_lib::commands::shortcuts::{shortcuts_read_file, shortcuts_write_file};
+use thoixao_lib::core::ai::client::{
     OpenAiClientError, chat_completions_url, check_model_list, models_url,
 };
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::ports::translation_provider::{
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::ports::translation_provider::{
     ConnectionCheck, ConnectionCheckOutcome, ConnectionCheckRequest,
 };
 
@@ -38,7 +38,7 @@ fn prepared() -> PreparedConnectionCheck {
 
 fn run(
     result: Result<ConnectionCheckOutcome, OpenAiClientError>,
-) -> Result<ConnectionCheckWire, auratranslate_lib::core::i18n::IpcError> {
+) -> Result<ConnectionCheckWire, thoixao_lib::core::i18n::IpcError> {
     tauri::async_runtime::block_on(run_connection_check(
         &Scripted(result),
         &prepared(),
@@ -65,13 +65,11 @@ fn chat_url_keeps_a_saved_full_url_and_completes_a_base_url() {
 
 #[test]
 fn starting_or_cancelling_a_check_never_touches_the_translate_generation() {
-    use auratranslate_lib::commands::aitranslate::wire;
-    use auratranslate_lib::commands::aitranslate::{
-        AiTranslateGeneration, ConnectionCheckGeneration,
-    };
-    use auratranslate_lib::core::aiconfig::AiConfigTier;
     use tauri::Manager as _;
     use tauri::test::{mock_builder, mock_context, noop_assets};
+    use thoixao_lib::commands::aitranslate::wire;
+    use thoixao_lib::commands::aitranslate::{AiTranslateGeneration, ConnectionCheckGeneration};
+    use thoixao_lib::core::aiconfig::AiConfigTier;
 
     let app = mock_builder()
         .build(mock_context(noop_assets()))
@@ -335,14 +333,14 @@ fn check_against(
     endpoint: &str,
     api_key: Option<&str>,
     should_cancel: &(dyn Fn() -> bool + Sync),
-) -> Result<ConnectionCheckWire, auratranslate_lib::core::i18n::IpcError> {
+) -> Result<ConnectionCheckWire, thoixao_lib::core::i18n::IpcError> {
     let prepared = PreparedConnectionCheck {
         endpoint: endpoint.to_owned(),
         model: "qwen2.5:14b".to_owned(),
         api_key: api_key.map(str::to_owned),
     };
     tauri::async_runtime::block_on(run_connection_check(
-        &auratranslate_lib::core::ai::client::OpenAiChatClient::new(),
+        &thoixao_lib::core::ai::client::OpenAiChatClient::new(),
         &prepared,
         should_cancel,
     ))
@@ -449,7 +447,7 @@ fn http_a_models_prefixed_id_matches_the_configured_model_and_a_missing_one_is_s
     };
     let run_check = |p: &PreparedConnectionCheck| {
         tauri::async_runtime::block_on(run_connection_check(
-            &auratranslate_lib::core::ai::client::OpenAiChatClient::new(),
+            &thoixao_lib::core::ai::client::OpenAiChatClient::new(),
             p,
             &|| false,
         ))

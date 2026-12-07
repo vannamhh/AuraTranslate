@@ -26,12 +26,12 @@
 
 use std::path::PathBuf;
 
-use auratranslate_lib::commands::lifecycle::set_chapter_status;
-use auratranslate_lib::commands::project::open_work;
-use auratranslate_lib::core::library::indexer::{Indexer, WorkQuery};
-use auratranslate_lib::core::store::{SqlResult, Store, StoreSpec};
+use thoixao_lib::commands::lifecycle::set_chapter_status;
+use thoixao_lib::commands::project::open_work;
+use thoixao_lib::core::library::indexer::{Indexer, WorkQuery};
+use thoixao_lib::core::store::{SqlResult, Store, StoreSpec};
 
-const SCRATCH_MARKER: &str = "auratranslate-nfr-bench-";
+const SCRATCH_MARKER: &str = "thoixao-nfr-bench-";
 
 #[test]
 #[ignore = "ban do chay tay Story 6.18: doi trang thai mot Tac pham that qua lifecycle::set_chapter_status, khong phai mot cong"]

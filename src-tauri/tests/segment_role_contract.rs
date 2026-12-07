@@ -23,28 +23,22 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::Duration;
 
-use auratranslate_lib::commands::project::{
+use thoixao_lib::commands::project::{
     UrlImportItem, chapters_shape_if_all_ok, create_work, create_work_from_text,
 };
-use auratranslate_lib::commands::segment::{
+use thoixao_lib::commands::segment::{
     SegmentTargetEdit, confirm_segment, merge_segments, read_open_chapter_segments,
     save_segment_targets, split_segment,
 };
-use auratranslate_lib::core::cleanup::{CleanupRule, CleanupRuleKind, CleanupRuleTier};
-use auratranslate_lib::core::store::{
-    Migration, PROJECT_MIGRATIONS, Store, StoreSpec, Transaction,
-};
+use thoixao_lib::core::cleanup::{CleanupRule, CleanupRuleKind, CleanupRuleTier};
+use thoixao_lib::core::store::{Migration, PROJECT_MIGRATIONS, Store, StoreSpec, Transaction};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!(
-        "auratranslate-role-{}-{}-{}",
-        std::process::id(),
-        tag,
-        n
-    ));
+    let dir =
+        std::env::temp_dir().join(format!("thoixao-role-{}-{}-{}", std::process::id(), tag, n));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("tao {}: {e}", dir.display()));
     dir
@@ -138,7 +132,7 @@ fn html_two_adjacent_images(
 /// Đọc `(ord, role, source_text)` của mọi segment SỐNG của Chương, theo `ord` — hình dạng THÔ
 /// đủ cho mọi ca ở tệp này.
 fn read_role_rows(
-    store: &auratranslate_lib::core::store::Store,
+    store: &thoixao_lib::core::store::Store,
     chapter_id: i64,
 ) -> Vec<(i64, Option<String>, String)> {
     store
@@ -157,7 +151,7 @@ fn read_role_rows(
 /// nhiên (`Uuid::new_v4()`, `commands/project/work_creation.rs`) — KHÔNG mang lại dấu vết nào của URL nguồn,
 /// nên đọc THEO NEO (thứ tự tài liệu, không suy từ tên tệp) là cách đúng để phân biệt ảnh A
 /// với ảnh B trong ca này.
-fn read_asset_anchors_sorted(store: &auratranslate_lib::core::store::Store) -> Vec<i64> {
+fn read_asset_anchors_sorted(store: &thoixao_lib::core::store::Store) -> Vec<i64> {
     store
         .read(|conn| {
             let mut stmt = conn.prepare(
@@ -955,7 +949,7 @@ fn merging_a_role_bearing_segment_is_refused_and_writes_nothing() {
     assert_eq!(err.code(), "segment.has_role");
     assert_eq!(
         err.message_key(),
-        auratranslate_lib::core::i18n::MessageKey::SegmentHasRole
+        thoixao_lib::core::i18n::MessageKey::SegmentHasRole
     );
     assert!(!err.retryable());
     assert!(

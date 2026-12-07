@@ -12,8 +12,8 @@ fn main() {
 /// commit. Hình dạng lỗi giống hệt nhau ở mọi lượt:
 ///
 /// ```text
-/// Running unittests src\lib.rs  (auratranslate_lib-….exe)  -> 5 passed
-/// Running unittests src\main.rs (auratranslate-….exe)      -> 0 passed
+/// Running unittests src\lib.rs  (thoixao_lib-….exe)  -> 5 passed
+/// Running unittests src\main.rs (thoixao-….exe)      -> 0 passed
 /// Running tests\config_invariants.rs (config_invariants-….exe)
 /// error: process didn't exit successfully: … (exit code: 0xc0000139, STATUS_ENTRYPOINT_NOT_FOUND)
 /// ```
@@ -33,7 +33,7 @@ fn main() {
 ///
 /// Vì sao nhị phân unittest của `src/lib.rs` SỐNG mà `tests/config_invariants.rs` CHẾT,
 /// dù cả hai đều là target `test`: `config_invariants.rs:105` viết
-/// `let _entry: fn() = auratranslate_lib::run;` — lấy địa chỉ hàm ép trình liên kết giữ
+/// `let _entry: fn() = thoixao_lib::run;` — lấy địa chỉ hàm ép trình liên kết giữ
 /// trọn cây `tauri`, kéo theo bảng nhập Win32. Bộ unittest của lib không chạm `run()` nên
 /// cây đó bị loại và bảng nhập không bao giờ hình thành. Tức đây KHÔNG phải một khuyết tật
 /// của `config_invariants`; nó là nhị phân đầu tiên đủ "nặng" để lộ ra.

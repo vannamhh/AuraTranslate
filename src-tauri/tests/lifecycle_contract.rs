@@ -15,22 +15,22 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::lifecycle::{
+use thoixao_lib::commands::lifecycle::{
     read_work_lifecycle, set_chapter_status, set_chapters_status, set_work_status_override,
 };
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
-use auratranslate_lib::commands::segment::{
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
+use thoixao_lib::commands::segment::{
     SegmentTargetEdit, confirm_segment, flush_segment_targets, promote_ai_translation,
 };
-use auratranslate_lib::core::library::meta::WorkMeta;
-use auratranslate_lib::core::lifecycle::LifecycleStatus;
+use thoixao_lib::core::library::meta::WorkMeta;
+use thoixao_lib::core::lifecycle::LifecycleStatus;
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-lifecycle-cmds-{}-{}-{}",
+        "thoixao-lifecycle-cmds-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -56,17 +56,15 @@ fn open_work(root: &Path, tag: &str) -> OpenWork {
 fn add_chapter(open: &OpenWork, ord: i64, status: &str) -> i64 {
     let status_owned = status.to_owned();
     open.store
-        .write(
-            move |tx: &auratranslate_lib::core::store::Transaction<'_>| {
-                tx.execute(
-                    "INSERT INTO chapter (ord, title, source_text, status, created_at, updated_at) \
+        .write(move |tx: &thoixao_lib::core::store::Transaction<'_>| {
+            tx.execute(
+                "INSERT INTO chapter (ord, title, source_text, status, created_at, updated_at) \
                  VALUES (?1, NULL, 'x', ?2, strftime('%Y-%m-%dT%H:%M:%fZ','now'), \
                  strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
-                    (ord, &status_owned),
-                )?;
-                Ok(tx.last_insert_rowid())
-            },
-        )
+                (ord, &status_owned),
+            )?;
+            Ok(tx.last_insert_rowid())
+        })
         .unwrap_or_else(|e| panic!("chen Chuong thu hai: {e}"))
 }
 
@@ -440,14 +438,12 @@ fn no_combination_of_two_chapters_ever_derives_a_paused_work_through_the_command
             let second_status = second.as_str().to_owned();
             opened
                 .store
-                .write(
-                    move |tx: &auratranslate_lib::core::store::Transaction<'_>| {
-                        tx.execute(
-                            "UPDATE chapter SET status = ?1 WHERE id = ?2",
-                            (&second_status, second_chapter_id),
-                        )
-                    },
-                )
+                .write(move |tx: &thoixao_lib::core::store::Transaction<'_>| {
+                    tx.execute(
+                        "UPDATE chapter SET status = ?1 WHERE id = ?2",
+                        (&second_status, second_chapter_id),
+                    )
+                })
                 .unwrap_or_else(|e| panic!("cap nhat Chuong thu hai {second:?}: {e}"));
 
             // Một lượt ghi Chương THỨ NHẤT dựng lại `meta.json` từ TOÀN BỘ tập Chương hiện
@@ -485,13 +481,13 @@ fn no_combination_of_two_chapters_ever_derives_a_paused_work_through_the_command
 
 /// Dựng một `Indexer` + `global.db` cho thư mục tạm của ca — cùng khuôn
 /// `library_commands_contract.rs::open_indexer`/`open_global`.
-fn open_indexer(dir: &Path) -> auratranslate_lib::core::library::indexer::Indexer {
-    auratranslate_lib::core::library::indexer::Indexer::open(dir.join("library-index.db"))
+fn open_indexer(dir: &Path) -> thoixao_lib::core::library::indexer::Indexer {
+    thoixao_lib::core::library::indexer::Indexer::open(dir.join("library-index.db"))
         .unwrap_or_else(|e| panic!("mo indexer: {e}"))
 }
 
-fn open_global(dir: &Path) -> auratranslate_lib::core::store::Store {
-    auratranslate_lib::core::store::Store::open(auratranslate_lib::core::store::StoreSpec::global(
+fn open_global(dir: &Path) -> thoixao_lib::core::store::Store {
+    thoixao_lib::core::store::Store::open(thoixao_lib::core::store::StoreSpec::global(
         dir.join("global.db"),
     ))
     .unwrap_or_else(|e| panic!("mo global.db: {e}"))
@@ -500,11 +496,11 @@ fn open_global(dir: &Path) -> auratranslate_lib::core::store::Store {
 /// Đọc trạng thái của ĐÚNG một `work_id` trong chỉ mục, hoặc `None` nếu chỉ mục không có hàng
 /// đó. Đọc lại từ đĩa — không tin giá trị mà lời gọi vừa trả về.
 fn status_in_index(
-    indexer: &auratranslate_lib::core::library::indexer::Indexer,
+    indexer: &thoixao_lib::core::library::indexer::Indexer,
     work_id: &str,
 ) -> Option<(Option<String>, bool)> {
     indexer
-        .list_works(auratranslate_lib::core::library::indexer::WorkQuery::default())
+        .list_works(thoixao_lib::core::library::indexer::WorkQuery::default())
         .unwrap_or_else(|e| panic!("list_works: {e}"))
         .works
         .into_iter()
@@ -524,7 +520,7 @@ fn setting_a_chapter_status_leaves_the_new_value_in_the_library_index() {
 
     // Trạng thái ban đầu phải có mặt trong chỉ mục TRƯỚC khi ca này chứng minh được gì —
     // một chỉ mục rỗng làm khẳng định dưới đây đúng vì lý do sai.
-    auratranslate_lib::commands::lifecycle::reindex_after_lifecycle_write(
+    thoixao_lib::commands::lifecycle::reindex_after_lifecycle_write(
         Some(&indexer),
         Some(&global),
         &root,
@@ -535,7 +531,7 @@ fn setting_a_chapter_status_leaves_the_new_value_in_the_library_index() {
         "truoc luot ghi, chi muc phai mang trang thai suy ra ban dau"
     );
 
-    auratranslate_lib::commands::lifecycle::set_chapter_status_indexed(
+    thoixao_lib::commands::lifecycle::set_chapter_status_indexed(
         Some(&mut opened),
         Some(&indexer),
         Some(&global),
@@ -569,9 +565,9 @@ fn marking_a_chapter_done_leaves_the_done_count_in_the_library_index() {
     let work_id = opened.meta.work_id.clone();
     let chapter_id = opened.chapter_id.expect("open chapter");
 
-    let done_count = |indexer: &auratranslate_lib::core::library::indexer::Indexer| {
+    let done_count = |indexer: &thoixao_lib::core::library::indexer::Indexer| {
         indexer
-            .list_works(auratranslate_lib::core::library::indexer::WorkQuery::default())
+            .list_works(thoixao_lib::core::library::indexer::WorkQuery::default())
             .unwrap_or_else(|e| panic!("list_works: {e}"))
             .works
             .into_iter()
@@ -579,7 +575,7 @@ fn marking_a_chapter_done_leaves_the_done_count_in_the_library_index() {
             .map(|w| w.chapter_done_count)
     };
 
-    auratranslate_lib::commands::lifecycle::reindex_after_lifecycle_write(
+    thoixao_lib::commands::lifecycle::reindex_after_lifecycle_write(
         Some(&indexer),
         Some(&global),
         &root,
@@ -590,7 +586,7 @@ fn marking_a_chapter_done_leaves_the_done_count_in_the_library_index() {
         "truoc luot ghi, Tac pham moi phai mang tien do 0, khong phai NULL"
     );
 
-    auratranslate_lib::commands::lifecycle::set_chapter_status_indexed(
+    thoixao_lib::commands::lifecycle::set_chapter_status_indexed(
         Some(&mut opened),
         Some(&indexer),
         Some(&global),
@@ -622,7 +618,7 @@ fn overriding_the_work_status_leaves_both_the_value_and_the_override_flag_in_the
     let mut opened = open_work(&root, "Tac pham ghi de");
     let work_id = opened.meta.work_id.clone();
 
-    auratranslate_lib::commands::lifecycle::reindex_after_lifecycle_write(
+    thoixao_lib::commands::lifecycle::reindex_after_lifecycle_write(
         Some(&indexer),
         Some(&global),
         &root,
@@ -633,7 +629,7 @@ fn overriding_the_work_status_leaves_both_the_value_and_the_override_flag_in_the
         "truoc luot ghi de, chi muc phai noi day la gia tri SUY RA"
     );
 
-    auratranslate_lib::commands::lifecycle::set_work_status_override_indexed(
+    thoixao_lib::commands::lifecycle::set_work_status_override_indexed(
         Some(&mut opened),
         Some(&indexer),
         Some(&global),
@@ -650,7 +646,7 @@ fn overriding_the_work_status_leaves_both_the_value_and_the_override_flag_in_the
     );
 
     // Bỏ ghi đè phải quay lại giá trị suy ra, và cờ phải tắt — cùng một chỗ nối, chiều ngược.
-    auratranslate_lib::commands::lifecycle::set_work_status_override_indexed(
+    thoixao_lib::commands::lifecycle::set_work_status_override_indexed(
         Some(&mut opened),
         Some(&indexer),
         Some(&global),
@@ -683,7 +679,7 @@ fn setting_several_chapters_status_is_one_transaction_that_refuses_an_unknown_id
         .expect_err("id la phai bi tu choi");
     assert_eq!(
         err.message_key(),
-        auratranslate_lib::core::i18n::MessageKey::SegmentChapterNotFound
+        thoixao_lib::core::i18n::MessageKey::SegmentChapterNotFound
     );
     assert_eq!(chapter_statuses(&opened), vec!["not_started"; 3]);
 
@@ -691,7 +687,7 @@ fn setting_several_chapters_status_is_one_transaction_that_refuses_an_unknown_id
         .expect_err("gia tri la phai bi tu choi");
     assert_eq!(
         err.message_key(),
-        auratranslate_lib::core::i18n::MessageKey::LifecycleUnknownStatus
+        thoixao_lib::core::i18n::MessageKey::LifecycleUnknownStatus
     );
 
     set_chapters_status(Some(&mut opened), &[first, second, third], "paused")
@@ -769,9 +765,7 @@ fn flush_one(open: &OpenWork, chapter_id: i64, segment_id: i64, text: &str) -> b
 
 fn sql(open: &OpenWork, statement: &'static str) {
     open.store
-        .write(
-            move |tx: &auratranslate_lib::core::store::Transaction<'_>| tx.execute_batch(statement),
-        )
+        .write(move |tx: &thoixao_lib::core::store::Transaction<'_>| tx.execute_batch(statement))
         .unwrap_or_else(|e| panic!("sql: {e}"));
 }
 
@@ -907,7 +901,7 @@ fn refreshing_after_a_start_rewrites_meta_and_reaches_the_library_index() {
         opened.chapter_id.expect("open chapter"),
         first_segment(&opened, opened.chapter_id.expect("open chapter")),
     );
-    auratranslate_lib::commands::lifecycle::reindex_after_lifecycle_write(
+    thoixao_lib::commands::lifecycle::reindex_after_lifecycle_write(
         Some(&indexer),
         Some(&global),
         &root,
@@ -918,7 +912,7 @@ fn refreshing_after_a_start_rewrites_meta_and_reaches_the_library_index() {
         Some("not_started")
     );
 
-    auratranslate_lib::commands::lifecycle::refresh_after_chapter_started_indexed(
+    thoixao_lib::commands::lifecycle::refresh_after_chapter_started_indexed(
         Some(&mut opened),
         Some(&indexer),
         Some(&global),
@@ -993,7 +987,7 @@ fn migration_42_starts_only_chapters_that_hold_a_translation_and_opening_refresh
         read_meta_from_disk(&opened.dir).status.as_deref(),
         Some("not_started")
     );
-    let indexed = auratranslate_lib::core::library::indexer::IndexedWork {
+    let indexed = thoixao_lib::core::library::indexer::IndexedWork {
         work_id: opened.meta.work_id.clone(),
         atproj_path: opened.dir.clone(),
         name: opened.meta.name.clone(),
@@ -1009,9 +1003,8 @@ fn migration_42_starts_only_chapters_that_hold_a_translation_and_opening_refresh
     let dir = opened.dir.clone();
     drop(opened);
 
-    let reopened =
-        auratranslate_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
-            .expect("mo lai");
+    let reopened = thoixao_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
+        .expect("mo lai");
 
     assert_eq!(
         chapter_statuses(&reopened),

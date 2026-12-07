@@ -75,7 +75,7 @@ type Task = Box<dyn FnOnce(&mut Connection) -> bool + Send + 'static>;
 /// riêng tư thường của Rust cho `pub(crate)`), nên không đường nào gọi được `WriteTicket`
 /// thật từ đây — đã đo bằng BA thực nghiệm độc lập 2026-08-25: nhập thẳng tên ⇒
 /// `E0425 cannot find type`; nhập qua đường dẫn đủ
-/// (`auratranslate_lib::core::store::writer::WriteTicket`) ⇒ `E0603 module is private`; và
+/// (`thoixao_lib::core::store::writer::WriteTicket`) ⇒ `E0603 module is private`; và
 /// một hàm bọc đánh dấu `#[cfg(doctest)]` cũng KHÔNG lọt vào rlib mà doctest liên kết (`cfg
 /// (doctest)` chỉ áp cho CHÍNH đoạn doctest, không áp cho crate thư viện đang được biên dịch
 /// để doctest liên kết tới) ⇒ vẫn `E0603`. Mở rộng tầm nhìn của `WriteTicket` ra `pub` để một

@@ -155,7 +155,7 @@ describe('Story 12-24: Library theo mockup lưới rộng', () => {
 
   before(async function () {
     this.timeout(600_000)
-    const libraryRoot = process.env.AURATRANSLATE_E2E_LIBRARY_ROOT
+    const libraryRoot = process.env.THOIXAO_E2E_LIBRARY_ROOT
     expect(libraryRoot).toBeDefined()
     await waitForBridge()
 
@@ -327,7 +327,7 @@ describe('Story 12-24: Library theo mockup lưới rộng', () => {
   it('saves 1490x935 light and dark screenshots of the sample Library', async () => {
     await resizeLogical(1490, 935)
     await aimWork(names[1])
-    const dir = mkdtempSync(join(tmpdir(), 'auratranslate-e2e-12-24-'))
+    const dir = mkdtempSync(join(tmpdir(), 'thoixao-e2e-12-24-'))
     for (const theme of ['light', 'dark']) {
       await applyTheme(theme)
       await browser.pause(300)

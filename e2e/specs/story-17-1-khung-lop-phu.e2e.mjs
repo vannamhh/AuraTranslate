@@ -2,7 +2,7 @@
  * The prompt-set import preview runs on the shared overlay frame: one width (`min(1120px,
  * window - 28px)`), exactly one vertical scroller, and a sticky foot that keeps the confirm
  * button in view at both ends of the body scroll. The file comes from the e2e pick-file hook
- * (`AURATRANSLATE_E2E_PICK_FILE`), so the real component opens without an OS dialog.
+ * (`THOIXAO_E2E_PICK_FILE`), so the real component opens without an OS dialog.
  *
  *     npm run test:e2e -- --spec e2e/specs/story-17-1-khung-lop-phu.e2e.mjs
  */

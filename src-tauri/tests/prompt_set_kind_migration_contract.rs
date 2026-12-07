@@ -4,12 +4,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::project::{OpenWork, create_work, open_work};
-use auratranslate_lib::commands::promptset::{PromptSetWire, prompt_set_create, prompt_set_list};
-use auratranslate_lib::core::library::indexer::IndexedWork;
-use auratranslate_lib::core::promptset::{PromptSetKind, PromptSetTier};
-use auratranslate_lib::core::segment::pipeline::{ChapterInput, PipelineShape};
-use auratranslate_lib::core::store::{Store, StoreSpec, Transaction};
+use thoixao_lib::commands::project::{OpenWork, create_work, open_work};
+use thoixao_lib::commands::promptset::{PromptSetWire, prompt_set_create, prompt_set_list};
+use thoixao_lib::core::library::indexer::IndexedWork;
+use thoixao_lib::core::promptset::{PromptSetKind, PromptSetTier};
+use thoixao_lib::core::segment::pipeline::{ChapterInput, PipelineShape};
+use thoixao_lib::core::store::{Store, StoreSpec, Transaction};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
@@ -21,7 +21,7 @@ ALTER TABLE prompt_set DROP COLUMN kind;";
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-promptset-kind-migration-{}-{}-{}",
+        "thoixao-promptset-kind-migration-{}-{}-{}",
         std::process::id(),
         tag,
         n

@@ -42,14 +42,14 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use auratranslate_lib::commands::lifecycle::set_chapter_status;
-use auratranslate_lib::commands::project::{
+use thoixao_lib::commands::lifecycle::set_chapter_status;
+use thoixao_lib::commands::project::{
     OpenWork, PendingImportSourceState, confirm_bilingual_import, stash_pending_import_source_for,
 };
-use auratranslate_lib::core::library::indexer::{Indexer, WorkQuery};
-use auratranslate_lib::core::segment::chapterpattern::ChapterPattern;
-use auratranslate_lib::core::segment::import::import_bilingual_file;
-use auratranslate_lib::core::store::{Store, StoreSpec};
+use thoixao_lib::core::library::indexer::{Indexer, WorkQuery};
+use thoixao_lib::core::segment::chapterpattern::ChapterPattern;
+use thoixao_lib::core::segment::import::import_bilingual_file;
+use thoixao_lib::core::store::{Store, StoreSpec};
 
 const WORKS: usize = 50;
 const CHAPTERS_PER_WORK: usize = 100;
@@ -60,7 +60,7 @@ const TOTAL_SEGMENTS: usize = TOTAL_CHAPTERS * SEGMENTS_PER_CHAPTER;
 /// Marker scratch dùng CHUNG với `nfr-bench` (Story 6.18 Quyết định 5, đổi tên từ
 /// `story-5-14-bench`) — một quy ước HOME nháp duy nhất cho toàn chuỗi đo NFR, không một
 /// tiền tố thứ hai phải nhớ riêng.
-const SCRATCH_MARKER: &str = "auratranslate-nfr-bench-";
+const SCRATCH_MARKER: &str = "thoixao-nfr-bench-";
 
 fn scratch_documents_root() -> PathBuf {
     // Cho phép bàn đo release trỏ builder này thẳng vào HOME nháp mà `nfr-bench` sẽ dùng
@@ -147,7 +147,7 @@ fn chapter_ids_in_order(store: &Store) -> Vec<i64> {
         .read(|conn| {
             let mut stmt = conn.prepare("SELECT id FROM chapter ORDER BY ord")?;
             let rows = stmt.query_map([], |row| row.get::<_, i64>(0))?;
-            rows.collect::<auratranslate_lib::core::store::SqlResult<Vec<_>>>()
+            rows.collect::<thoixao_lib::core::store::SqlResult<Vec<_>>>()
         })
         .expect("đọc danh sách Chương vừa dựng")
 }
@@ -414,11 +414,9 @@ fn builds_the_6_18_library_through_product_import_and_lifecycle_code() {
         .expect("ít nhất một Tác phẩm đã lập chỉ mục")
         .clone();
     let frontier_work_dir = frontier_target.atproj_path.clone();
-    let mut frontier_open = auratranslate_lib::commands::project::open_work(
-        &frontier_target.work_id,
-        Some(&frontier_target),
-    )
-    .unwrap_or_else(|e| panic!("open_work({}) thất bại: {e:?}", frontier_target.work_id));
+    let mut frontier_open =
+        thoixao_lib::commands::project::open_work(&frontier_target.work_id, Some(&frontier_target))
+            .unwrap_or_else(|e| panic!("open_work({}) thất bại: {e:?}", frontier_target.work_id));
 
     println!(
         "STORY_6_18_BUILD\tphase=frontier_transition\twork={}",
@@ -464,7 +462,7 @@ fn builds_the_6_18_library_through_product_import_and_lifecycle_code() {
         .find_work(&frontier_target.work_id)
         .expect("tìm lại Tác phẩm frontier")
         .expect("Tác phẩm frontier vẫn phải còn trong chỉ mục");
-    let mut restore_open = auratranslate_lib::commands::project::open_work(
+    let mut restore_open = thoixao_lib::commands::project::open_work(
         &frontier_target.work_id,
         Some(&indexed_after_frontier),
     )

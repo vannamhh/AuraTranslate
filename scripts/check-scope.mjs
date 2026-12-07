@@ -81,7 +81,7 @@ const child = spawn('npx', ['tauri', 'dev'], {
  *
  * 🔴 Đây là chỗ bản trước hỏng, và nó hỏng đúng ở ca mà timeout tồn tại để xử lý.
  * `child` là `npx` (trên Windows còn thêm một tầng `cmd.exe` vì `shell: true`), còn thứ
- * thật sự chạy là `cargo` → `auratranslate` → vite dev server. `child.kill('SIGKILL')`
+ * thật sự chạy là `cargo` → `thoixao` → vite dev server. `child.kill('SIGKILL')`
  * chỉ giết cái vỏ; các tiến trình CHÁU sống tiếp và vẫn giữ đầu ghi của chính ống
  * stdout/stderr này. Mà sự kiện `'close'` chỉ phát khi tiến trình đã thoát **VÀ** mọi
  * stdio đã đóng ⇒ nhánh `if (timedOut)` bên dưới có thể **KHÔNG BAO GIỜ** chạy, script

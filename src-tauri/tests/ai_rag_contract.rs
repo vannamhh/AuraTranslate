@@ -19,26 +19,26 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
-use auratranslate_lib::core::ai::rag::{
+use thoixao_lib::core::ai::rag::{
     GlossaryInjectionStatus, InjectedGlossaryTerm, InjectedTmPair, InjectionLedger,
     PromptPieceKind, SuppressedGlossaryTerm, TmContext, TmInjectionStatus, assemble_prompt,
     gather_glossary_context,
 };
-use auratranslate_lib::core::glossary::{
+use thoixao_lib::core::glossary::{
     Category, GlossaryError, GlossaryInjectionTerm, GlossaryTier, add_manual_term,
     confirmed_terms_for_injection, marks_for_source_text,
 };
-use auratranslate_lib::core::matching::{self, MatchLang};
-use auratranslate_lib::core::scope::{ScopeResolver, WorkScope};
-use auratranslate_lib::core::store::{Store, StoreSpec};
-use auratranslate_lib::core::tm::{PairSide, SimilarSegment, TmTier};
+use thoixao_lib::core::matching::{self, MatchLang};
+use thoixao_lib::core::scope::{ScopeResolver, WorkScope};
+use thoixao_lib::core::store::{Store, StoreSpec};
+use thoixao_lib::core::tm::{PairSide, SimilarSegment, TmTier};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-ai-rag-{}-{}-{}",
+        "thoixao-ai-rag-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -151,7 +151,7 @@ fn ledger_injected_terms_are_at_the_same_span_as_the_grids_confirmed_marks() {
 
     let status = gather_glossary_context(GLOSSARY_BODY, &resolver, &global, None, "en", sentence)
         .expect("gather khong loi");
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let marks = marks_for_source_text(
         &resolver,
@@ -234,7 +234,7 @@ fn work_tier_overrides_global_for_the_same_term() {
     )
     .expect("them work");
 
-    let resolver = ScopeResolver::with_work(auratranslate_lib::core::scope::WorkScope {
+    let resolver = ScopeResolver::with_work(thoixao_lib::core::scope::WorkScope {
         work_id: "w1".to_owned(),
     });
     let outcome = confirmed_terms_for_injection(
@@ -319,7 +319,7 @@ fn pending_work_shadowing_confirmed_global_injects_neither() {
     )
     .expect("them work cho chot");
 
-    let resolver = ScopeResolver::with_work(auratranslate_lib::core::scope::WorkScope {
+    let resolver = ScopeResolver::with_work(thoixao_lib::core::scope::WorkScope {
         work_id: "w1".to_owned(),
     });
     let outcome = confirmed_terms_for_injection(
@@ -527,7 +527,7 @@ fn a_pending_term_overlapping_a_confirmed_term_suppresses_both_and_the_ledger_na
     // Đối chiếu SPAN của LEDGER (không phải của cửa) với LƯỚI (`marks_for_source_text`) trên
     // đúng câu này: grid phải đánh dấu ĐÚNG "dog walker" (chưa chốt) ở ĐÚNG span mà "dog" bị
     // che, KHÔNG đánh dấu "dog" — cùng kết luận mà ledger vừa nêu, đọc từ phía LƯỚI.
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let marks = marks_for_source_text(
         &resolver,
@@ -1595,7 +1595,7 @@ fn asked_parts(
     status: &GlossaryInjectionStatus,
 ) -> (
     &[InjectedGlossaryTerm],
-    &[auratranslate_lib::core::ai::rag::PendingGlossaryTerm],
+    &[thoixao_lib::core::ai::rag::PendingGlossaryTerm],
 ) {
     match status {
         GlossaryInjectionStatus::Asked {
@@ -1637,7 +1637,7 @@ fn a_matched_pending_entry_is_listed_with_its_id_span_and_tier_but_never_injecte
     assert!(injected.is_empty(), "muc cho chot khong duoc chen");
     assert_eq!(
         pending,
-        &[auratranslate_lib::core::ai::rag::PendingGlossaryTerm {
+        &[thoixao_lib::core::ai::rag::PendingGlossaryTerm {
             id,
             source_term: "dragon".to_owned(),
             start: 2,

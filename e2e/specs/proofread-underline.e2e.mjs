@@ -133,7 +133,7 @@ describe('proofread underline in a real WKWebView', () => {
       await expect(typed).toBe(true)
       const dpr = await browser.execute(() => window.devicePixelRatio)
 
-      const dir = mkdtempSync(join(tmpdir(), 'auratranslate-e2e-proofread-'))
+      const dir = mkdtempSync(join(tmpdir(), 'thoixao-e2e-proofread-'))
       const before = join(dir, 'before.png')
       const after = join(dir, 'after.png')
       const cleared = join(dir, 'cleared.png')

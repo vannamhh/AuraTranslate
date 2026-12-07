@@ -12,13 +12,13 @@ import { tmpdir } from 'node:os'
 
 import { checkPairDataBarriers } from '../../e2e/support/pairDataBarriers.mjs'
 
-const REAL_LIBRARY_PATH = '/Users/nguoi-dung/Documents/AuraTranslate'
+const REAL_LIBRARY_PATH = '/Users/nguoi-dung/Documents/ThoiXao'
 const CONTEXT = {
   realLibraryPathValue: REAL_LIBRARY_PATH,
   globalDbFile: 'global.db',
   libraryIndexDbFile: 'library-index.db',
-  dataDirEnv: 'AURATRANSLATE_E2E_DATA_DIR',
-  libraryRootEnv: 'AURATRANSLATE_E2E_LIBRARY_ROOT',
+  dataDirEnv: 'THOIXAO_E2E_DATA_DIR',
+  libraryRootEnv: 'THOIXAO_E2E_LIBRARY_ROOT',
 }
 
 const daTao: string[] = []
@@ -75,7 +75,7 @@ describe('checkPairDataBarriers — hàng rào chiều ÂM (chữ ký Library th
 
     const loi = checkPairDataBarriers(pair, { ...CONTEXT, libraryRootEnv: 'MOT_TEN_KHAC' })
     expect(loi[0]).toContain('MOT_TEN_KHAC')
-    expect(loi[0]).not.toContain('AURATRANSLATE_E2E_LIBRARY_ROOT')
+    expect(loi[0]).not.toContain('THOIXAO_E2E_LIBRARY_ROOT')
   })
 })
 

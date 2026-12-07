@@ -33,23 +33,21 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::library::{
+use thoixao_lib::commands::library::{
     SearchArgs, apply_chosen_root, forget_orphan, index_rebuilt_at, list_works, open_work_folder,
     rebuild_index, relocate_orphan, rescan, search_library, search_library_scoped,
 };
-use auratranslate_lib::core::library::indexer::{
-    Indexer, MINIMUM_HARVEST_SCHEMA_VERSION, WorkQuery,
-};
-use auratranslate_lib::core::library::meta::{META_SCHEMA_VERSION, WorkMeta};
-use auratranslate_lib::core::scope::load_global_config;
-use auratranslate_lib::core::store::{Store, StoreSpec, Transaction};
+use thoixao_lib::core::library::indexer::{Indexer, MINIMUM_HARVEST_SCHEMA_VERSION, WorkQuery};
+use thoixao_lib::core::library::meta::{META_SCHEMA_VERSION, WorkMeta};
+use thoixao_lib::core::scope::load_global_config;
+use thoixao_lib::core::store::{Store, StoreSpec, Transaction};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-library-commands-{}-{}-{}",
+        "thoixao-library-commands-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -516,7 +514,7 @@ fn list_orphans_reads_an_existing_orphan_without_rescanning_and_even_after_the_r
     // Xoa het GOC thu vien -- neu `list_orphans` lo tu quet lai, no se trot o day.
     fs::remove_dir_all(&root).expect("xoa goc thu vien");
 
-    let orphans = auratranslate_lib::commands::library::list_orphans(Some(&indexer), Some(&global))
+    let orphans = thoixao_lib::commands::library::list_orphans(Some(&indexer), Some(&global))
         .expect("list_orphans phai doc duoc du goc da mat");
     assert_eq!(
         orphans.len(),
@@ -535,7 +533,7 @@ fn list_orphans_without_an_indexer_reports_the_named_indexer_missing_error() {
     let dir = temp_dir("commands-list-orphans-no-indexer");
     let global = open_global(&dir);
 
-    let err = auratranslate_lib::commands::library::list_orphans(None, Some(&global))
+    let err = thoixao_lib::commands::library::list_orphans(None, Some(&global))
         .expect_err("Indexer vang mat phai la mot loi, khong phai mot danh sach rong");
     assert_eq!(err.code(), "library.indexer_missing");
 

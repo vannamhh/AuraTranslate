@@ -34,14 +34,14 @@
  *    sau đọc nó thành trạng thái đầu rồi ĐỎ với một
  *    câu đổ lỗi cho sản phẩm — một bộ đo tự làm hỏng phép đo của chính nó. Nút *"Về mặc
  *    định"* chỉ vá TRIỆU CHỨNG.
- *    Nay `onPrepare` dựng một thư mục tạm và truyền qua `AURATRANSLATE_E2E_DATA_DIR`;
+ *    Nay `onPrepare` dựng một thư mục tạm và truyền qua `THOIXAO_E2E_DATA_DIR`;
  *    `onComplete` TỰ KIỂM rằng `global.db` nằm trong đó rồi mới xoá.
  *
  *    🔴 **Và `$APPDATA` KHÔNG phải bề mặt duy nhất — bề mặt thứ hai đóng cùng ngày.** Thư
  *    mục gốc Library đi một đường hoàn toàn khác (`document_dir()` ⇒
- *    `~/Documents/AuraTranslate/`, phân giải ở `commands::project::default_library_root`),
+ *    `~/Documents/ThoiXao/`, phân giải ở `commands::project::default_library_root`),
  *    nên một bàn đo tạo Tác phẩm sẽ ghi vào Documents THẬT. Đóng bằng
- *    `AURATRANSLATE_E2E_LIBRARY_ROOT`, cộng **hai** hàng rào: `library-root-redirect.e2e.mjs`
+ *    `THOIXAO_E2E_LIBRARY_ROOT`, cộng **hai** hàng rào: `library-root-redirect.e2e.mjs`
  *    đi chiều dương *(`.atproj` phải nằm trong thư mục tạm)*, và `onComplete` đi chiều âm
  *    *(thư mục thật phải y nguyên)*. Bề mặt này tìm ra bằng cách **đọc mã** lúc chuẩn bị
  *    fixture, không bằng cách mất dữ liệu thêm một lần — nên đừng chờ một bề mặt thứ ba tự
@@ -257,21 +257,21 @@ const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
  * quay lại ghi vào `global.db` THẬT của người chạy, và **mọi ca vẫn xanh** — vì một kho
  * thật cũng là một kho mở được. Đó là hình dạng hỏng tệ nhất có thể ở chỗ này.
  */
-const DATA_DIR_ENV = 'AURATRANSLATE_E2E_DATA_DIR'
+const DATA_DIR_ENV = 'THOIXAO_E2E_DATA_DIR'
 
 /**
  * Tên biến chỉ **thư mục gốc Library** sang thư mục tạm.
  *
  * 🔴 Bề mặt dữ liệu thật THỨ HAI, và nó đi một đường hoàn toàn khác `$APPDATA`:
- * `document_dir()` ⇒ `~/Documents/AuraTranslate/`, phân giải ở
+ * `document_dir()` ⇒ `~/Documents/ThoiXao/`, phân giải ở
  * `commands::project::default_library_root`. Đóng nó **trước** khi tồn tại một bàn đo nào
  * tạo Tác phẩm — bề mặt này tìm ra bằng cách đọc mã, không bằng cách mất dữ liệu thêm một
  * lần nữa.
  */
-const LIBRARY_ROOT_ENV = 'AURATRANSLATE_E2E_LIBRARY_ROOT'
+const LIBRARY_ROOT_ENV = 'THOIXAO_E2E_LIBRARY_ROOT'
 
 /** Must match `E2E_PICK_FILE_ENV` in `src-tauri/src/lib.rs`. */
-const PICK_FILE_ENV = 'AURATRANSLATE_E2E_PICK_FILE'
+const PICK_FILE_ENV = 'THOIXAO_E2E_PICK_FILE'
 
 /** A 40-line prompt body the import preview reads instead of the OS file dialog. */
 function pickFileBody() {
@@ -290,7 +290,7 @@ const GLOBAL_DB_FILE = 'global.db'
 const LIBRARY_INDEX_DB_FILE = 'library-index.db'
 
 /** Thư mục con dưới `~/Documents/` — khớp `DOCUMENTS_SUBFOLDER` ở `commands/project/mod.rs`. */
-const DOCUMENTS_SUBFOLDER = 'AuraTranslate'
+const DOCUMENTS_SUBFOLDER = 'ThoiXao'
 
 /**
  * Cặp thư mục ĐANG được app con dùng ngay bây giờ. `null` cho tới `onPrepare`.
@@ -447,7 +447,7 @@ async function assertModuleGraphHealthy() {
  * sau một feature không nằm trong `default` (`src-tauri/Cargo.toml`). Một bản `release`
  * KHÔNG có máy chủ nào để nối vào — có chủ ý, và `check-deps.mjs` Kiểm 1b canh vế đó.
  */
-const APP_BIN = join(REPO_ROOT, 'src-tauri', 'target', 'debug', 'auratranslate')
+const APP_BIN = join(REPO_ROOT, 'src-tauri', 'target', 'debug', 'thoixao')
 
 if (!existsSync(APP_BIN)) {
   throw new Error(
@@ -593,9 +593,9 @@ async function killAppOnPort(port) {
  * @returns {{ dataDir: string, libraryDir: string }} cặp thư mục vừa cấp
  */
 function allocateFreshPair() {
-  const newDataDir = mkdtempSync(join(tmpdir(), 'auratranslate-e2e-'))
+  const newDataDir = mkdtempSync(join(tmpdir(), 'thoixao-e2e-'))
   process.env[DATA_DIR_ENV] = newDataDir
-  const newLibraryDir = mkdtempSync(join(tmpdir(), 'auratranslate-e2e-library-'))
+  const newLibraryDir = mkdtempSync(join(tmpdir(), 'thoixao-e2e-library-'))
   process.env[LIBRARY_ROOT_ENV] = newLibraryDir
   const pickDir = join(newDataDir, 'e2e-pick')
   mkdirSync(pickDir)

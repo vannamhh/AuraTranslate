@@ -26,7 +26,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use auratranslate_lib::core::docx::read_docx;
+use thoixao_lib::core::docx::read_docx;
 
 /// `CARGO_MANIFEST_DIR` của crate này là `src-tauri/` — thư mục fixture nằm ngay dưới `tests/`.
 fn fixtures_dir() -> PathBuf {

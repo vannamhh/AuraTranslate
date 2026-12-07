@@ -194,7 +194,7 @@ fn only_the_matching_module_ever_names_the_two_language_crates() {
          Một lời gọi `jieba_rs`/`tantivy_stemmers` ở nơi khác là một cài đặt THỨ HAI đang \
          mọc — và lớp lỗi mà AD-17 tồn tại để chặn là *\"Glossary bắt được một biến thể \
          mà TM không bắt được, và không ai hiểu vì sao\"*.\n\n\
-         Đường đúng: gọi `auratranslate_lib::core::matching::{{tokenize, normalize, \
+         Đường đúng: gọi `thoixao_lib::core::matching::{{tokenize, normalize, \
          ngrams, find_terms, gap_crosses_sentence_boundary, SimilarityScorer, \
          diff_spans, warm, fold_zh, fold_char}}`.",
         violations.len(),

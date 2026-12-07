@@ -3,12 +3,12 @@
 
 use std::collections::HashSet;
 
-use auratranslate_lib::core::glossary::scan::{ScanOutcome, scan_candidates_controlled};
-use auratranslate_lib::core::glossary::surnames::COMMON_SURNAMES;
-use auratranslate_lib::core::glossary::{
+use thoixao_lib::core::glossary::scan::{ScanOutcome, scan_candidates_controlled};
+use thoixao_lib::core::glossary::surnames::COMMON_SURNAMES;
+use thoixao_lib::core::glossary::{
     DictionaryProbe, EstimateExclusions, EstimateOutcome, estimate_import_candidates,
 };
-use auratranslate_lib::core::matching::MatchLang;
+use thoixao_lib::core::matching::MatchLang;
 
 fn chapter(sentence_for: impl Fn(usize) -> String, count: usize) -> Vec<String> {
     (0..count).map(sentence_for).collect()

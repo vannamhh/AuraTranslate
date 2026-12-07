@@ -660,7 +660,7 @@ jobs:
 
       # ── Công thức quan sát mạng (AC5 của Story 1.2) — CHÚ THÍCH, không phải một bước ──
       #
-      #   PID=$(pgrep -x auratranslate | tail -n1)
+      #   PID=$(pgrep -x thoixao | tail -n1)
       #   lsof -nP -a -p "$PID" -iTCP -iUDP
       #
       # Story 1.2 bàn giao bản ĐÃ SỬA này để nó không thất truyền, KHÔNG phải để chạy mỗi
@@ -670,7 +670,7 @@ jobs:
       #  2. Thiếu cờ `-a` thì `lsof -p PID -iTCP -iUDP` là phép HOẶC, không phải VÀ: lượt
       #     đo đầu của Story 1.2 cho ra **274 socket, 234 "ra ngoài"** — của Lark,
       #     AnyDesk, `ssh`, Affinity. Và `pgrep -n AuraTranslate` trả RỖNG: tên tiến
-      #     trình lấy từ `package.name` của Cargo (`auratranslate` chữ thường), không từ
+      #     trình lấy từ `package.name` của Cargo (`thoixao` chữ thường), không từ
       #     `productName`.
       # Đưa nó vào CI dạng một bước là dựng một cổng báo động giả — CI đỏ vĩnh viễn vì lý
       # do không liên quan tới commit, và ai cũng học cách bỏ qua màu đỏ. Đó là cách hỏng

@@ -54,7 +54,7 @@ describe('Story 1.19 · AC11 — Escape trả tiêu điểm về nút mở Attri
    *
    * ⚠️ Fixture đó chỉ dựng được sau khi **hai** bề mặt dữ liệu thật đã bị chuyển hướng
    * (`$APPDATA` **và** thư mục gốc Library) — trước đó nó ghi một Tác phẩm vào
-   * `~/Documents/AuraTranslate/` của người chạy mỗi lượt. Lịch sử đó nằm ở
+   * `~/Documents/ThoiXao/` của người chạy mỗi lượt. Lịch sử đó nằm ở
    * `deferred-work.md`, và nó là lý do ca này `skip` suốt một ngày trước khi chạy được.
    */
   it('đóng lớp phủ bằng Escape thì tiêu điểm về nút mở hoặc khung chứa nó, không rơi về <body>', async function () {

@@ -11,30 +11,30 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, Once};
 
-use auratranslate_lib::commands::aiconfig::{ai_config_delete_key, ai_config_save_key};
-use auratranslate_lib::commands::aiprompt::{
+use tauri::Manager as _;
+use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
+use thoixao_lib::commands::aiconfig::{ai_config_delete_key, ai_config_save_key};
+use thoixao_lib::commands::aiprompt::{
     AiCallRecordsState, LastAssembledPromptState, assemble_and_record_prompt,
     read_last_assembled_prompt,
 };
-use auratranslate_lib::commands::aitranslate::{
+use thoixao_lib::commands::aitranslate::{
     AiTranslateBatchEventWire, AiTranslateGeneration, AiTranslateOutcomeWire, AiTranslatePieceWire,
     AiTranslateScope, wire,
 };
-use auratranslate_lib::commands::project::{OpenWork, OpenWorkState, create_work_from_text};
-use auratranslate_lib::commands::promptset::prompt_set_create;
-use auratranslate_lib::commands::segment::read_open_chapter_segments;
-use auratranslate_lib::core::aiconfig::{AiConfigField, AiConfigTier, write_field};
-use auratranslate_lib::core::promptset::{PromptSetKind, PromptSetTier};
-use auratranslate_lib::core::store::{Store, StoreSpec};
-use tauri::Manager as _;
-use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
+use thoixao_lib::commands::project::{OpenWork, OpenWorkState, create_work_from_text};
+use thoixao_lib::commands::promptset::prompt_set_create;
+use thoixao_lib::commands::segment::read_open_chapter_segments;
+use thoixao_lib::core::aiconfig::{AiConfigField, AiConfigTier, write_field};
+use thoixao_lib::core::promptset::{PromptSetKind, PromptSetTier};
+use thoixao_lib::core::store::{Store, StoreSpec};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-ai-wire-{}-{}-{}",
+        "thoixao-ai-wire-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -257,7 +257,7 @@ impl Harness {
         });
     }
 
-    fn record(&self) -> auratranslate_lib::commands::aiprompt::AssembledPromptWire {
+    fn record(&self) -> thoixao_lib::commands::aiprompt::AssembledPromptWire {
         let record = self.app.state::<LastAssembledPromptState>();
         read_last_assembled_prompt(record.inner()).expect("phien phai co ban ghi")
     }
@@ -328,11 +328,11 @@ fn bare_app() -> tauri::App<MockRuntime> {
         .expect("dung app MockRuntime")
 }
 
-fn assert_state_missing(err: &auratranslate_lib::core::i18n::IpcError, code: &str) {
+fn assert_state_missing(err: &thoixao_lib::core::i18n::IpcError, code: &str) {
     assert_eq!(err.code(), code);
     assert_eq!(
         err.message_key(),
-        auratranslate_lib::core::i18n::MessageKey::Unknown
+        thoixao_lib::core::i18n::MessageKey::Unknown
     );
     assert!(
         err.params().is_empty(),
@@ -663,12 +663,12 @@ fn cancelled_stale_single_and_batch_executions_stay_active_until_provider_return
             1
         );
         if !batch {
-            use auratranslate_lib::commands::aitranslate::{
+            use thoixao_lib::commands::aitranslate::{
                 QuickTranslateGeneration, QuickTranslateOutcomeWire, QuickTranslateTrigger,
             };
-            use auratranslate_lib::core::aiconfig::QuickAiConfigField;
-            use auratranslate_lib::core::aiconfig::store::{write_quick_auto, write_quick_fields};
-            use auratranslate_lib::core::quick_translation::QuickTranslationStore;
+            use thoixao_lib::core::aiconfig::QuickAiConfigField;
+            use thoixao_lib::core::aiconfig::store::{write_quick_auto, write_quick_fields};
+            use thoixao_lib::core::quick_translation::QuickTranslationStore;
             let (quick_endpoint, quick_calls, _) = spawn_counted_sse_server(1, false, None);
             write_quick_fields(
                 &h.app.state::<Store>(),
@@ -781,7 +781,7 @@ fn target_texts(h: &Harness) -> Vec<String> {
     })
 }
 
-fn assert_usage_18(usage: Option<auratranslate_lib::commands::aitranslate::AiTranslateUsageWire>) {
+fn assert_usage_18(usage: Option<thoixao_lib::commands::aitranslate::AiTranslateUsageWire>) {
     let usage = usage.expect("sent_usage phai mang so provider tra");
     assert_eq!(
         (
@@ -878,7 +878,7 @@ fn resend_without_a_record_returns_no_prompt_to_resend() {
 
 const WIRE_LEAKY_KEY: &str = "sk-wire-leaky-0123456789abcdef";
 
-fn single_run_error(h: &Harness) -> auratranslate_lib::core::i18n::IpcError {
+fn single_run_error(h: &Harness) -> thoixao_lib::core::i18n::IpcError {
     let segment_id = h.segment_ids()[0];
     tauri::async_runtime::block_on(wire::ai_translate_segment(
         h.app.handle().clone(),
@@ -1120,7 +1120,7 @@ fn a_stream_that_ends_with_no_text_fails_with_empty_reply_and_the_finish_reason(
     assert_eq!(err.code(), "ai_translate.reply_empty");
     assert_eq!(
         err.message_key(),
-        auratranslate_lib::core::i18n::MessageKey::AiTranslateReplyEmptyWithReason
+        thoixao_lib::core::i18n::MessageKey::AiTranslateReplyEmptyWithReason
     );
     assert_eq!(
         err.params().get("finish_reason"),
@@ -1146,7 +1146,7 @@ fn a_stream_with_only_done_fails_with_empty_reply_without_a_reason() {
     let err = single_run_error(&h);
     assert_eq!(
         err.message_key(),
-        auratranslate_lib::core::i18n::MessageKey::AiTranslateReplyEmpty
+        thoixao_lib::core::i18n::MessageKey::AiTranslateReplyEmpty
     );
     assert!(err.params().get("finish_reason").is_none());
 }
@@ -1349,7 +1349,7 @@ fn resending_a_single_sentence_whose_reply_has_no_block_one_fails_with_result_mi
 }
 
 mod provider_message_pure {
-    use auratranslate_lib::core::ai::client::{extract_provider_message, redact_api_key};
+    use thoixao_lib::core::ai::client::{extract_provider_message, redact_api_key};
 
     const KEY: &str = "sk-abcdefghijklmnop";
 

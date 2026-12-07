@@ -500,7 +500,7 @@ export function handleSearchKey(event: ChordEvent & { key?: string }): boolean {
   return true
 }
 
-const FILE_FORMAT = 'auratranslate-shortcuts'
+const FILE_FORMAT = 'thoixao-shortcuts'
 const FILE_VERSION = 1
 
 export const shortcutFileNotice: DeepReadonly<ShallowRef<ShortcutNotice | null>> = readonly(fileNotice)

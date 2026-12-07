@@ -6,12 +6,12 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use auratranslate_lib::commands::glossary::wire;
-use auratranslate_lib::commands::project::{OpenWorkState, create_work_from_text};
-use auratranslate_lib::core::glossary::insert_import_scan_candidates;
-use auratranslate_lib::core::glossary::scan::ScanCandidate;
 use tauri::Manager as _;
 use tauri::test::{mock_builder, mock_context, noop_assets};
+use thoixao_lib::commands::glossary::wire;
+use thoixao_lib::commands::project::{OpenWorkState, create_work_from_text};
+use thoixao_lib::core::glossary::insert_import_scan_candidates;
+use thoixao_lib::core::glossary::scan::ScanCandidate;
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
@@ -22,7 +22,7 @@ const CHARS_PER_CHAPTER: usize = 4_000;
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-glossary-wire-{}-{}-{}",
+        "thoixao-glossary-wire-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -46,7 +46,7 @@ fn alphabet() -> Vec<char> {
         .collect()
 }
 
-fn seed(open: &auratranslate_lib::commands::project::OpenWork) {
+fn seed(open: &thoixao_lib::commands::project::OpenWork) {
     let alphabet = alphabet();
     let mut state = 0x2545_F491_4F6C_DD1Du64;
     let mut next = move || {

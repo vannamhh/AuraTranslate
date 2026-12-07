@@ -8,24 +8,24 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::export::{
+use thoixao_lib::commands::export::{
     export_content_of, export_docx_one_block, export_docx_two_column, export_preview, export_text,
     reviewer_import_preview,
 };
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
-use auratranslate_lib::core::docx::{DocxBodyItem, DocxParsed, read_docx};
-use auratranslate_lib::core::export::{
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
+use thoixao_lib::core::docx::{DocxBodyItem, DocxParsed, read_docx};
+use thoixao_lib::core::export::{
     ExportContent, ExportFormat, ExportOptions, ExportScope, ImageMode, TextFormat,
 };
-use auratranslate_lib::core::glossary::{Category, GlossaryTier, add_manual_term};
-use auratranslate_lib::core::store::{Store, StoreSpec, Transaction};
+use thoixao_lib::core::glossary::{Category, GlossaryTier, add_manual_term};
+use thoixao_lib::core::store::{Store, StoreSpec, Transaction};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-content-{}-{}-{}",
+        "thoixao-content-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -333,11 +333,9 @@ fn all_three_options_on_two_column_number_every_sentence_append_terms_and_mark_e
 #[test]
 fn unconfirmed_count_on_the_export_screen_equals_the_marks_in_the_file() {
     let f = fixture("count", &two_chapters());
-    let summary = auratranslate_lib::commands::export::export_scope_summary(
-        Some(&f.open),
-        &ExportScope::Work,
-    )
-    .expect("tom tat");
+    let summary =
+        thoixao_lib::commands::export::export_scope_summary(Some(&f.open), &ExportScope::Work)
+            .expect("tom tat");
     let options = ExportOptions {
         mark_unconfirmed: true,
         ..ExportOptions::default()
@@ -359,11 +357,9 @@ fn all_confirmed_sentences_get_no_mark_and_the_count_is_zero() {
             seg("a2", "dich a2", "confirmed"),
         ]],
     );
-    let summary = auratranslate_lib::commands::export::export_scope_summary(
-        Some(&f.open),
-        &ExportScope::Work,
-    )
-    .expect("tom tat");
+    let summary =
+        thoixao_lib::commands::export::export_scope_summary(Some(&f.open), &ExportScope::Work)
+            .expect("tom tat");
     let options = ExportOptions {
         mark_unconfirmed: true,
         ..ExportOptions::default()
@@ -438,9 +434,9 @@ fn one_block_markdown_and_text_take_numbers_and_appendix_but_refuse_the_mark_wit
         mark_unconfirmed: true,
         ..ExportOptions::default()
     });
-    let code = |result: Result<_, auratranslate_lib::core::i18n::IpcError>| -> String {
+    let code = |result: Result<_, thoixao_lib::core::i18n::IpcError>| -> String {
         result
-            .map(|_: auratranslate_lib::commands::export::ExportedFile| ())
+            .map(|_: thoixao_lib::commands::export::ExportedFile| ())
             .expect_err("phai tu choi")
             .code()
             .to_owned()

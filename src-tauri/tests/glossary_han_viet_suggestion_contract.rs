@@ -20,15 +20,15 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::core::dict::DictLayers;
-use auratranslate_lib::core::glossary::{HanVietSuggestion, suggest_han_viet_batch};
+use thoixao_lib::core::dict::DictLayers;
+use thoixao_lib::core::glossary::{HanVietSuggestion, suggest_han_viet_batch};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-han-viet-suggestion-{}-{}-{}",
+        "thoixao-han-viet-suggestion-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -397,18 +397,18 @@ fn the_output_preserves_input_order_and_count_across_a_mixed_batch() {
 // test XANH -- đúng lớp lỗi *"canh HÀM thay vì canh CHỖ NỐI"* mà vòng rà Story 3.6 đã
 // bắt được một lần (`glossaryConfirmStripResetWiring.test.ts` ra đời từ đó).
 
-fn open_global_store(dir: &Path) -> auratranslate_lib::core::store::Store {
-    use auratranslate_lib::core::store::{Store, StoreSpec};
+fn open_global_store(dir: &Path) -> thoixao_lib::core::store::Store {
+    use thoixao_lib::core::store::{Store, StoreSpec};
     Store::open(StoreSpec::global(dir.join("global.db"))).expect("mo global.db")
 }
 
 #[test]
 fn a_pending_chinese_mark_carries_the_suggestion_through_marks_for_source_text() {
-    use auratranslate_lib::core::glossary::{
+    use thoixao_lib::core::glossary::{
         Category, GlossaryTier, add_manual_term, marks_for_source_text,
     };
-    use auratranslate_lib::core::matching::MatchLang;
-    use auratranslate_lib::core::scope::ScopeResolver;
+    use thoixao_lib::core::matching::MatchLang;
+    use thoixao_lib::core::scope::ScopeResolver;
 
     let dict_dir = temp_dir("wiring-pending-dict");
     build_base_only(&dict_dir);
@@ -457,11 +457,11 @@ fn a_pending_chinese_mark_carries_the_suggestion_through_marks_for_source_text()
 
 #[test]
 fn a_confirmed_chinese_mark_is_not_requested_never_not_chinese() {
-    use auratranslate_lib::core::glossary::{
+    use thoixao_lib::core::glossary::{
         Category, GlossaryTier, add_manual_term, marks_for_source_text,
     };
-    use auratranslate_lib::core::matching::MatchLang;
-    use auratranslate_lib::core::scope::ScopeResolver;
+    use thoixao_lib::core::matching::MatchLang;
+    use thoixao_lib::core::scope::ScopeResolver;
 
     let dict_dir = temp_dir("wiring-confirmed-dict");
     build_base_only(&dict_dir);
@@ -586,9 +586,9 @@ fn the_suggestion_path_names_no_network_client_so_it_cannot_depend_on_the_networ
 
 #[test]
 fn each_pending_candidate_row_carries_the_suggestion_of_its_own_source_term() {
-    use auratranslate_lib::commands::glossary::glossary_pending_candidates;
-    use auratranslate_lib::commands::project::create_work_from_text;
-    use auratranslate_lib::core::glossary::{insert_import_scan_candidates, scan::ScanCandidate};
+    use thoixao_lib::commands::glossary::glossary_pending_candidates;
+    use thoixao_lib::commands::project::create_work_from_text;
+    use thoixao_lib::core::glossary::{insert_import_scan_candidates, scan::ScanCandidate};
 
     let dict_dir = temp_dir("candidates-wiring-dict");
     build_base_only(&dict_dir);

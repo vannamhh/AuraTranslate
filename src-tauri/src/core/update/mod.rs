@@ -107,7 +107,7 @@ pub fn check_within(
     timeout: Duration,
 ) -> Result<UpdateOutcome, UpdateError> {
     let client = reqwest::blocking::Client::builder()
-        .user_agent(concat!("AuraTranslate/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("ThoiXao/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(CONNECT_TIMEOUT.min(timeout))
         .timeout(timeout)
         .redirect(reqwest::redirect::Policy::none())

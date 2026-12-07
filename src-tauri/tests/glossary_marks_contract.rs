@@ -16,21 +16,21 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::glossary::glossary_marks_for_chapter;
-use auratranslate_lib::commands::project::create_work_from_text;
-use auratranslate_lib::core::glossary::{
+use thoixao_lib::commands::glossary::glossary_marks_for_chapter;
+use thoixao_lib::commands::project::create_work_from_text;
+use thoixao_lib::core::glossary::{
     Category, GlossaryError, GlossaryTier, add_manual_term, marks_for_source_text,
 };
-use auratranslate_lib::core::matching::MatchLang;
-use auratranslate_lib::core::scope::ScopeResolver;
-use auratranslate_lib::core::store::{Store, StoreSpec};
+use thoixao_lib::core::matching::MatchLang;
+use thoixao_lib::core::scope::ScopeResolver;
+use thoixao_lib::core::store::{Store, StoreSpec};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-glossary-marks-{}-{}-{}",
+        "thoixao-glossary-marks-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -50,7 +50,7 @@ fn open_global(dir: &Path) -> Store {
 
 /// Đúng khuôn `glossary_commands_contract.rs` — `create_work_from_text` là chỗ SẢN PHẨM
 /// DUY NHẤT dựng một `OpenWork` với `ScopeResolver::with_work(...)` thật.
-fn open_work(root: &Path, tag: &str) -> auratranslate_lib::commands::project::OpenWork {
+fn open_work(root: &Path, tag: &str) -> thoixao_lib::commands::project::OpenWork {
     create_work_from_text(root, tag, "zh", "", "noi dung mau".to_owned())
         .unwrap_or_else(|e| panic!("tao Tac pham that bai: {e:?}"))
 }
@@ -61,7 +61,7 @@ fn open_work(root: &Path, tag: &str) -> auratranslate_lib::commands::project::Op
 
 #[test]
 fn chinese_exact_match_marks_the_whole_term() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let global_dir = temp_dir("zh-exact-global");
     let global = open_global(&global_dir);
@@ -109,7 +109,7 @@ fn chinese_exact_match_marks_the_whole_term() {
 
 #[test]
 fn a_term_cutting_across_a_jieba_token_boundary_produces_no_mark() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let global_dir = temp_dir("zh-cut-global");
     let global = open_global(&global_dir);
@@ -154,7 +154,7 @@ fn a_term_cutting_across_a_jieba_token_boundary_produces_no_mark() {
 
 #[test]
 fn an_english_inflected_form_is_marked_from_its_base_term() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let global_dir = temp_dir("en-inflect-global");
     let global = open_global(&global_dir);
@@ -200,7 +200,7 @@ fn an_english_inflected_form_is_marked_from_its_base_term() {
 /// đúng hàng `dragon` nào, kể cả khi bề mặt trên màn hình là `dragons`.
 #[test]
 fn an_english_inflected_surface_carries_the_base_source_term_not_the_surface() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let global_dir = temp_dir("en-inflect-key-global");
     let global = open_global(&global_dir);
@@ -254,7 +254,7 @@ fn an_english_inflected_surface_carries_the_base_source_term_not_the_surface() {
 
 #[test]
 fn english_superlative_forms_are_not_marked_a_named_porter2_limit_ice_signed_2026_08_21() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let global_dir = temp_dir("en-superlative-global");
     let global = open_global(&global_dir);
@@ -301,7 +301,7 @@ fn english_superlative_forms_are_not_marked_a_named_porter2_limit_ice_signed_202
 
 #[test]
 fn a_pending_entry_is_marked_with_is_confirmed_false_and_translation_null() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let global_dir = temp_dir("zh-pending-global");
     let global = open_global(&global_dir);
@@ -346,7 +346,7 @@ fn a_pending_entry_is_marked_with_is_confirmed_false_and_translation_null() {
 
 #[test]
 fn the_work_tier_wins_over_global_when_both_tiers_share_a_source_term() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let root = temp_dir("zh-ad18");
     let global_dir = temp_dir("zh-ad18-global");
@@ -410,7 +410,7 @@ fn the_work_tier_wins_over_global_when_both_tiers_share_a_source_term() {
 
 #[test]
 fn with_no_work_open_only_the_global_tier_is_matched_and_no_error_is_raised() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let global_dir = temp_dir("en-no-work-global");
     let global = open_global(&global_dir);
@@ -466,7 +466,7 @@ fn with_no_work_open_only_the_global_tier_is_matched_and_no_error_is_raised() {
 
 #[test]
 fn overlapping_matches_of_different_lengths_keep_only_the_longest_span() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     // 🔴 Hai tang KHAC NHAU, hai ban dich KHAC NHAU -- khong chi hai `start`/`end`. Neu
     // `marks_for_source_text` xao tron anh xa `terms` (tu `resolved.keys()`) <-> `payload`
@@ -545,7 +545,7 @@ fn overlapping_matches_of_different_lengths_keep_only_the_longest_span() {
 
 #[test]
 fn overlapping_matches_of_equal_length_keep_only_the_leftmost_span() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let global_dir = temp_dir("zh-overlap-tie-global");
     let global = open_global(&global_dir);
@@ -616,7 +616,7 @@ fn overlapping_matches_of_equal_length_keep_only_the_leftmost_span() {
 
 #[test]
 fn a_term_outside_the_bmp_produces_a_correct_codepoint_span_without_panicking() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let global_dir = temp_dir("zh-bmp-global");
     let global = open_global(&global_dir);
@@ -666,7 +666,7 @@ fn a_term_outside_the_bmp_produces_a_correct_codepoint_span_without_panicking() 
 
 #[test]
 fn an_empty_glossary_matches_nothing_and_ok_empty_is_distinguishable_from_a_lookup_failure() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let global_dir = temp_dir("empty-global");
     let global = open_global(&global_dir);
@@ -703,7 +703,7 @@ fn an_empty_glossary_matches_nothing_and_ok_empty_is_distinguishable_from_a_look
 
 #[test]
 fn a_missing_global_store_is_an_error_carrying_a_message_key_not_an_empty_ok() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     // `global: None` -- kho chua bao gio duoc `app.manage`, cung hinh dang "kho khong mo
     // duoc" ma moi lenh khac cua `commands::glossary` dung `store_is_missing()` de dien dat.
@@ -725,7 +725,7 @@ fn a_missing_global_store_is_an_error_carrying_a_message_key_not_an_empty_ok() {
 /// xoá hay chưa từng mở.
 #[test]
 fn a_work_tier_store_closed_mid_session_is_an_error_not_an_empty_ok() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let root = temp_dir("work-store-closed");
     let global_dir = temp_dir("work-store-closed-global");
@@ -773,7 +773,7 @@ fn a_work_tier_store_closed_mid_session_is_an_error_not_an_empty_ok() {
 /// với `open: Some(&opened)` thật.
 #[test]
 fn the_work_tier_wins_over_global_through_the_real_glossary_marks_for_chapter_surface() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let root = temp_dir("ad18-marks-command");
     let global_dir = temp_dir("ad18-marks-command-global");
@@ -847,7 +847,7 @@ fn the_work_tier_wins_over_global_through_the_real_glossary_marks_for_chapter_su
 
 #[test]
 fn a_chinese_term_placed_right_across_the_newline_joiner_produces_no_mark() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let global_dir = temp_dir("nl-bridge-zh-global");
     let global = open_global(&global_dir);
@@ -915,7 +915,7 @@ fn a_chinese_term_placed_right_across_the_newline_joiner_produces_no_mark() {
 
 #[test]
 fn an_english_multi_word_term_placed_right_across_the_newline_joiner_produces_no_mark() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let global_dir = temp_dir("nl-bridge-en-global");
     let global = open_global(&global_dir);
@@ -978,7 +978,7 @@ fn an_english_multi_word_term_placed_right_across_the_newline_joiner_produces_no
 
 #[test]
 fn marks_for_source_text_fails_loudly_when_the_resolver_reports_work_but_no_store_is_given() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let root = temp_dir("marks-mismatch-resolver-only");
     let global_dir = temp_dir("marks-mismatch-resolver-only-global");
@@ -1007,7 +1007,7 @@ fn marks_for_source_text_fails_loudly_when_the_resolver_reports_work_but_no_stor
 
 #[test]
 fn marks_for_source_text_fails_loudly_when_a_store_is_given_without_a_work_tier_resolver() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let root = temp_dir("marks-mismatch-store-only");
     let global_dir = temp_dir("marks-mismatch-store-only-global");
@@ -1036,7 +1036,7 @@ fn marks_for_source_text_fails_loudly_when_a_store_is_given_without_a_work_tier_
 
 #[test]
 fn a_mark_carries_the_term_origin_and_category_of_the_entry_on_the_wire() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let global_dir = temp_dir("zh-origin-category");
     let global = open_global(&global_dir);
@@ -1062,7 +1062,7 @@ fn a_mark_carries_the_term_origin_and_category_of_the_entry_on_the_wire() {
         &[],
     )
     .expect("khong loi");
-    let wire = auratranslate_lib::commands::glossary::GlossaryMarkWire::from(marks[0].clone());
+    let wire = thoixao_lib::commands::glossary::GlossaryMarkWire::from(marks[0].clone());
     let json = serde_json::to_value(&wire).expect("json");
 
     assert_eq!(
@@ -1075,7 +1075,7 @@ fn a_mark_carries_the_term_origin_and_category_of_the_entry_on_the_wire() {
 
 #[test]
 fn a_simplified_term_marks_a_traditional_sentence_once() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let global_dir = temp_dir("zh-fold-global");
     let global = open_global(&global_dir);
@@ -1114,7 +1114,7 @@ fn a_simplified_term_marks_a_traditional_sentence_once() {
 
 #[test]
 fn the_verbatim_entry_gets_the_one_mark_when_a_simplified_and_a_traditional_entry_coexist() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let global_dir = temp_dir("zh-fold-verbatim");
     let global = open_global(&global_dir);
@@ -1152,7 +1152,7 @@ fn the_verbatim_entry_gets_the_one_mark_when_a_simplified_and_a_traditional_entr
 
 #[test]
 fn the_work_tier_wins_between_two_fold_only_entries_of_different_tiers() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let root = temp_dir("zh-fold-tier");
     let global_dir = temp_dir("zh-fold-tier-global");
@@ -1203,7 +1203,7 @@ fn the_work_tier_wins_between_two_fold_only_entries_of_different_tiers() {
 
 #[test]
 fn english_terms_on_one_span_keep_term_order_without_a_verbatim_preference() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let global_dir = temp_dir("en-tie-global");
     let global = open_global(&global_dir);
@@ -1242,7 +1242,7 @@ fn english_terms_on_one_span_keep_term_order_without_a_verbatim_preference() {
 
 #[test]
 fn a_verbatim_global_entry_beats_a_fold_only_work_entry() {
-    let layers = auratranslate_lib::core::dict::DictLayers::empty();
+    let layers = thoixao_lib::core::dict::DictLayers::empty();
     let disabled = std::collections::BTreeSet::new();
     let root = temp_dir("zh-fold-verbatim-tier");
     let global_dir = temp_dir("zh-fold-verbatim-tier-global");

@@ -23,13 +23,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::pinned::{
-    PinnedEntry, list_pinned_entries, pin_entry, unpin_entry,
-};
-use auratranslate_lib::commands::project::create_work_from_text;
-use auratranslate_lib::core::dict::{DictLayers, list_source_attributions};
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::store::{
+use thoixao_lib::commands::pinned::{PinnedEntry, list_pinned_entries, pin_entry, unpin_entry};
+use thoixao_lib::commands::project::create_work_from_text;
+use thoixao_lib::core::dict::{DictLayers, list_source_attributions};
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::store::{
     GLOBAL_MIGRATIONS, PINNED_ENTRY_DDL, PROJECT_MIGRATIONS, Store, StoreSpec, Transaction,
 };
 
@@ -39,7 +37,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-pinned-{}-{}-{}",
+        "thoixao-pinned-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -126,7 +124,7 @@ fn an_older_global_database_migrates_up_and_keeps_its_rows() {
     let dir = temp_dir("older-global");
     let db = dir.join("global.db");
 
-    let old_steps: &'static [auratranslate_lib::core::store::Migration] = &GLOBAL_MIGRATIONS[..2];
+    let old_steps: &'static [thoixao_lib::core::store::Migration] = &GLOBAL_MIGRATIONS[..2];
     let old_spec = StoreSpec {
         migrations: old_steps,
         ..StoreSpec::global(db.clone())

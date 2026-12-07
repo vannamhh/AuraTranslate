@@ -6,27 +6,23 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-use auratranslate_lib::commands::attribution::{translator_name_get, translator_name_save};
-use auratranslate_lib::commands::chapter::update_chapter_origin;
-use auratranslate_lib::commands::export::{
+use thoixao_lib::commands::attribution::{translator_name_get, translator_name_save};
+use thoixao_lib::commands::chapter::update_chapter_origin;
+use thoixao_lib::commands::export::{
     attribution_of, export_docx_one_block, export_docx_two_column, export_text,
 };
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
-use auratranslate_lib::core::docx::{DocxParsed, read_docx};
-use auratranslate_lib::core::export::ExportContent;
-use auratranslate_lib::core::export::{Attribution, ExportScope, ImageMode, TextFormat};
-use auratranslate_lib::core::store::{Store, StoreSpec, Transaction, Tuning};
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
+use thoixao_lib::core::docx::{DocxParsed, read_docx};
+use thoixao_lib::core::export::ExportContent;
+use thoixao_lib::core::export::{Attribution, ExportScope, ImageMode, TextFormat};
+use thoixao_lib::core::store::{Store, StoreSpec, Transaction, Tuning};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!(
-        "auratranslate-attr-{}-{}-{}",
-        std::process::id(),
-        tag,
-        n
-    ));
+    let dir =
+        std::env::temp_dir().join(format!("thoixao-attr-{}-{}-{}", std::process::id(), tag, n));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("tao {}: {e}", dir.display()));
     dir

@@ -9,13 +9,13 @@
 //!
 //! ⚠️ Mỗi hàng của I/O Matrix là ĐÚNG MỘT ca, tên hàm là một CÂU khẳng định.
 
-use auratranslate_lib::core::glossary::scan::{
+use thoixao_lib::core::glossary::scan::{
     CONTEXT_EXAMPLE_CHAR_LIMIT, DictionaryProbe, ScanCandidate, ScanOutcome,
     scan_candidates_controlled,
 };
-use auratranslate_lib::core::glossary::surnames::{COMMON_SURNAMES, TRADITIONAL_SURNAME_ALIASES};
-use auratranslate_lib::core::matching::MatchLang;
-use auratranslate_lib::core::scope::store::{
+use thoixao_lib::core::glossary::surnames::{COMMON_SURNAMES, TRADITIONAL_SURNAME_ALIASES};
+use thoixao_lib::core::matching::MatchLang;
+use thoixao_lib::core::scope::store::{
     DEFAULT_GLOSSARY_SCAN_THRESHOLD, parse_glossary_scan_threshold, resolve_library_root_value,
 };
 

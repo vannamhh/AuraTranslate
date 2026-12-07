@@ -45,7 +45,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use auratranslate_lib::core::store::Tuning;
+use thoixao_lib::core::store::Tuning;
 
 /// Tệp khai ba hằng nhịp flush của Editor, tính từ `CARGO_MANIFEST_DIR` (`src-tauri/`).
 const EDITOR_FLUSH_TS: &str = "../src/panels/editorFlush.ts";

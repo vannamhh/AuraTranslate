@@ -20,18 +20,18 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::project::create_work_from_text;
-use auratranslate_lib::commands::segment::{
+use thoixao_lib::commands::project::create_work_from_text;
+use thoixao_lib::commands::segment::{
     ChapterSegments, ReadingRun, read_open_chapter_segments, read_reading_run, set_segment_omitted,
 };
-use auratranslate_lib::core::store::Transaction;
+use thoixao_lib::core::store::Transaction;
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-image-{}-{}-{}",
+        "thoixao-image-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -47,7 +47,7 @@ fn cleanup(dir: &Path) {
 
 /// Năm câu — `segments()` (`read_open_chapter_segments`) trả về ĐÚNG NĂM hàng, `ord` 1..=5
 /// theo đúng thứ tự tài liệu. Dùng chung cho mọi ca dưới đây cần một dãy segment "sạch".
-fn work_with_five_segments(tag: &str) -> (PathBuf, auratranslate_lib::commands::project::OpenWork) {
+fn work_with_five_segments(tag: &str) -> (PathBuf, thoixao_lib::commands::project::OpenWork) {
     let root = temp_dir(tag);
     let opened = create_work_from_text(
         &root,
@@ -61,10 +61,7 @@ fn work_with_five_segments(tag: &str) -> (PathBuf, auratranslate_lib::commands::
 }
 
 /// `id` của segment còn sống, theo `ord` (1-based) — đọc qua ĐÚNG lệnh sản phẩm.
-fn segment_id_at(
-    opened: &auratranslate_lib::commands::project::OpenWork,
-    ord_1based: usize,
-) -> i64 {
+fn segment_id_at(opened: &thoixao_lib::commands::project::OpenWork, ord_1based: usize) -> i64 {
     let loaded: ChapterSegments =
         read_open_chapter_segments(Some(opened)).expect("nap segment that bai");
     loaded.segments[ord_1based - 1].id
@@ -72,7 +69,7 @@ fn segment_id_at(
 
 /// Chèn một hàng `asset` — khuôn `asset_contract.rs:436-444`.
 fn insert_asset(
-    opened: &auratranslate_lib::commands::project::OpenWork,
+    opened: &thoixao_lib::commands::project::OpenWork,
     id: i64,
     file_name: &str,
     source_url: Option<&str>,
@@ -94,7 +91,7 @@ fn insert_asset(
         .expect("chen hang asset that bai");
 }
 
-fn set_role(opened: &auratranslate_lib::commands::project::OpenWork, segment_id: i64, role: &str) {
+fn set_role(opened: &thoixao_lib::commands::project::OpenWork, segment_id: i64, role: &str) {
     let role = role.to_owned();
     opened
         .store
@@ -107,7 +104,7 @@ fn set_role(opened: &auratranslate_lib::commands::project::OpenWork, segment_id:
         .expect("dat role that bai");
 }
 
-fn retire(opened: &auratranslate_lib::commands::project::OpenWork, segment_id: i64) {
+fn retire(opened: &thoixao_lib::commands::project::OpenWork, segment_id: i64) {
     opened
         .store
         .write(move |tx: &Transaction<'_>| {
@@ -122,7 +119,7 @@ fn retire(opened: &auratranslate_lib::commands::project::OpenWork, segment_id: i
 fn asset_of(
     loaded: &ChapterSegments,
     asset_id: i64,
-) -> &auratranslate_lib::commands::segment::ChapterAsset {
+) -> &thoixao_lib::commands::segment::ChapterAsset {
     loaded
         .assets
         .iter()
@@ -133,7 +130,7 @@ fn asset_of(
 fn reading_image_of(
     run: &ReadingRun,
     asset_id: i64,
-) -> &auratranslate_lib::commands::segment::ReadingImage {
+) -> &thoixao_lib::commands::segment::ReadingImage {
     run.chapters[0]
         .images
         .iter()
@@ -144,7 +141,7 @@ fn reading_image_of(
 /// Chương phải `Done` để `read_reading_run` trả nội dung (FR120, Story 5.12) — không liên
 /// quan tới ảnh, nhưng bắt buộc để tới được nhánh có ảnh. Cũng điền bản dịch cho mọi câu để
 /// chúng đọc thành đoạn chứ không thành khối chưa dịch.
-fn mark_chapter_done(opened: &auratranslate_lib::commands::project::OpenWork) {
+fn mark_chapter_done(opened: &thoixao_lib::commands::project::OpenWork) {
     let chapter_id = opened.chapter_id.expect("open chapter");
     opened
         .store
@@ -433,7 +430,7 @@ fn a_chapter_with_zero_assets_renders_identically_to_before_this_story_on_both_s
     assert_eq!(run.chapters[0].images, Vec::new());
     assert_eq!(
         match &run.chapters[0].blocks[0] {
-            auratranslate_lib::commands::segment::ReadingBlock::Paragraph { segments } => {
+            thoixao_lib::commands::segment::ReadingBlock::Paragraph { segments } => {
                 segments.len()
             }
             other => panic!("khoi dau phai la doan: {other:?}"),
@@ -491,8 +488,8 @@ fn a_role_bearing_segment_never_reaches_the_reading_page_as_prose() {
     cleanup(&root);
 }
 
-fn on_page_ids(chapter: &auratranslate_lib::commands::segment::ReadingChapter) -> Vec<i64> {
-    use auratranslate_lib::commands::segment::ReadingBlock;
+fn on_page_ids(chapter: &thoixao_lib::commands::segment::ReadingChapter) -> Vec<i64> {
+    use thoixao_lib::commands::segment::ReadingBlock;
     chapter
         .blocks
         .iter()

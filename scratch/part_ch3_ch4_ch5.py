@@ -10,7 +10,7 @@ def get_chapters_3_4_5():
         <span>Thư viện & 4 Cổng Nhập Tài Liệu Đa Dạng</span>
       </h2>
       <p>
-        Không gian Thư viện (<kbd>Mod+1</kbd>) là nơi quản lý toàn bộ các tác phẩm dịch. AuraTranslate hỗ trợ <strong>4 cổng nhập dữ liệu thông minh</strong>, giúp người dùng đưa tài liệu vào dự án mà không cần phải chuyển đổi thủ công phức tạp.
+        Không gian Thư viện (<kbd>Mod+1</kbd>) là nơi quản lý toàn bộ các tác phẩm dịch. ThoiXao hỗ trợ <strong>4 cổng nhập dữ liệu thông minh</strong>, giúp người dùng đưa tài liệu vào dự án mà không cần phải chuyển đổi thủ công phức tạp.
       </p>
 
       <div class="cds--grid-cards">
@@ -50,7 +50,7 @@ def get_chapters_3_4_5():
             <span class="cds--tag cds--tag--green">Tự Động Bóc Tách</span>
           </div>
           <p>
-            Dán đường dẫn chương truyện hoặc bài báo trên mạng; AuraTranslate tự động làm sạch mã HTML, loại bỏ quảng cáo, trích xuất chính xác văn bản nội dung và tải toàn bộ ảnh minh họa về máy.
+            Dán đường dẫn chương truyện hoặc bài báo trên mạng; ThoiXao tự động làm sạch mã HTML, loại bỏ quảng cáo, trích xuất chính xác văn bản nội dung và tải toàn bộ ảnh minh họa về máy.
           </p>
         </div>
       </div>
@@ -91,7 +91,7 @@ def get_chapters_3_4_5():
         <span>Quản Lý Chương & Xuất Xứ Bản Thảo</span>
       </h2>
       <p>
-        Một tác phẩm dài thường bao gồm hàng trăm đến hàng nghìn chương. AuraTranslate cung cấp hệ thống cây mục lục động giúp bạn tổ chức tác phẩm một cách khoa học.
+        Một tác phẩm dài thường bao gồm hàng trăm đến hàng nghìn chương. ThoiXao cung cấp hệ thống cây mục lục động giúp bạn tổ chức tác phẩm một cách khoa học.
       </p>
 
       <div class="cds--grid-cards">
@@ -144,7 +144,7 @@ def get_chapters_3_4_5():
         <span>Bàn Dịch Workspace — Thao Tác Chuyên Sâu</span>
       </h2>
       <p>
-        Không gian Bàn dịch (<kbd>Mod+2</kbd>) là trái tim của AuraTranslate, nơi dịch giả dành 95% thời gian làm việc. Mọi chi tiết trên màn hình này đều được tinh chỉnh để giảm tối đa thao tác thừa.
+        Không gian Bàn dịch (<kbd>Mod+2</kbd>) là trái tim của ThoiXao, nơi dịch giả dành 95% thời gian làm việc. Mọi chi tiết trên màn hình này đều được tinh chỉnh để giảm tối đa thao tác thừa.
       </p>
 
       <h3 class="cds--subsection-title">1. Dòng Câu Song Ngữ Đa Tầng</h3>
@@ -160,7 +160,7 @@ def get_chapters_3_4_5():
       <h3 class="cds--subsection-title">2. Ô Soạn Thảo Bản Dịch Trực Tiếp & Tự Động Lưu</h3>
       <p>
         Ngay dưới dòng nguyên tác là ô soạn thảo bản dịch tiếng Việt. 
-        AuraTranslate áp dụng cơ chế <strong>Lưu tức thời (Instant Auto-save)</strong>: Mọi ký tự bạn vừa gõ đều được ghi nhận trực tiếp vào cơ sở dữ liệu SQLite sau 300ms ngừng gõ. Dù mất điện đột ngột hoặc tắt máy bất ngờ, bạn không bao giờ bị mất dữ liệu.
+        ThoiXao áp dụng cơ chế <strong>Lưu tức thời (Instant Auto-save)</strong>: Mọi ký tự bạn vừa gõ đều được ghi nhận trực tiếp vào cơ sở dữ liệu SQLite sau 300ms ngừng gõ. Dù mất điện đột ngột hoặc tắt máy bất ngờ, bạn không bao giờ bị mất dữ liệu.
       </p>
 
       <h3 class="cds--subsection-title">3. Tùy Chọn Đổi Bố Cục Màn Hình (Layout Presets)</h3>

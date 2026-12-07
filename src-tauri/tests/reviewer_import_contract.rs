@@ -6,20 +6,20 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::chapter::{merge_chapters, split_chapter_at_segment};
-use auratranslate_lib::commands::export::{
+use thoixao_lib::commands::chapter::{merge_chapters, split_chapter_at_segment};
+use thoixao_lib::commands::export::{
     PendingReviewerImportState, ReviewerImportPreviewWire, export_docx_one_block,
     export_docx_two_column, export_text, reviewer_import_cancel, reviewer_import_confirm,
     reviewer_import_preview,
 };
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
-use auratranslate_lib::core::export::ExportContent;
-use auratranslate_lib::core::export::{
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
+use thoixao_lib::core::export::ExportContent;
+use thoixao_lib::core::export::{
     Attribution, ExportScope, ImageMode, ReviewCopyError, ReviewFileKind, ReviewRowKind,
     TextFormat, read_review_copy,
 };
-use auratranslate_lib::core::i18n::IpcError;
-use auratranslate_lib::core::store::Transaction;
+use thoixao_lib::core::i18n::IpcError;
+use thoixao_lib::core::store::Transaction;
 
 #[path = "support/boundary_scan.rs"]
 #[allow(dead_code)] // shared module: not every helper is used in this file
@@ -31,7 +31,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-reviewer-{}-{}-{}",
+        "thoixao-reviewer-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -214,7 +214,7 @@ impl Work {
     fn confirm(
         &self,
         pending: &PendingReviewerImportState,
-    ) -> Result<auratranslate_lib::commands::export::ReviewerImportSummaryWire, IpcError> {
+    ) -> Result<thoixao_lib::commands::export::ReviewerImportSummaryWire, IpcError> {
         reviewer_import_confirm(Some(&self.open), None, pending)
     }
 
@@ -843,20 +843,20 @@ fn the_preview_counts_accepted_groups_and_confirming_deletes_their_decisions_in_
     mine.preview(&state, &reviewer.docx(ImageMode::File))
         .expect("xem truoc");
     mine.confirm(&state).expect("lan mot");
-    let first = auratranslate_lib::core::export::review_diff(&mine.open.store, mine.chapters[0])
-        .expect("diff");
+    let first =
+        thoixao_lib::core::export::review_diff(&mine.open.store, mine.chapters[0]).expect("diff");
     let changed = first
         .iter()
         .find(|g| {
             g.spans
                 .iter()
-                .any(|s| s.kind != auratranslate_lib::core::matching::DiffKind::Equal)
+                .any(|s| s.kind != thoixao_lib::core::matching::DiffKind::Equal)
         })
         .expect("nhom doi");
     let group = changed.group_id;
-    auratranslate_lib::core::export::skip_change(&mine.open.store, mine.chapters[0], group)
+    thoixao_lib::core::export::skip_change(&mine.open.store, mine.chapters[0], group)
         .expect("bo qua");
-    let accepted = auratranslate_lib::commands::segment::review_accept_change(
+    let accepted = thoixao_lib::commands::segment::review_accept_change(
         Some(&mine.open),
         mine.chapters[0],
         group,

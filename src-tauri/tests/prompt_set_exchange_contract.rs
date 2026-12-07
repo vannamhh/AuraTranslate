@@ -10,27 +10,25 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::project::{OpenWork, create_work};
-use auratranslate_lib::commands::promptset::{
+use thoixao_lib::commands::project::{OpenWork, create_work};
+use thoixao_lib::commands::promptset::{
     PendingPromptImportState, PromptImportOutcomeWire, PromptSetExportRef, PromptSetTierWire,
     prompt_set_cancel_import, prompt_set_confirm_import, prompt_set_create, prompt_set_export,
     prompt_set_export_many, prompt_set_list, prompt_set_open_import_preview, prompt_set_rename,
 };
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::promptset::exchange::ConflictDecision;
-use auratranslate_lib::core::promptset::exchange_io::{
-    MAX_PROMPT_SET_IMPORT_BYTES, export_file_name,
-};
-use auratranslate_lib::core::promptset::{PromptSetKind, PromptSetTier, update_body};
-use auratranslate_lib::core::segment::pipeline::{ChapterInput, PipelineShape};
-use auratranslate_lib::core::store::{Store, StoreSpec};
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::promptset::exchange::ConflictDecision;
+use thoixao_lib::core::promptset::exchange_io::{MAX_PROMPT_SET_IMPORT_BYTES, export_file_name};
+use thoixao_lib::core::promptset::{PromptSetKind, PromptSetTier, update_body};
+use thoixao_lib::core::segment::pipeline::{ChapterInput, PipelineShape};
+use thoixao_lib::core::store::{Store, StoreSpec};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-promptset-exchange-{}-{}-{}",
+        "thoixao-promptset-exchange-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -1095,8 +1093,8 @@ fn import_file(
     contents: &str,
 ) -> (
     Result<
-        auratranslate_lib::commands::promptset::PromptImportPreviewWire,
-        auratranslate_lib::core::i18n::IpcError,
+        thoixao_lib::commands::promptset::PromptImportPreviewWire,
+        thoixao_lib::core::i18n::IpcError,
     >,
     PendingPromptImportState,
 ) {

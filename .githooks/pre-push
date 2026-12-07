@@ -15,7 +15,7 @@ red()   { printf '\033[31m%s\033[0m\n' "$1"; }
 green() { printf '\033[32m%s\033[0m\n' "$1"; }
 
 TMP_BASE=${TMPDIR:-/tmp}
-LOG_DIR=$(mktemp -d "${TMP_BASE%/}/auratranslate-pre-push.XXXXXX")
+LOG_DIR=$(mktemp -d "${TMP_BASE%/}/thoixao-pre-push.XXXXXX")
 
 TAIL_LINES=60
 

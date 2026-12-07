@@ -128,7 +128,7 @@ describe('bàn đo: Tiếp tục dịch', () => {
       async () => browser.execute(() => (document.querySelector('#app')?.children.length ?? 0) > 0),
       { timeout: 30_000, interval: 250 },
     )
-    const root = process.env.AURATRANSLATE_E2E_LIBRARY_ROOT
+    const root = process.env.THOIXAO_E2E_LIBRARY_ROOT
     cpSync(WORK, join(root, basename(WORK)), { recursive: true })
 
     const workId = await browser.executeAsync(async (done) => {

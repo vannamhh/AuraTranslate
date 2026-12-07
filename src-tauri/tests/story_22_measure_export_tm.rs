@@ -8,11 +8,11 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use auratranslate_lib::commands::export::{export_content_of, export_preview};
-use auratranslate_lib::commands::project::create_work_from_text;
-use auratranslate_lib::commands::tm::tm_export_counts;
-use auratranslate_lib::core::export::{ExportFormat, ExportOptions, ExportScope};
-use auratranslate_lib::core::store::{Store, StoreSpec, Transaction};
+use thoixao_lib::commands::export::{export_content_of, export_preview};
+use thoixao_lib::commands::project::create_work_from_text;
+use thoixao_lib::commands::tm::tm_export_counts;
+use thoixao_lib::core::export::{ExportFormat, ExportOptions, ExportScope};
+use thoixao_lib::core::store::{Store, StoreSpec, Transaction};
 
 const CHAPTER_SEGMENTS: usize = 2_000;
 const TM_PAIRS: usize = 200_000;
@@ -20,10 +20,7 @@ const PREVIEW_RUNS: usize = 200;
 const COUNT_RUNS: usize = 7;
 
 fn scratch(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "auratranslate-story22-{}-{tag}",
-        std::process::id()
-    ));
+    let dir = std::env::temp_dir().join(format!("thoixao-story22-{}-{tag}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("create scratch dir");
     dir

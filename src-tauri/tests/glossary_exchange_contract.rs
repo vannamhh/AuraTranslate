@@ -28,20 +28,20 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::core::glossary::{
+use thoixao_lib::core::glossary::{
     Category, ConflictDecision, Delimiter, GlossaryEntry, GlossaryError, GlossaryTier, ImportRow,
     ParseIssue, RowPlan, RowPlanKind, TermOrigin, add_manual_term, classify, delete_manual_term,
     export_tier, import_into_tier, load_tier, parse, render_tier, update_manual_term,
 };
-use auratranslate_lib::core::i18n::{IpcError, MessageKey};
-use auratranslate_lib::core::store::{Store, StoreSpec};
+use thoixao_lib::core::i18n::{IpcError, MessageKey};
+use thoixao_lib::core::store::{Store, StoreSpec};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-glossary-exchange-{}-{}-{}",
+        "thoixao-glossary-exchange-{}-{}-{}",
         std::process::id(),
         tag,
         n

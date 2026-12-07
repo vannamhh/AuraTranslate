@@ -5,28 +5,28 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::aiprompt::AiCallRecordsState;
-use auratranslate_lib::commands::chapter::delete_chapter;
-use auratranslate_lib::commands::library::{delete_work, delete_work_in_app};
-use auratranslate_lib::commands::project::{
+use tauri::Manager as _;
+use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
+use thoixao_lib::commands::aiprompt::AiCallRecordsState;
+use thoixao_lib::commands::chapter::delete_chapter;
+use thoixao_lib::commands::library::{delete_work, delete_work_in_app};
+use thoixao_lib::commands::project::{
     AppendInProgressGuard, AppendInProgressState, OpenWork, OpenWorkState, create_work_from_text,
     wire,
 };
-use auratranslate_lib::commands::tm::{PendingTmxImport, PendingTmxImportState};
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::library::indexer::{Indexer, WorkQuery};
-use auratranslate_lib::core::scope::save_value;
-use auratranslate_lib::core::store::{Store, StoreSpec, Transaction};
-use auratranslate_lib::core::tm::TmTier;
-use tauri::Manager as _;
-use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
+use thoixao_lib::commands::tm::{PendingTmxImport, PendingTmxImportState};
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::library::indexer::{Indexer, WorkQuery};
+use thoixao_lib::core::scope::save_value;
+use thoixao_lib::core::store::{Store, StoreSpec, Transaction};
+use thoixao_lib::core::tm::TmTier;
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-work-delete-{}-{}-{}",
+        "thoixao-work-delete-{}-{}-{}",
         std::process::id(),
         tag,
         n

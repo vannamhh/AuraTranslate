@@ -8,22 +8,22 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, Once};
 
-use auratranslate_lib::commands::aiconfig::{ai_config_delete_key, ai_config_save_key};
-use auratranslate_lib::commands::project::{OpenWork, OpenWorkState, create_work_from_text};
-use auratranslate_lib::commands::promptset::{
-    prompt_set_create, prompt_set_proofread_choice_set_global,
-    prompt_set_proofread_choice_set_work, prompt_set_rename,
-};
-use auratranslate_lib::commands::proofread::{ProofreadGeneration, wire};
-use auratranslate_lib::commands::segment::{promote_ai_translation, read_open_chapter_segments};
-use auratranslate_lib::core::ai::rag::{ProofreadBlock, assemble_proofread_batch_prompt};
-use auratranslate_lib::core::aiconfig::{AiConfigField, AiConfigTier, write_field};
-use auratranslate_lib::core::i18n::IpcError;
-use auratranslate_lib::core::promptset::{PromptSetKind, PromptSetTier};
-use auratranslate_lib::core::store::{Store, StoreSpec};
 use serde_json::Value;
 use tauri::Manager as _;
 use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
+use thoixao_lib::commands::aiconfig::{ai_config_delete_key, ai_config_save_key};
+use thoixao_lib::commands::project::{OpenWork, OpenWorkState, create_work_from_text};
+use thoixao_lib::commands::promptset::{
+    prompt_set_create, prompt_set_proofread_choice_set_global,
+    prompt_set_proofread_choice_set_work, prompt_set_rename,
+};
+use thoixao_lib::commands::proofread::{ProofreadGeneration, wire};
+use thoixao_lib::commands::segment::{promote_ai_translation, read_open_chapter_segments};
+use thoixao_lib::core::ai::rag::{ProofreadBlock, assemble_proofread_batch_prompt};
+use thoixao_lib::core::aiconfig::{AiConfigField, AiConfigTier, write_field};
+use thoixao_lib::core::i18n::IpcError;
+use thoixao_lib::core::promptset::{PromptSetKind, PromptSetTier};
+use thoixao_lib::core::store::{Store, StoreSpec};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
@@ -40,7 +40,7 @@ fn save_key(value: &str) {
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-proofread-wire-{}-{tag}-{n}",
+        "thoixao-proofread-wire-{}-{tag}-{n}",
         std::process::id()
     ));
     let _ = fs::remove_dir_all(&dir);

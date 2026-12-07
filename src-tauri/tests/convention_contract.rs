@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::convention::{
+use thoixao_lib::commands::convention::{
     ConventionMatcherState, ConventionScanWire, ConventionSuggestionItem, ConventionTierFilter,
     convention_active_rule, convention_add_rule, convention_delete_rule, convention_edit_rule,
     convention_ignore_add, convention_ignore_clear, convention_ignore_list,
@@ -14,22 +14,20 @@ use auratranslate_lib::commands::convention::{
     convention_scan_chapter_with_progress, convention_scan_segments, convention_scan_suggestions,
     convention_set_enabled,
 };
-use auratranslate_lib::commands::glossary::glossary_add_term;
-use auratranslate_lib::commands::project::{
-    OpenWork, OpenWorkState, create_work_from_text, open_work,
-};
-use auratranslate_lib::commands::segment::{
+use thoixao_lib::commands::glossary::glossary_add_term;
+use thoixao_lib::commands::project::{OpenWork, OpenWorkState, create_work_from_text, open_work};
+use thoixao_lib::commands::segment::{
     ConventionReplaceGroup, ConventionReplaceOutcome, ConventionReplaceSpot,
     ConventionWriteOutcome, convention_accept_range, convention_replace_chapter,
     convention_revert_range, merge_segments, read_open_chapter_segments,
 };
-use auratranslate_lib::core::convention::{
+use thoixao_lib::core::convention::{
     Matcher, Rule, RuleRow, RuleTier, list_rules, resolve_two_tiers, rule_key, transfer_case,
 };
-use auratranslate_lib::core::glossary::{Category, GlossaryTier};
-use auratranslate_lib::core::i18n::IpcError;
-use auratranslate_lib::core::library::indexer::IndexedWork;
-use auratranslate_lib::core::store::{Store, StoreSpec, Transaction};
+use thoixao_lib::core::glossary::{Category, GlossaryTier};
+use thoixao_lib::core::i18n::IpcError;
+use thoixao_lib::core::library::indexer::IndexedWork;
+use thoixao_lib::core::store::{Store, StoreSpec, Transaction};
 use unicode_normalization::UnicodeNormalization;
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
@@ -37,7 +35,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-convention-{}-{tag}-{n}",
+        "thoixao-convention-{}-{tag}-{n}",
         std::process::id()
     ));
     let _ = fs::remove_dir_all(&dir);
@@ -251,7 +249,7 @@ impl Fixture {
     fn scan_suggestions(
         &self,
         items: &[(usize, &str)],
-    ) -> auratranslate_lib::commands::convention::ConventionSuggestionScanWire {
+    ) -> thoixao_lib::commands::convention::ConventionSuggestionScanWire {
         let items = items
             .iter()
             .map(|&(index, text)| ConventionSuggestionItem {

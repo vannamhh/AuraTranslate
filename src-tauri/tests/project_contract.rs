@@ -18,12 +18,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::chapter::{
+use thoixao_lib::commands::chapter::{
     ChapterDirection, ChapterSwitchOutcome, list_chapters, merge_chapters, move_chapter,
     open_adjacent_chapter, read_open_chapter, rename_chapter, split_chapter_at_segment,
 };
-use auratranslate_lib::commands::lifecycle::set_work_status_override;
-use auratranslate_lib::commands::project::{
+use thoixao_lib::commands::lifecycle::set_work_status_override;
+use thoixao_lib::commands::project::{
     BilingualParams, BlockIndexOutOfRange, ChapterPatternWire, OpenWork, PendingImportSourceState,
     Tier2BlockOverridesState, UrlImportItem, UrlImportItemsState,
     append_chapters_to_work_with_progress, block_overrides_for_range, build_file_import_batch_wire,
@@ -32,17 +32,17 @@ use auratranslate_lib::commands::project::{
     create_work_from_text, mutated_index_invalidates_tier2_blocks, reset_block_overrides,
     resolve_chapter_pattern, set_block_override, stash_pending_import_source_for,
 };
-use auratranslate_lib::core::i18n::MessageKey;
-use auratranslate_lib::core::library::{META_SCHEMA_VERSION, WorkMeta};
-use auratranslate_lib::core::scope::{ScopeResolver, Tier, WorkScope};
-use auratranslate_lib::core::segment::chapterpattern::{ChapterPattern, ChapterPatternKind};
-use auratranslate_lib::core::segment::import::{
+use thoixao_lib::core::i18n::MessageKey;
+use thoixao_lib::core::library::{META_SCHEMA_VERSION, WorkMeta};
+use thoixao_lib::core::scope::{ScopeResolver, Tier, WorkScope};
+use thoixao_lib::core::segment::chapterpattern::{ChapterPattern, ChapterPatternKind};
+use thoixao_lib::core::segment::import::{
     FileImportItem, FilesImportOutcome, ImportError, import_file, import_files, import_text,
 };
-use auratranslate_lib::core::segment::pipeline::{
+use thoixao_lib::core::segment::pipeline::{
     ChapterInput, PipelineInput, PipelineShape, run_import,
 };
-use auratranslate_lib::core::store::{SqlResult, Store, StoreSpec, Transaction};
+use thoixao_lib::core::store::{SqlResult, Store, StoreSpec, Transaction};
 use uuid::Uuid;
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
@@ -51,7 +51,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-project-{}-{}-{}",
+        "thoixao-project-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -1093,7 +1093,7 @@ fn build_file_import_batch_wire_locks_confirm_on_one_failed_item_and_opens_it_wh
     };
     let (batch, all_ok) = build_file_import_batch_wire(
         &outcome_with_broken,
-        &auratranslate_lib::commands::project::ResolvedSourceLang::manual("en"),
+        &thoixao_lib::commands::project::ResolvedSourceLang::manual("en"),
         &[],
         None,
     );
@@ -1134,7 +1134,7 @@ fn build_file_import_batch_wire_locks_confirm_on_one_failed_item_and_opens_it_wh
     };
     let (batch_ok, all_ok2) = build_file_import_batch_wire(
         &outcome_all_ok,
-        &auratranslate_lib::commands::project::ResolvedSourceLang::manual("en"),
+        &thoixao_lib::commands::project::ResolvedSourceLang::manual("en"),
         &[],
         None,
     );
@@ -1295,7 +1295,7 @@ fn a_single_broken_item_in_the_url_list_yields_no_shape_to_confirm_zero_rows_wou
         UrlImportItem {
             url: "https://example.com/hong".to_owned(),
             raw: None,
-            error: Some(auratranslate_lib::core::i18n::IpcError::new(
+            error: Some(thoixao_lib::core::i18n::IpcError::new(
                 "import.web_item_failed",
                 MessageKey::ImportWebTimeout,
                 BTreeMap::from([("url".to_owned(), "https://example.com/hong".to_owned())]),
@@ -1383,7 +1383,7 @@ fn resolve_chapter_pattern_rejects_an_invalid_regex_before_touching_the_pipeline
     assert!(
         matches!(
             err,
-            auratranslate_lib::core::segment::import::ImportError::InvalidChapterPattern { .. }
+            thoixao_lib::core::segment::import::ImportError::InvalidChapterPattern { .. }
         ),
         "loi phai la ImportError::InvalidChapterPattern, khong phai mot hang loi khac: {err:?}"
     );
@@ -1658,7 +1658,7 @@ fn a_file_with_no_extension_gets_its_own_message_instead_of_a_broken_sentence() 
 /// `sanitize_name` — ba ca mà bản trước lượt review để lọt (NFR14).
 #[test]
 fn a_folder_name_survives_both_platforms_rules() {
-    use auratranslate_lib::core::library::sanitize_name;
+    use thoixao_lib::core::library::sanitize_name;
 
     // ① Tên thiết bị Windows **có đuôi** — bản trước chỉ so nguyên chuỗi nên `CON.txt` lọt.
     assert!(
@@ -1789,7 +1789,7 @@ fn the_source_lang_is_read_from_the_work_never_guessed_from_the_text() {
 /// `ord` **trùng nhau** — thứ mà không đường sản phẩm nào sinh ra được hôm nay, nhưng
 /// lược đồ **cho phép** (`schema.rs:249` cố ý không `UNIQUE`).
 fn insert_chapter_directly(
-    opened: &auratranslate_lib::commands::project::OpenWork,
+    opened: &thoixao_lib::commands::project::OpenWork,
     ord: i64,
     text: &str,
 ) -> i64 {
@@ -2619,9 +2619,9 @@ fn a_trailing_line_comment_after_real_code_is_not_read_as_part_of_a_literal() {
 /// §Requirements: *"Glossary và TM gắn ở tầng Tác phẩm"* — mệnh đề đó chưa từng có phép kiểm
 /// trước story này (Approach của story tự khai điều đó).
 ///
-/// Glossary khai [`auratranslate_lib::core::scope::Semantics::Override`]: một khoá trùng ở
+/// Glossary khai [`thoixao_lib::core::scope::Semantics::Override`]: một khoá trùng ở
 /// cả hai tầng phải thắng về tầng Work. TranslationMemory khai
-/// [`auratranslate_lib::core::scope::Semantics::Merge`]: cả hai tầng cùng áp, và mục đến từ
+/// [`thoixao_lib::core::scope::Semantics::Merge`]: cả hai tầng cùng áp, và mục đến từ
 /// tầng Work phải mang đúng nhãn `Tier::Work` của chính nó (AD-19, không khử trùng lặp).
 #[test]
 fn glossary_and_translation_memory_both_resolve_at_the_work_tier() {
@@ -2672,14 +2672,14 @@ fn glossary_and_translation_memory_both_resolve_at_the_work_tier() {
 // Story 5.7 — mở lại một `.atproj` đã có trên đĩa (`open_work`) + danh sách/mở Chương.
 // ═════════════════════════════════════════════════════════════════════════════════
 
-/// Dựng một [`auratranslate_lib::core::library::indexer::IndexedWork`] khớp một [`OpenWork`]
+/// Dựng một [`thoixao_lib::core::library::indexer::IndexedWork`] khớp một [`OpenWork`]
 /// đã tạo — cùng dữ kiện `library-index.db` sẽ chứa cho Tác phẩm đó (không cần mở
 /// `Indexer` thật cho các ca ở tệp này; `library_index_contract.rs` sở hữu hành vi của
 /// chính `Indexer::find_work`).
 fn indexed_work_from(
-    opened: &auratranslate_lib::commands::project::OpenWork,
-) -> auratranslate_lib::core::library::indexer::IndexedWork {
-    auratranslate_lib::core::library::indexer::IndexedWork {
+    opened: &thoixao_lib::commands::project::OpenWork,
+) -> thoixao_lib::core::library::indexer::IndexedWork {
+    thoixao_lib::core::library::indexer::IndexedWork {
         work_id: opened.meta.work_id.clone(),
         atproj_path: opened.dir.clone(),
         name: opened.meta.name.clone(),
@@ -2723,7 +2723,7 @@ fn opening_an_existing_atproj_resolves_with_work_scope_and_keeps_glossary_data()
     let dir = opened.dir.clone();
     drop(opened); // dong Store truoc khi mo lai -- Windows tu choi mo tep dang mo hai lan.
 
-    let reopened = auratranslate_lib::commands::project::open_work(&work_id, Some(&indexed))
+    let reopened = thoixao_lib::commands::project::open_work(&work_id, Some(&indexed))
         .expect("mo lai .atproj that bai");
 
     assert!(
@@ -2747,7 +2747,7 @@ fn opening_an_existing_atproj_resolves_with_work_scope_and_keeps_glossary_data()
 /// `work_id` lạ (không có trong chỉ mục) ⇒ `library.work_not_indexed` — một lỗi CÓ TÊN.
 #[test]
 fn opening_a_work_id_that_is_not_indexed_is_a_named_error() {
-    let err = auratranslate_lib::commands::project::open_work("khong-ton-tai", None)
+    let err = thoixao_lib::commands::project::open_work("khong-ton-tai", None)
         .expect_err("work_id la phai la mot loi");
 
     assert_eq!(err.code(), "library.work_not_indexed");
@@ -2771,7 +2771,7 @@ fn opening_a_work_whose_folder_has_vanished_is_a_named_open_failed_error() {
     drop(opened);
     fs::remove_dir_all(&dir).expect("xoa thu muc .atproj that bai");
 
-    let err = auratranslate_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
+    let err = thoixao_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
         .expect_err("thu muc bien mat phai la mot loi");
 
     assert_eq!(err.code(), "work.open_failed");
@@ -2802,7 +2802,7 @@ fn opening_a_work_with_a_newer_meta_schema_is_refused_without_touching_a_single_
         .expect("ghi meta.json phien ban tuong lai that bai");
     let bytes_before = fs::read(dir.join("meta.json")).expect("doc meta.json that bai");
 
-    let err = auratranslate_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
+    let err = thoixao_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
         .expect_err("meta.json phien ban moi hon phai bi tu choi");
 
     assert_eq!(err.code(), "work.meta_too_new");
@@ -2837,11 +2837,11 @@ fn opening_the_same_work_twice_in_a_row_succeeds() {
     let dir = opened.dir.clone();
     drop(opened);
 
-    let first = auratranslate_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
+    let first = thoixao_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
         .expect("lan mo thu nhat that bai");
     drop(first);
 
-    let second = auratranslate_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
+    let second = thoixao_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
         .expect("lan mo thu hai (lai chinh Tac pham do) that bai");
     assert!(second.scope.has_work_tier());
 
@@ -2865,9 +2865,8 @@ fn open_work_reopens_the_last_chapter_after_a_switch() {
     let second_chapter_id = opened.chapter_id.expect("open chapter");
     drop(opened);
 
-    let reopened =
-        auratranslate_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
-            .expect("mo lai Tac pham that bai");
+    let reopened = thoixao_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
+        .expect("mo lai Tac pham that bai");
     assert_eq!(
         reopened.chapter_id.expect("open chapter"),
         second_chapter_id,
@@ -2912,9 +2911,8 @@ fn open_work_falls_back_to_the_first_chapter_when_the_last_chapter_was_merged_aw
         .expect("dung fixture that bai");
     drop(opened);
 
-    let reopened =
-        auratranslate_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
-            .expect("mo lai Tac pham that bai");
+    let reopened = thoixao_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
+        .expect("mo lai Tac pham that bai");
     assert_eq!(
         reopened.chapter_id.expect("open chapter"),
         first_chapter_id,
@@ -2956,9 +2954,8 @@ fn merging_the_open_chapter_into_the_previous_one_persists_the_receiving_chapter
     );
     drop(opened);
 
-    let reopened =
-        auratranslate_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
-            .expect("mo lai Tac pham that bai");
+    let reopened = thoixao_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
+        .expect("mo lai Tac pham that bai");
     assert_eq!(
         reopened.chapter_id.expect("open chapter"),
         second_chapter_id,
@@ -3006,7 +3003,7 @@ fn open_work_reopens_the_chapter_switched_to_via_open_chapter() {
     let indexed = indexed_work_from(&opened);
     let dir = opened.dir.clone();
 
-    let chapters = auratranslate_lib::commands::chapter::list_chapters(Some(&opened))
+    let chapters = thoixao_lib::commands::chapter::list_chapters(Some(&opened))
         .expect("liet ke Chuong that bai");
     let target = chapters.get(2).expect("phai co Chuong thu ba").chapter_id;
     assert_ne!(
@@ -3015,7 +3012,7 @@ fn open_work_reopens_the_chapter_switched_to_via_open_chapter() {
         "tien de: Chuong dich phai KHAC Chuong dang mo"
     );
 
-    auratranslate_lib::commands::chapter::open_chapter(Some(&mut opened), target)
+    thoixao_lib::commands::chapter::open_chapter(Some(&mut opened), target)
         .expect("open_chapter that bai");
     assert_eq!(
         opened.chapter_id.expect("open chapter"),
@@ -3024,9 +3021,8 @@ fn open_work_reopens_the_chapter_switched_to_via_open_chapter() {
     );
     drop(opened);
 
-    let reopened =
-        auratranslate_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
-            .expect("mo lai Tac pham that bai");
+    let reopened = thoixao_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
+        .expect("mo lai Tac pham that bai");
     assert_eq!(
         reopened.chapter_id.expect("open chapter"),
         target,
@@ -3057,7 +3053,7 @@ fn open_work_reopens_the_chapter_switched_to_via_open_chapter() {
 /// **xanh mà không bao giờ chạm nhánh AD-30**.
 #[test]
 fn opening_a_work_whose_project_db_is_newer_than_the_app_is_refused_through_open_work() {
-    use auratranslate_lib::core::store::{Migration, PROJECT_MIGRATIONS};
+    use thoixao_lib::core::store::{Migration, PROJECT_MIGRATIONS};
 
     let root = temp_dir("open-db-too-new");
     let opened = create_work_from_text(&root, "Kho Tuong Lai", "zh", "", "Noi dung.".to_owned())
@@ -3097,7 +3093,7 @@ fn opening_a_work_whose_project_db_is_newer_than_the_app_is_refused_through_open
 
     let bytes_before = fs::metadata(&db).expect("doc metadata truoc").len();
 
-    let err = auratranslate_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
+    let err = thoixao_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
         .expect_err("mot `project.db` phien ban moi hon PHAI bi tu choi qua `open_work`");
 
     assert_eq!(
@@ -3149,7 +3145,7 @@ fn opening_a_work_whose_project_db_has_an_unknown_translation_origin_is_refused_
         store.close();
     }
 
-    let err = auratranslate_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
+    let err = thoixao_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
         .expect_err("mot gia tri translation_origin la PHAI bi tu choi qua `open_work`");
 
     assert_eq!(
@@ -3186,7 +3182,7 @@ fn opening_a_work_whose_project_db_is_missing_is_refused_and_creates_no_file() {
     let _ = fs::remove_file(dir.join("project.db-shm"));
     assert!(!db.exists(), "tien de cua ca nay: project.db phai vang mat");
 
-    let err = auratranslate_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
+    let err = thoixao_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
         .expect_err("mot .atproj mat project.db PHAI bi tu choi mo");
 
     assert_eq!(err.code(), "work.open_failed");
@@ -3224,13 +3220,12 @@ fn opening_a_work_with_no_chapter_rows_succeeds_with_no_open_chapter() {
         .expect("xoa hang chapter that bai");
     drop(opened);
 
-    let reopened =
-        auratranslate_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
-            .expect("mot project.db khong hang chapter nao mo duoc");
+    let reopened = thoixao_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
+        .expect("mot project.db khong hang chapter nao mo duoc");
 
     assert_eq!(reopened.chapter_id, None);
     assert!(
-        auratranslate_lib::commands::chapter::list_chapters(Some(&reopened))
+        thoixao_lib::commands::chapter::list_chapters(Some(&reopened))
             .expect("liet ke")
             .is_empty()
     );
@@ -3248,7 +3243,7 @@ fn list_chapters_returns_rows_in_ord_id_order_without_source_text() {
     let second = insert_chapter_directly(&opened, 5, "Chuong nam.");
     let third = insert_chapter_directly(&opened, 2, "Chuong hai.");
 
-    let rows = auratranslate_lib::commands::chapter::list_chapters(Some(&opened))
+    let rows = thoixao_lib::commands::chapter::list_chapters(Some(&opened))
         .expect("liet ke Chuong that bai");
 
     let ids: Vec<i64> = rows.iter().map(|r| r.chapter_id).collect();
@@ -3267,7 +3262,7 @@ fn list_chapters_returns_rows_in_ord_id_order_without_source_text() {
 /// Chưa Tác phẩm nào mở ⇒ `list_chapters` trả `project.no_work_open` — cùng khoá tái dùng.
 #[test]
 fn list_chapters_without_a_work_open_reuses_the_named_error() {
-    let err = auratranslate_lib::commands::chapter::list_chapters(None)
+    let err = thoixao_lib::commands::chapter::list_chapters(None)
         .expect_err("chua Tac pham nao mo phai la mot loi");
     assert_eq!(err.code(), "work.none_open");
     assert_eq!(err.message_key(), MessageKey::WorkNoneOpen);
@@ -3287,7 +3282,7 @@ fn list_chapters_carries_a_null_title_through_untouched() {
     )
     .expect("tao tac pham that bai");
 
-    let rows = auratranslate_lib::commands::chapter::list_chapters(Some(&opened))
+    let rows = thoixao_lib::commands::chapter::list_chapters(Some(&opened))
         .expect("liet ke Chuong that bai");
     assert_eq!(rows.len(), 1);
     assert_eq!(
@@ -3314,7 +3309,7 @@ fn opening_a_named_chapter_moves_the_cursor_only_after_a_successful_lookup() {
     .expect("tao tac pham that bai");
     let second = insert_chapter_directly(&opened, 2, "Chuong hai.");
 
-    let switched = auratranslate_lib::commands::chapter::open_chapter(Some(&mut opened), second)
+    let switched = thoixao_lib::commands::chapter::open_chapter(Some(&mut opened), second)
         .expect("mo Chuong dich danh that bai");
     assert_eq!(switched.chapter_id, second);
     assert_eq!(
@@ -3336,7 +3331,7 @@ fn opening_an_unknown_chapter_id_does_not_move_the_cursor() {
         .expect("tao tac pham that bai");
     let original = opened.chapter_id.expect("open chapter");
 
-    let err = auratranslate_lib::commands::chapter::open_chapter(Some(&mut opened), original + 999)
+    let err = thoixao_lib::commands::chapter::open_chapter(Some(&mut opened), original + 999)
         .expect_err("chapter_id la phai la mot loi");
     assert_eq!(err.code(), "segment.chapter_not_found");
     assert_eq!(err.message_key(), MessageKey::SegmentChapterNotFound);
@@ -3354,7 +3349,7 @@ fn opening_an_unknown_chapter_id_does_not_move_the_cursor() {
 /// Chưa Tác phẩm nào mở ⇒ `open_chapter` trả `project.no_work_open`.
 #[test]
 fn opening_a_chapter_without_a_work_open_reuses_the_named_error() {
-    let err = auratranslate_lib::commands::chapter::open_chapter(None, 1)
+    let err = thoixao_lib::commands::chapter::open_chapter(None, 1)
         .expect_err("chua Tac pham nao mo phai la mot loi");
     assert_eq!(err.code(), "work.none_open");
     assert_eq!(err.message_key(), MessageKey::WorkNoneOpen);
@@ -3989,7 +3984,7 @@ fn merging_two_sentences_rebases_every_asset_anchor_in_the_chapter_by_the_same_r
 
     // Gop segment id=2 voi segment lien tren no (id=1) -- ord_dau_nhom=1, K=2 (retire id 1,2),
     // M=1 (mot hang moi).
-    auratranslate_lib::commands::segment::merge_segments(Some(&opened), 2)
+    thoixao_lib::commands::segment::merge_segments(Some(&opened), 2)
         .expect("gop cau 2 voi cau lien tren");
 
     let rows = snapshot_assets(&opened);
@@ -4066,7 +4061,7 @@ fn splitting_a_sentence_into_three_pieces_rebases_asset_anchors_across_all_three
 
     // Tach segment id=1 ("AAAA.", ord=1) thanh BA manh (hai lat cat) -- ord_dau_nhom=1, K=1,
     // M=3.
-    let out = auratranslate_lib::commands::segment::split_segment(Some(&opened), 1, vec![1, 2])
+    let out = thoixao_lib::commands::segment::split_segment(Some(&opened), 1, vec![1, 2])
         .expect("tach segment thanh ba manh that bai");
     assert_eq!(
         out.new_segments.len(),
@@ -4148,7 +4143,7 @@ fn no_reorganisation_ever_leaves_an_asset_row_pointing_at_a_nonexistent_chapter(
     assert_no_orphans(&opened);
 
     // GOM NHOM (gop segment 2 voi 1).
-    auratranslate_lib::commands::segment::merge_segments(Some(&opened), 2).expect("gop segment");
+    thoixao_lib::commands::segment::merge_segments(Some(&opened), 2).expect("gop segment");
     assert_no_orphans(&opened);
 
     // TACH Chuong tai segment con lai o vi tri sau (doc lai id sau khi gop).
@@ -4288,7 +4283,7 @@ fn regrouping_a_sentence_in_one_chapter_never_touches_the_asset_rows_of_an_unrel
         .expect("asset_c2 truoc");
 
     // Gop segment id=2 voi id=1 trong C1 (ord_dau_nhom=1, K=2, M=1 -- CHỈ ở C1).
-    auratranslate_lib::commands::segment::merge_segments(Some(&opened), 2)
+    thoixao_lib::commands::segment::merge_segments(Some(&opened), 2)
         .expect("gop cau trong C1 that bai");
 
     let after = snapshot_assets(&opened);
@@ -4503,7 +4498,7 @@ fn regrouping_a_sentence_in_a_chapter_that_already_has_a_retired_segment_still_r
     let chapter_id = opened.chapter_id.expect("open chapter");
 
     // Lượt gộp THỨ NHẤT (tạo lịch sử VỀ HƯU) -- gộp câu 1 với câu 2 (segment id=1, id=2).
-    auratranslate_lib::commands::segment::merge_segments(Some(&opened), 2)
+    thoixao_lib::commands::segment::merge_segments(Some(&opened), 2)
         .expect("gop lan mot (tao lich su ve huu) that bai");
     // Sau lượt gộp thứ nhất: Chương còn 3 segment sống (ord 1,2,3 -- id moi, id=4, id=5 cu
     // (roi thanh ord 2), id=6 cu (roi thanh ord 3)); hai hang id=1,2 VE HUU, mang ord=1.
@@ -4533,7 +4528,7 @@ fn regrouping_a_sentence_in_a_chapter_that_already_has_a_retired_segment_still_r
     );
     let target = living_ids[2]; // segment ord=3 (sau lượt đầu) -- gộp với segment ord=2 lien truoc.
 
-    auratranslate_lib::commands::segment::merge_segments(Some(&opened), target)
+    thoixao_lib::commands::segment::merge_segments(Some(&opened), target)
         .expect("gop lan hai (do M2) that bai");
 
     // Sau lượt gộp thứ hai: ord_dau_nhom=2, K=2, M=1 -- 3 segment sống → 2 segment sống.
@@ -4611,7 +4606,7 @@ fn every_asset_anchor_never_exceeds_the_living_segment_count_of_its_own_chapter_
     insert_asset_directly(&opened, a_id, 4, "x4.jpg");
     assert_anchor_within_bounds(&opened);
 
-    auratranslate_lib::commands::segment::merge_segments(Some(&opened), 2).expect("gop segment");
+    thoixao_lib::commands::segment::merge_segments(Some(&opened), 2).expect("gop segment");
     assert_anchor_within_bounds(&opened);
 
     let living_ids: Vec<i64> = opened
@@ -5080,9 +5075,8 @@ fn splitting_rebuilds_source_text_from_living_segments_joined_by_newline() {
 fn merging_two_chapters_leaves_the_smaller_chapter_count_in_the_library_index() {
     let root = temp_dir("merge-indexed-reaches-library");
     let side = temp_dir("merge-indexed-reaches-library-side");
-    let indexer =
-        auratranslate_lib::core::library::indexer::Indexer::open(side.join("library-index.db"))
-            .unwrap_or_else(|e| panic!("mo indexer: {e}"));
+    let indexer = thoixao_lib::core::library::indexer::Indexer::open(side.join("library-index.db"))
+        .unwrap_or_else(|e| panic!("mo indexer: {e}"));
     let global = Store::open(StoreSpec::global(side.join("global.db")))
         .unwrap_or_else(|e| panic!("mo global.db: {e}"));
 
@@ -5103,14 +5097,14 @@ fn merging_two_chapters_leaves_the_smaller_chapter_count_in_the_library_index() 
     opened.meta = meta;
 
     // Trạng thái ban đầu phải có mặt trong chỉ mục TRƯỚC khi ca này chứng minh được gì.
-    auratranslate_lib::commands::lifecycle::reindex_after_lifecycle_write(
+    thoixao_lib::commands::lifecycle::reindex_after_lifecycle_write(
         Some(&indexer),
         Some(&global),
         &root,
     );
-    let chapter_count_of = |indexer: &auratranslate_lib::core::library::indexer::Indexer| {
+    let chapter_count_of = |indexer: &thoixao_lib::core::library::indexer::Indexer| {
         indexer
-            .list_works(auratranslate_lib::core::library::indexer::WorkQuery::default())
+            .list_works(thoixao_lib::core::library::indexer::WorkQuery::default())
             .unwrap_or_else(|e| panic!("list_works: {e}"))
             .works
             .into_iter()
@@ -5123,7 +5117,7 @@ fn merging_two_chapters_leaves_the_smaller_chapter_count_in_the_library_index() 
         "truoc luot gop, chi muc phai mang dung 2 Chuong"
     );
 
-    auratranslate_lib::commands::chapter::merge_chapters_indexed(
+    thoixao_lib::commands::chapter::merge_chapters_indexed(
         Some(&mut opened),
         Some(&indexer),
         Some(&global),
@@ -5586,7 +5580,7 @@ fn created_work_images_saved_and_images_failed_stay_snake_case_on_the_wire() {
         status_is_override: false,
         chapter_done_count: Some(0),
     };
-    let created = auratranslate_lib::commands::project::wire::CreatedWork {
+    let created = thoixao_lib::commands::project::wire::CreatedWork {
         meta,
         folder: "/tmp/Anh Tai Ve.atproj".to_owned(),
         images_saved: 3,
@@ -6042,7 +6036,7 @@ fn confirm_append_is_refused_and_writes_zero_rows_when_the_destination_project_d
     let meta_bytes_before =
         fs::read(dir.join("meta.json")).expect("doc meta.json truoc luot tu choi");
 
-    let err = auratranslate_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
+    let err = thoixao_lib::commands::project::open_work(&indexed.work_id, Some(&indexed))
         .expect_err("project.db vang mat phai bi tu choi, khong duoc mo duoc");
     assert_eq!(err.code(), "work.open_failed");
     assert_eq!(err.message_key(), MessageKey::WorkOpenFailed);
@@ -6085,8 +6079,7 @@ fn appending_into_the_work_already_held_in_open_work_state_reuses_its_store_and_
 
     // W là Tác phẩm ĐANG MỞ — `OpenWorkState` thật (chỉ một `Mutex` trần, không cần
     // `AppHandle` — xem doc-comment kiểu này ở `mod.rs`), giữ đúng MỘT `OpenWork`.
-    let state: auratranslate_lib::commands::project::OpenWorkState =
-        std::sync::Mutex::new(Some(opened));
+    let state: thoixao_lib::commands::project::OpenWorkState = std::sync::Mutex::new(Some(opened));
 
     let pending = PendingImportSourceState::new(None);
     let new_shape = PipelineShape::Chapters(vec![ChapterInput::AlreadyText(
@@ -6169,12 +6162,11 @@ fn an_unconfirmed_preview_leaves_the_destinations_stores_unchanged() {
     opened.store.close();
     drop(opened);
 
-    let indexer =
-        auratranslate_lib::core::library::indexer::Indexer::open(side.join("library-index.db"))
-            .unwrap_or_else(|e| panic!("mo indexer: {e}"));
+    let indexer = thoixao_lib::core::library::indexer::Indexer::open(side.join("library-index.db"))
+        .unwrap_or_else(|e| panic!("mo indexer: {e}"));
     let global = Store::open(StoreSpec::global(side.join("global.db")))
         .unwrap_or_else(|e| panic!("mo global.db: {e}"));
-    auratranslate_lib::commands::lifecycle::reindex_after_lifecycle_write(
+    thoixao_lib::commands::lifecycle::reindex_after_lifecycle_write(
         Some(&indexer),
         Some(&global),
         &root,
@@ -6198,17 +6190,16 @@ fn an_unconfirmed_preview_leaves_the_destinations_stores_unchanged() {
     )]);
     stash_pending_import_source_for(&pending, new_shape, None, None);
 
-    let reopened = auratranslate_lib::commands::project::open_work(&work_id, Some(&indexed))
+    let reopened = thoixao_lib::commands::project::open_work(&work_id, Some(&indexed))
         .expect("mo lai dich de doc luat xem truoc that bai");
     let global_for_read = Store::open(StoreSpec::global(side.join("global.db")))
         .unwrap_or_else(|e| panic!("mo lai global.db that bai: {e}"));
-    let _rules =
-        auratranslate_lib::commands::project::resolve_work_tier_cleanup_rules_for_destination(
-            &reopened,
-            None,
-            &global_for_read,
-        )
-        .expect("doc luat tang Work cho man xem truoc that bai");
+    let _rules = thoixao_lib::commands::project::resolve_work_tier_cleanup_rules_for_destination(
+        &reopened,
+        None,
+        &global_for_read,
+    )
+    .expect("doc luat tang Work cho man xem truoc that bai");
     global_for_read.close();
     reopened.store.close();
     drop(reopened);
@@ -6280,7 +6271,7 @@ fn confirm_append_is_refused_with_a_named_message_key_when_the_destination_is_un
         .write_atomic(&dir_a)
         .expect("ghi meta.json phien ban tuong lai that bai");
 
-    let err_a = auratranslate_lib::commands::project::open_destination_for_append(
+    let err_a = thoixao_lib::commands::project::open_destination_for_append(
         &indexed_a.work_id,
         Some(&indexed_a),
     )
@@ -6319,7 +6310,7 @@ fn confirm_append_is_refused_with_a_named_message_key_when_the_destination_is_un
     fs::write(&db_path_b, b"khong phai mot tep SQLite hop le, chi la rac")
         .expect("ghi de project.db bang rac that bai");
 
-    let err_b = auratranslate_lib::commands::project::open_destination_for_append(
+    let err_b = thoixao_lib::commands::project::open_destination_for_append(
         &indexed_b.work_id,
         Some(&indexed_b),
     )
@@ -6473,9 +6464,8 @@ fn appending_through_the_indexed_confirm_path_updates_the_library_indexs_chapter
  {
     let root = temp_dir("append-reaches-library-index");
     let side = temp_dir("append-reaches-library-index-side");
-    let indexer =
-        auratranslate_lib::core::library::indexer::Indexer::open(side.join("library-index.db"))
-            .unwrap_or_else(|e| panic!("mo indexer: {e}"));
+    let indexer = thoixao_lib::core::library::indexer::Indexer::open(side.join("library-index.db"))
+        .unwrap_or_else(|e| panic!("mo indexer: {e}"));
     let global = Store::open(StoreSpec::global(side.join("global.db")))
         .unwrap_or_else(|e| panic!("mo global.db: {e}"));
 
@@ -6491,15 +6481,15 @@ fn appending_through_the_indexed_confirm_path_updates_the_library_indexs_chapter
 
     // Trang thai TRUOC -- dua vao chi muc mot lan de co moc so sanh, dung khuon
     // `merging_two_chapters_leaves_the_smaller_chapter_count_in_the_library_index`.
-    auratranslate_lib::commands::lifecycle::reindex_after_lifecycle_write(
+    thoixao_lib::commands::lifecycle::reindex_after_lifecycle_write(
         Some(&indexer),
         Some(&global),
         &root,
     );
 
-    let chapter_count_of = |indexer: &auratranslate_lib::core::library::indexer::Indexer| {
+    let chapter_count_of = |indexer: &thoixao_lib::core::library::indexer::Indexer| {
         indexer
-            .list_works(auratranslate_lib::core::library::indexer::WorkQuery::default())
+            .list_works(thoixao_lib::core::library::indexer::WorkQuery::default())
             .unwrap_or_else(|e| panic!("list_works: {e}"))
             .works
             .into_iter()
@@ -6513,7 +6503,7 @@ fn appending_through_the_indexed_confirm_path_updates_the_library_indexs_chapter
     );
 
     let marker = "unikatni_tu_khoa_chuong_moi_them_6_7b";
-    let search_marker = |indexer: &auratranslate_lib::core::library::indexer::Indexer| {
+    let search_marker = |indexer: &thoixao_lib::core::library::indexer::Indexer| {
         indexer
             .search(marker, 20)
             .unwrap_or_else(|e| panic!("search: {e}"))
@@ -6533,7 +6523,7 @@ fn appending_through_the_indexed_confirm_path_updates_the_library_indexs_chapter
     ))]);
     stash_pending_import_source_for(&pending, new_shape, None, None);
 
-    auratranslate_lib::commands::lifecycle::finish_lifecycle_write(
+    thoixao_lib::commands::lifecycle::finish_lifecycle_write(
         confirm_append_import_with_encoding_with_progress(
             &mut opened,
             &pending,
@@ -6587,9 +6577,8 @@ fn appending_through_the_indexed_confirm_path_updates_the_library_indexs_chapter
 fn skipping_step_four_after_an_append_leaves_the_library_index_stale_on_both_measures() {
     let root = temp_dir("append-skip-step-four-stale-index");
     let side = temp_dir("append-skip-step-four-stale-index-side");
-    let indexer =
-        auratranslate_lib::core::library::indexer::Indexer::open(side.join("library-index.db"))
-            .unwrap_or_else(|e| panic!("mo indexer: {e}"));
+    let indexer = thoixao_lib::core::library::indexer::Indexer::open(side.join("library-index.db"))
+        .unwrap_or_else(|e| panic!("mo indexer: {e}"));
     let global = Store::open(StoreSpec::global(side.join("global.db")))
         .unwrap_or_else(|e| panic!("mo global.db: {e}"));
 
@@ -6602,7 +6591,7 @@ fn skipping_step_four_after_an_append_leaves_the_library_index_stale_on_both_mea
     )
     .expect("tao tac pham that bai");
     let work_id = opened.meta.work_id.clone();
-    auratranslate_lib::commands::lifecycle::reindex_after_lifecycle_write(
+    thoixao_lib::commands::lifecycle::reindex_after_lifecycle_write(
         Some(&indexer),
         Some(&global),
         &root,
@@ -6632,9 +6621,9 @@ fn skipping_step_four_after_an_append_leaves_the_library_index_stale_on_both_mea
     )
     .unwrap_or_else(|e| panic!("confirm_append_import_with_encoding_with_progress: {e:?}"));
 
-    let chapter_count_of = |indexer: &auratranslate_lib::core::library::indexer::Indexer| {
+    let chapter_count_of = |indexer: &thoixao_lib::core::library::indexer::Indexer| {
         indexer
-            .list_works(auratranslate_lib::core::library::indexer::WorkQuery::default())
+            .list_works(thoixao_lib::core::library::indexer::WorkQuery::default())
             .unwrap_or_else(|e| panic!("list_works: {e}"))
             .works
             .into_iter()
@@ -6906,7 +6895,7 @@ fn concurrent_create_work_from_text_and_create_work_from_file_into_the_same_root
     let root = temp_dir("concurrent-create-reindex");
     let side = temp_dir("concurrent-create-reindex-side");
     let indexer = std::sync::Arc::new(
-        auratranslate_lib::core::library::indexer::Indexer::open(side.join("library-index.db"))
+        thoixao_lib::core::library::indexer::Indexer::open(side.join("library-index.db"))
             .unwrap_or_else(|e| panic!("mo indexer: {e}")),
     );
     let global = std::sync::Arc::new(
@@ -6920,7 +6909,7 @@ fn concurrent_create_work_from_text_and_create_work_from_file_into_the_same_root
         let global_a = std::sync::Arc::clone(&global);
         let root_a = root.clone();
         let h1 = scope.spawn(
-            move || -> Result<String, auratranslate_lib::core::i18n::IpcError> {
+            move || -> Result<String, thoixao_lib::core::i18n::IpcError> {
                 let opened = create_work_from_text(
                     &root_a,
                     "Dua Van Ban",
@@ -6941,7 +6930,7 @@ fn concurrent_create_work_from_text_and_create_work_from_file_into_the_same_root
         let global_b = std::sync::Arc::clone(&global);
         let root_b = root.clone();
         let h2 = scope.spawn(
-            move || -> Result<String, auratranslate_lib::core::i18n::IpcError> {
+            move || -> Result<String, thoixao_lib::core::i18n::IpcError> {
                 let opened = create_work_from_file(&root_b, "Dua Tep", "en", "", &file_path)?;
                 let work_id = opened.meta.work_id.clone();
                 drop(opened);
@@ -6966,7 +6955,7 @@ fn concurrent_create_work_from_text_and_create_work_from_file_into_the_same_root
     );
 
     let works = indexer
-        .list_works(auratranslate_lib::core::library::indexer::WorkQuery::default())
+        .list_works(thoixao_lib::core::library::indexer::WorkQuery::default())
         .unwrap_or_else(|e| panic!("list_works: {e}"))
         .works;
     assert!(
@@ -7312,12 +7301,12 @@ fn chapter_row_updated_at_moves_with_the_last_sentence_confirmation_not_with_dra
 // Chip "Tự nhận" — `resolve_preview_source_lang` + `preview_import_encoding` + từ chối `auto`.
 // ═════════════════════════════════════════════════════════════════════════════════
 
-use auratranslate_lib::commands::project::ResolvedSourceLang;
+use thoixao_lib::commands::project::ResolvedSourceLang;
 
 fn auto_resolve(
     shape: &PipelineShape,
-) -> Result<ResolvedSourceLang, auratranslate_lib::core::i18n::IpcError> {
-    auratranslate_lib::commands::project::resolve_preview_source_lang(Some(shape), "auto")
+) -> Result<ResolvedSourceLang, thoixao_lib::core::i18n::IpcError> {
+    thoixao_lib::commands::project::resolve_preview_source_lang(Some(shape), "auto")
 }
 
 fn resolved(lang: &str, auto: bool) -> ResolvedSourceLang {
@@ -7343,7 +7332,7 @@ fn auto_guesses_zh_from_pasted_chinese_and_the_preview_splits_sentences_as_zh() 
     let shape = PipelineShape::Blob(ChapterInput::AlreadyText(text.to_owned()));
     let resolved_lang = auto_resolve(&shape).expect("tieng Trung phai doan duoc");
     assert_eq!(resolved_lang, resolved("zh", true));
-    let preview = auratranslate_lib::commands::project::preview_import_encoding_resolved(
+    let preview = thoixao_lib::commands::project::preview_import_encoding_resolved(
         &shape,
         &resolved_lang,
         &[],
@@ -7362,10 +7351,9 @@ fn manual_en_over_chinese_passes_through_unflagged_and_splits_as_en() {
     let text = "他走进房间。她笑了！你好吗？";
     let shape = PipelineShape::Blob(ChapterInput::AlreadyText(text.to_owned()));
     let resolved_lang =
-        auratranslate_lib::commands::project::resolve_preview_source_lang(Some(&shape), "en")
-            .unwrap();
+        thoixao_lib::commands::project::resolve_preview_source_lang(Some(&shape), "en").unwrap();
     assert_eq!(resolved_lang, resolved("en", false));
-    let preview = auratranslate_lib::commands::project::preview_import_encoding_resolved(
+    let preview = thoixao_lib::commands::project::preview_import_encoding_resolved(
         &shape,
         &resolved_lang,
         &[],
@@ -7407,8 +7395,7 @@ fn url_items_guess_from_fetched_html() {
         error: None,
     }];
     let resolved_lang =
-        auratranslate_lib::commands::project::resolve_url_import_source_lang(&items, "auto")
-            .unwrap();
+        thoixao_lib::commands::project::resolve_url_import_source_lang(&items, "auto").unwrap();
     assert_eq!(resolved_lang, resolved("zh", true));
 }
 
@@ -7453,7 +7440,7 @@ fn auto_extracts_main_content_of_url_html_before_guessing() {
 #[test]
 fn auto_without_any_content_keeps_auto_and_never_guesses() {
     let resolved_lang =
-        auratranslate_lib::commands::project::resolve_preview_source_lang(None, "auto").unwrap();
+        thoixao_lib::commands::project::resolve_preview_source_lang(None, "auto").unwrap();
     assert_eq!(resolved_lang, resolved("auto", false));
 }
 

@@ -2404,8 +2404,7 @@ mod import_scan_filter_tests {
 
     #[test]
     fn a_candidate_in_another_han_form_of_a_stored_term_is_skipped_and_counted() {
-        let dir =
-            std::env::temp_dir().join(format!("auratranslate-scan-filter-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("thoixao-scan-filter-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("tao thu muc");
         let global = Store::open(StoreSpec::global(dir.join("global.db"))).expect("mo global");

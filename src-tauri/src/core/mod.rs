@@ -1,4 +1,4 @@
-//! Quy tắc nghiệp vụ của AuraTranslate — mọi thứ frontend không được biết (AD-1).
+//! Quy tắc nghiệp vụ của ThoiXao — mọi thứ frontend không được biết (AD-1).
 //!
 //! Một module cho một khái niệm miền, không phải cho một nhóm năng lực: nhóm C1–C10
 //! là từ vựng sản phẩm và không xuất hiện trong tên module (Consistency Conventions).
@@ -20,6 +20,7 @@ pub mod export;
 pub mod genre;
 pub mod glossary;
 pub mod i18n;
+pub mod identity_migration;
 pub mod library;
 pub mod lifecycle;
 pub mod matching;

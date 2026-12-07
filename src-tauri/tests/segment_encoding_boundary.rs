@@ -14,7 +14,7 @@
 //!
 //! Sàn quần thể + kiểm chứng dương là bắt buộc, khuôn `segment_pipeline_boundary.rs`.
 
-use auratranslate_lib::core::segment::encoding::FR126_LABELS;
+use thoixao_lib::core::segment::encoding::FR126_LABELS;
 
 #[path = "support/boundary_scan.rs"]
 #[allow(dead_code)] // shared module: not every helper is used in this file

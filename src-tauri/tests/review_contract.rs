@@ -5,10 +5,10 @@
 //! ⚠️ Tệp riêng có chủ ý, đúng khuôn `cleanup_contract.rs`/`glossary_contract.rs` — một tệp,
 //! một mối quan tâm.
 
-use auratranslate_lib::commands::project::{ReviewCauseWire, cleanup_and_chapters_preview_for};
-use auratranslate_lib::core::cleanup::{CleanupRule, CleanupRuleKind, CleanupRuleTier};
-use auratranslate_lib::core::segment::chapterpattern::ChapterPattern;
-use auratranslate_lib::core::segment::pipeline::{ChapterInput, PipelineShape};
+use thoixao_lib::commands::project::{ReviewCauseWire, cleanup_and_chapters_preview_for};
+use thoixao_lib::core::cleanup::{CleanupRule, CleanupRuleKind, CleanupRuleTier};
+use thoixao_lib::core::segment::chapterpattern::ChapterPattern;
+use thoixao_lib::core::segment::pipeline::{ChapterInput, PipelineShape};
 
 fn chapters_of(texts: &[&str]) -> PipelineShape {
     PipelineShape::Chapters(

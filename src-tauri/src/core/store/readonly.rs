@@ -153,3 +153,15 @@ impl std::fmt::Debug for ReadOnlyDb {
             .finish_non_exhaustive()
     }
 }
+
+/// Writes a consistent copy of `source` to `target` with `VACUUM INTO` over a read-only
+/// connection, so no migration ever runs on `source` (AD-73 Rule 2).
+pub fn snapshot_into(source: &Path, target: &Path, kind: StoreKind) -> Result<(), StoreError> {
+    let conn = super::pragmas::open_readonly_connection(source, kind)?;
+    conn.execute("VACUUM INTO ?1", [target.to_string_lossy().as_ref()])
+        .map(|_| ())
+        .map_err(|e| StoreError::WriteFailed {
+            store: kind,
+            detail: format!("vacuum into {}: {e}", target.display()),
+        })
+}

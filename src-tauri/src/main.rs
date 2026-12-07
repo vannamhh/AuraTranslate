@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    auratranslate_lib::run()
+    thoixao_lib::run()
 }

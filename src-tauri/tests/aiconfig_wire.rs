@@ -12,31 +12,29 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Condvar, Mutex, Once};
 use std::time::Duration;
 
-use auratranslate_lib::commands::aiconfig::wire as aiconfig_wire;
-use auratranslate_lib::commands::aiprompt::{
-    AiCallRecord, AiCallRecordsState, LastAssembledPromptState, assemble_and_record_prompt,
-    next_call_record_stamp,
-};
-use auratranslate_lib::commands::aitranslate::{
-    AiTranslateBatchEventWire, AiTranslateGeneration, AiTranslateOutcomeWire, AiTranslatePieceWire,
-    AiTranslateScope, ConnectionCheckGeneration, ConnectionCheckWire, wire as aitranslate_wire,
-};
-use auratranslate_lib::commands::project::{OpenWork, OpenWorkState, create_work_from_text};
-use auratranslate_lib::commands::promptset::prompt_set_create;
-use auratranslate_lib::commands::proofread::{
-    AiProofreadEventWire, AiProofreadOutcomeWire, ProofreadGeneration, wire as proofread_wire,
-};
-use auratranslate_lib::commands::segment::{promote_ai_translation, read_open_chapter_segments};
-use auratranslate_lib::core::ai::rag::{
-    GlossaryInjectionStatus, InjectionLedger, TmInjectionStatus,
-};
-use auratranslate_lib::core::aiconfig::{AiConfigField, AiConfigTier, write_field};
-use auratranslate_lib::core::promptset::{PromptSetKind, PromptSetTier};
-use auratranslate_lib::core::store::{Store, StoreSpec};
 use keyring_core::api::{CredentialApi, CredentialStoreApi};
 use keyring_core::{Credential, Entry};
 use tauri::Manager as _;
 use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
+use thoixao_lib::commands::aiconfig::wire as aiconfig_wire;
+use thoixao_lib::commands::aiprompt::{
+    AiCallRecord, AiCallRecordsState, LastAssembledPromptState, assemble_and_record_prompt,
+    next_call_record_stamp,
+};
+use thoixao_lib::commands::aitranslate::{
+    AiTranslateBatchEventWire, AiTranslateGeneration, AiTranslateOutcomeWire, AiTranslatePieceWire,
+    AiTranslateScope, ConnectionCheckGeneration, ConnectionCheckWire, wire as aitranslate_wire,
+};
+use thoixao_lib::commands::project::{OpenWork, OpenWorkState, create_work_from_text};
+use thoixao_lib::commands::promptset::prompt_set_create;
+use thoixao_lib::commands::proofread::{
+    AiProofreadEventWire, AiProofreadOutcomeWire, ProofreadGeneration, wire as proofread_wire,
+};
+use thoixao_lib::commands::segment::{promote_ai_translation, read_open_chapter_segments};
+use thoixao_lib::core::ai::rag::{GlossaryInjectionStatus, InjectionLedger, TmInjectionStatus};
+use thoixao_lib::core::aiconfig::{AiConfigField, AiConfigTier, write_field};
+use thoixao_lib::core::promptset::{PromptSetKind, PromptSetTier};
+use thoixao_lib::core::store::{Store, StoreSpec};
 
 static SERIAL: Mutex<()> = Mutex::new(());
 static ENTERED: Mutex<Option<Sender<()>>> = Mutex::new(None);

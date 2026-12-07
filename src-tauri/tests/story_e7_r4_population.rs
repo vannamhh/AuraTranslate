@@ -3,7 +3,7 @@
 //!
 //! Ignored on purpose: it writes into a scratch bench HOME and takes seconds. Run by hand:
 //!
-//!     AURA_E7_R4_HOME=/tmp/auratranslate-nfr-bench-XXXXXX/home \
+//!     AURA_E7_R4_HOME=/tmp/thoixao-nfr-bench-XXXXXX/home \
 //!       cargo test --profile bench-release --locked --manifest-path src-tauri/Cargo.toml \
 //!       --test story_e7_r4_population -- --ignored --nocapture
 
@@ -11,11 +11,11 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::PathBuf;
 
-use auratranslate_lib::commands::project::create_work_from_text;
-use auratranslate_lib::core::library::indexer::Indexer;
-use auratranslate_lib::core::store::{Store, StoreSpec};
+use thoixao_lib::commands::project::create_work_from_text;
+use thoixao_lib::core::library::indexer::Indexer;
+use thoixao_lib::core::store::{Store, StoreSpec};
 
-const SCRATCH_MARKER: &str = "auratranslate-nfr-bench-";
+const SCRATCH_MARKER: &str = "thoixao-nfr-bench-";
 const TM_PAIRS_PER_TIER: usize = 100_000;
 const CHAPTER_SEGMENTS: usize = 300;
 const CHAPTER_EXACT_HITS: usize = 150;
@@ -111,11 +111,11 @@ fn count_tm_matching(store: &Store, sources: Vec<String>) -> usize {
 #[ignore = "R-4 hand-run builder: writes a 300-segment Work and 200k TM pairs into a scratch bench HOME"]
 fn builds_the_e7_r4_population_in_the_scratch_bench_home() {
     let home = bench_home();
-    let documents_root = home.join("Documents").join("AuraTranslate");
+    let documents_root = home.join("Documents").join("ThoiXao");
     let appdata = home
         .join("Library")
         .join("Application Support")
-        .join("com.auratranslate.desktop");
+        .join("com.ztavi.thoixao");
     let work_name =
         std::env::var("AURA_E7_R4_WORK_NAME").unwrap_or_else(|_| "E7 R4 Work".to_owned());
     let global_path = appdata.join("global.db");
@@ -194,7 +194,7 @@ fn builds_the_e7_r4_population_in_the_scratch_bench_home() {
             let mut stmt =
                 conn.prepare("SELECT source_text FROM segment WHERE retired_at IS NULL")?;
             let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-            rows.collect::<auratranslate_lib::core::store::SqlResult<BTreeSet<_>>>()
+            rows.collect::<thoixao_lib::core::store::SqlResult<BTreeSet<_>>>()
         })
         .expect("read sources");
     assert_eq!(
@@ -261,7 +261,7 @@ fn builds_the_e7_r4_population_in_the_scratch_bench_home() {
         .rebuild(&documents_root, Some(&global))
         .expect("rebuild library index");
     let indexed = indexer
-        .list_works(auratranslate_lib::core::library::indexer::WorkQuery::default())
+        .list_works(thoixao_lib::core::library::indexer::WorkQuery::default())
         .expect("list indexed works");
     assert_eq!(
         indexed.works.len(),

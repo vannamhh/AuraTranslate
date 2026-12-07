@@ -37,10 +37,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::core::dict::{
+use thoixao_lib::core::dict::{
     LookupMode, QueryBranch, QueryRoute, is_han, lookup, pick_branch, pick_route,
 };
-use auratranslate_lib::core::store::{ReadOnlyDb, StoreKind};
+use thoixao_lib::core::store::{ReadOnlyDb, StoreKind};
 
 /// 🔴 Trần pha một (Quyết định #4, Story 1.17) — mọi fixture của tệp này có dưới mười
 /// hàng, nên một trần lớn giữ nguyên hành vi trước story: không ca nào trong tệp này
@@ -166,12 +166,8 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 /// dùng chung một đường dẫn `.db` sẽ đỏ ngẫu nhiên và bị đọc thành flaky.
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!(
-        "auratranslate-dict-{}-{}-{}",
-        std::process::id(),
-        tag,
-        n
-    ));
+    let dir =
+        std::env::temp_dir().join(format!("thoixao-dict-{}-{}-{}", std::process::id(), tag, n));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("tạo {}: {e}", dir.display()));
     dir
@@ -231,7 +227,7 @@ const SEEDS: &[Seed] = &[
 /// đó **đã lệch thật** so với bảy dải của build tool, và một định nghĩa lệch định tuyến
 /// một truy vấn ngoài BMP sang đường tiếng Trung rồi tra vào một `char_idx` **chưa bao
 /// giờ lập chỉ mục ký tự đó** ⇒ rỗng, không lỗi. Fixture nay gọi
-/// `auratranslate_lib::core::dict::is_han` — **một** định nghĩa trong toàn `src-tauri/**`.
+/// `thoixao_lib::core::dict::is_han` — **một** định nghĩa trong toàn `src-tauri/**`.
 const HAN_RANGES: &[&str] = &[
     "0x3400..=0x4DBF",
     "0x4E00..=0x9FFF",
@@ -1400,7 +1396,7 @@ fn an_english_fts_query_with_syntax_characters_does_not_error() {
 }
 
 /// **AC11** — `lang` là một **TRƯỜNG**, không phải một **KIỂU**, và cả hai đường dùng
-/// **cùng một** [`auratranslate_lib::core::dict::EntryHit`].
+/// **cùng một** [`thoixao_lib::core::dict::EntryHit`].
 ///
 /// Không có bản ghi kết quả thứ hai cho tiếng Anh (AD-44 ⑤), nên ca này khẳng định
 /// được bằng **cùng một** kiểu cho cả hai lượt tra — và mọi hit vẫn mang `source_code`
@@ -2087,7 +2083,7 @@ fn the_candidate_ceiling_never_touches_an_ordinary_lookup() {
 /// Vị từ đường lui đếm **KÝ TỰ**, không byte — cùng cái bẫy `len()` mà `pick_branch` mang.
 #[test]
 fn the_substring_fallback_threshold_counts_characters_not_bytes() {
-    use auratranslate_lib::commands::dict::should_try_substring;
+    use thoixao_lib::commands::dict::should_try_substring;
 
     // Tiền đề: bốn ký tự Hán là **mười hai** byte.
     assert_eq!("山河大地".len(), 12, "tiền đề của cả ca này");

@@ -31,8 +31,8 @@
 
 use std::fs;
 
-use auratranslate_lib::core::cleanup::{CleanupRule, CleanupRuleKind, CleanupRuleTier};
-use auratranslate_lib::core::segment::pipeline::{
+use thoixao_lib::core::cleanup::{CleanupRule, CleanupRuleKind, CleanupRuleTier};
+use thoixao_lib::core::segment::pipeline::{
     ChapterInput, PipelineInput, PipelineShape, run_import,
 };
 

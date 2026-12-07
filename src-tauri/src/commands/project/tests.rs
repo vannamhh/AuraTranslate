@@ -17,7 +17,7 @@ static NEXT_GUARD_DIR: AtomicU64 = AtomicU64::new(0);
 fn guard_test_dir(tag: &str) -> std::path::PathBuf {
     let n = NEXT_GUARD_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-project-guard-{}-{}-{}",
+        "thoixao-project-guard-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -755,7 +755,7 @@ static NEXT_ROOT_DIR: AtomicU64 = AtomicU64::new(0);
 fn root_test_dir(tag: &str) -> std::path::PathBuf {
     let n = NEXT_ROOT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-resolve-library-root-{}-{}-{}",
+        "thoixao-resolve-library-root-{}-{}-{}",
         std::process::id(),
         tag,
         n
@@ -1165,7 +1165,7 @@ mod sweep_orphaned_asset_files_tests {
     fn temp_dir(tag: &str) -> std::path::PathBuf {
         let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!(
-            "auratranslate-orphan-sweep-{}-{tag}-{n}",
+            "thoixao-orphan-sweep-{}-{tag}-{n}",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&dir);

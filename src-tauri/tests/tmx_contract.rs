@@ -6,31 +6,27 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use auratranslate_lib::commands::project::{OpenWork, create_work_from_text};
-use auratranslate_lib::commands::tm::{
+use quick_xml::Reader;
+use quick_xml::events::Event;
+use thoixao_lib::commands::project::{OpenWork, create_work_from_text};
+use thoixao_lib::commands::tm::{
     PendingTmxImport, PendingTmxImportState, clear_pending_tmx_import_for_work, tm_cancel_import,
     tm_confirm_global_import, tm_confirm_import, tm_export_tier, tm_export_tier_after_dialog,
     tm_open_import_preview, tm_write_export,
 };
-use auratranslate_lib::core::store::{Store, StoreSpec, Transaction};
-use auratranslate_lib::core::tm::PairOrigin;
-use auratranslate_lib::core::tm::tmx::{
+use thoixao_lib::core::store::{Store, StoreSpec, Transaction};
+use thoixao_lib::core::tm::PairOrigin;
+use thoixao_lib::core::tm::tmx::{
     MAX_TMX_BYTES, PlannedPair, TmxError, decode_tmx_bytes, parse_tmx,
 };
-use auratranslate_lib::core::tm::tmx_io::{read_tmx_file, write_tmx_file};
-use quick_xml::Reader;
-use quick_xml::events::Event;
+use thoixao_lib::core::tm::tmx_io::{read_tmx_file, write_tmx_file};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!(
-        "auratranslate-tmx-{}-{}-{}",
-        std::process::id(),
-        tag,
-        n
-    ));
+    let dir =
+        std::env::temp_dir().join(format!("thoixao-tmx-{}-{}-{}", std::process::id(), tag, n));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("tao {}: {e}", dir.display()));
     dir
@@ -111,10 +107,7 @@ fn import(
     tier: &str,
     text: &str,
     name: &str,
-) -> Result<
-    auratranslate_lib::commands::tm::TmxImportPreviewWire,
-    auratranslate_lib::core::i18n::IpcError,
-> {
+) -> Result<thoixao_lib::commands::tm::TmxImportPreviewWire, thoixao_lib::core::i18n::IpcError> {
     let path = f.dir.join(name);
     fs::write(&path, text).expect("ghi tep nhap");
     tm_open_import_preview(Some(&f.global), Some(&f.open), &f.pending, tier, &path)
@@ -122,20 +115,14 @@ fn import(
 
 fn confirm(
     f: &Fixture,
-) -> Result<
-    auratranslate_lib::commands::tm::TmxImportSummaryWire,
-    auratranslate_lib::core::i18n::IpcError,
-> {
+) -> Result<thoixao_lib::commands::tm::TmxImportSummaryWire, thoixao_lib::core::i18n::IpcError> {
     confirm_as(f, false)
 }
 
 fn confirm_as(
     f: &Fixture,
     file_is_mine: bool,
-) -> Result<
-    auratranslate_lib::commands::tm::TmxImportSummaryWire,
-    auratranslate_lib::core::i18n::IpcError,
-> {
+) -> Result<thoixao_lib::commands::tm::TmxImportSummaryWire, thoixao_lib::core::i18n::IpcError> {
     tm_confirm_import(Some(&f.global), Some(&f.open), &f.pending, file_is_mine)
 }
 
@@ -706,7 +693,7 @@ fn a_failing_row_rolls_the_whole_confirm_back_and_keeps_the_plan() {
         created_at: None,
     };
     *f.pending.lock().unwrap() = Some(PendingTmxImport {
-        tier: auratranslate_lib::core::tm::TmTier::Work,
+        tier: thoixao_lib::core::tm::TmTier::Work,
         pairs: vec![pair("a", "A"), pair("b", ""), pair("c", "C")],
         work_id: Some(f.open.meta.work_id.clone()),
         already_count: 0,
@@ -1241,8 +1228,8 @@ fn a_future_file_date_is_replaced_by_the_import_moment_and_counted() {
 
 #[test]
 fn pair_origin_for_never_lets_a_label_alone_make_a_pair_mine() {
-    use auratranslate_lib::core::tm::PairOrigin as O;
-    use auratranslate_lib::core::tm::tmx::pair_origin_for;
+    use thoixao_lib::core::tm::PairOrigin as O;
+    use thoixao_lib::core::tm::tmx::pair_origin_for;
     assert_eq!(pair_origin_for(Some(O::SelfTranslated), false), O::Other);
     assert_eq!(pair_origin_for(None, false), O::Other);
     assert_eq!(

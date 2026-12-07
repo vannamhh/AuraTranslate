@@ -6,14 +6,14 @@
 #[path = "fixtures_docx.rs"]
 mod fixtures_docx;
 
-use auratranslate_lib::commands::project::{
+use thoixao_lib::commands::project::{
     BilingualParams, append_chapters_to_work_with_progress, create_work, create_work_from_file,
 };
-use auratranslate_lib::core::docx::{DocxError, read_docx};
-use auratranslate_lib::core::segment::chapterpattern::ChapterPattern;
-use auratranslate_lib::core::segment::import::{ImportError, import_file};
-use auratranslate_lib::core::segment::pipeline::{ChapterInput, PipelineShape};
-use auratranslate_lib::core::webimport::{BlockBody, DomainLogState};
+use thoixao_lib::core::docx::{DocxError, read_docx};
+use thoixao_lib::core::segment::chapterpattern::ChapterPattern;
+use thoixao_lib::core::segment::import::{ImportError, import_file};
+use thoixao_lib::core::segment::pipeline::{ChapterInput, PipelineShape};
+use thoixao_lib::core::webimport::{BlockBody, DomainLogState};
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -26,7 +26,7 @@ static COUNTER: AtomicU64 = AtomicU64::new(0);
 fn temp_dir(label: &str) -> PathBuf {
     let n = COUNTER.fetch_add(1, Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!(
-        "auratranslate-docx-contract-{label}-{}-{n}-{:?}",
+        "thoixao-docx-contract-{label}-{}-{n}-{:?}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -330,7 +330,7 @@ fn importing_a_truncated_or_non_zip_docx_file_fails_with_the_same_distinguishabl
 
 type AssetRow = (i64, String, Option<String>, i64, i64, String);
 
-fn read_asset_rows(store: &auratranslate_lib::core::store::Store) -> Vec<AssetRow> {
+fn read_asset_rows(store: &thoixao_lib::core::store::Store) -> Vec<AssetRow> {
     store
         .read(|conn| {
             let mut stmt = conn.prepare(
@@ -354,10 +354,7 @@ fn read_asset_rows(store: &auratranslate_lib::core::store::Store) -> Vec<AssetRo
         .expect("doc bang asset that bai")
 }
 
-fn read_segment_texts(
-    store: &auratranslate_lib::core::store::Store,
-    chapter_id: i64,
-) -> Vec<String> {
+fn read_segment_texts(store: &thoixao_lib::core::store::Store, chapter_id: i64) -> Vec<String> {
     store
         .read(|conn| {
             let mut stmt =
@@ -798,7 +795,7 @@ fn each_docx_chapter_after_a_split_boundary_gets_its_own_image_anchored_in_its_o
         .read(|conn| {
             let mut stmt = conn.prepare("SELECT id FROM chapter ORDER BY ord")?;
             let rows = stmt.query_map([], |row| row.get(0))?;
-            rows.collect::<auratranslate_lib::core::store::SqlResult<Vec<i64>>>()
+            rows.collect::<thoixao_lib::core::store::SqlResult<Vec<i64>>>()
         })
         .expect("doc danh sach Chuong that bai");
     assert_eq!(
