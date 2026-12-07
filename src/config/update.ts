@@ -1,17 +1,24 @@
 /**
- * IPC adapter for the manual update check (FR111, AD-15 outbound point 2). Rust reads the
- * release list and decides; the webview only shows the outcome and asks Rust to open the page.
+ * IPC adapter for the manual update flow (FR111, AD-74): check, download with progress, install.
+ * Rust owns the signed package and the verdict; the webview shows outcomes and must flush the
+ * Editor before `update_install`.
  */
-import { invoke } from '@tauri-apps/api/core'
+import { Channel, invoke } from '@tauri-apps/api/core'
 import type { IpcError } from '../i18n'
 
 const CMD_CHECK = 'update_check'
+const CMD_DOWNLOAD = 'update_download'
+const CMD_INSTALL = 'update_install'
 const CMD_OPEN = 'update_open_release_page'
 
 export type UpdateCheckOutcome =
   | { kind: 'up_to_date'; current: string }
-  | { kind: 'update_available'; latest: string }
-  | { kind: 'no_app_release' }
+  | { kind: 'available'; latest: string }
+
+export interface UpdateProgress {
+  downloaded: number
+  total: number | null
+}
 
 function isIpcError(value: unknown): value is IpcError {
   if (typeof value !== 'object' || value === null) return false
@@ -46,9 +53,8 @@ function failure(err: unknown, cmd: string): IpcError | null {
 function parseOutcome(value: unknown): UpdateCheckOutcome | null {
   if (typeof value !== 'object' || value === null) return null
   const v = value as Record<string, unknown>
-  if (v.kind === 'no_app_release') return { kind: 'no_app_release' }
   if (v.kind === 'up_to_date' && typeof v.current === 'string') return { kind: 'up_to_date', current: v.current }
-  if (v.kind === 'update_available' && typeof v.latest === 'string') return { kind: 'update_available', latest: v.latest }
+  if (v.kind === 'available' && typeof v.latest === 'string') return { kind: 'available', latest: v.latest }
   return null
 }
 
@@ -67,8 +73,42 @@ export async function updateCheck(): Promise<{ outcome: UpdateCheckOutcome | nul
   }
 }
 
-/** `version` is `X.Y.Z` without the `v`; Rust validates it and builds the URL. */
-export async function updateOpenReleasePage(version: string): Promise<IpcError | null> {
+function parseProgress(value: unknown): UpdateProgress | null {
+  if (typeof value !== 'object' || value === null) return null
+  const v = value as Record<string, unknown>
+  if (v.kind !== 'progress' || typeof v.downloaded !== 'number') return null
+  if (v.total !== null && typeof v.total !== 'number') return null
+  return { downloaded: v.downloaded, total: v.total }
+}
+
+/** Resolves after the package is downloaded and its signature verified; `onProgress` fires while it streams. */
+export async function updateDownload(onProgress: (progress: UpdateProgress) => void): Promise<IpcError | null> {
+  const channel = new Channel<unknown>()
+  channel.onmessage = (event) => {
+    const progress = parseProgress(event)
+    if (progress !== null) onProgress(progress)
+    else console.error(`[update] \`${CMD_DOWNLOAD}\` sent an unexpected event`)
+  }
+  try {
+    await invoke<void>(CMD_DOWNLOAD, { onProgress: channel })
+    return null
+  } catch (err) {
+    return failure(err, CMD_DOWNLOAD)
+  }
+}
+
+/** Callers flush the Editor first. On success the app restarts, so the call may never return. */
+export async function updateInstall(): Promise<IpcError | null> {
+  try {
+    await invoke<void>(CMD_INSTALL)
+    return null
+  } catch (err) {
+    return failure(err, CMD_INSTALL)
+  }
+}
+
+/** `version` is `X.Y.Z` without the `v`; without it Rust opens the latest release page. */
+export async function updateOpenReleasePage(version: string | null): Promise<IpcError | null> {
   try {
     await invoke<void>(CMD_OPEN, { version })
     return null

@@ -4221,3 +4221,7 @@ chưa có ai phán.
   summary: Windows: nâng 1.4.0 lên bản ThoiXao (`%APPDATA%`, thư mục Library, Credential Manager, exe đổi tên dưới `upgradeCode` ghim, ghim taskbar) và cập nhật trong app (`passive` + UAC, mở lại, chữ đang gõ còn) chưa đo.
   evidence: AD-73 Chưa đo (iii), AD-74 Chưa đo (iii). Chủ: B7.
   → 🔵 2026-12-07 (Story 10-11): `tauri.conf.json` ghim `publisher` `ztavi`, nên khoá registry MSI `HKCU\Software\{{manufacturer}}\{{product_name}}` đổi từ `auratranslate\ThoiXao` sang `ztavi\ThoiXao`; ai cài vào thư mục tuỳ chọn bị đưa về `C:\Program Files\ThoiXao\` ở lần nâng này. Cần đo trên Windows. Chủ: B7.
+- source_spec: `_bmad-output/initiative-auratranslate/tickets/epic-phat-hanh-va-tin-cay/tickets/story-bam-cap-nhat-ngay-trong-app-plan.md`
+  summary: Windows: nếu `Update::install` lỗi SAU khi `on_before_exit` đã chạy `run_exit_close`, app còn chạy với kho đã đóng; chưa đo vì mã Windows không dựng được trên máy Ice.
+  evidence: `core/update/mod.rs::install`, `commands/update.rs::build_updater`; nối với mục B7 về `passive` + UAC. Chủ: B7.
+  → 🔵 2026-12-07 (Story 10-12, review): sau lỗi đó màn Cập nhật vẫn hiện "Thử cài lại", nên người dùng bấm tiếp trên một app đã đóng kho; cần đo cùng lượt Windows. Chủ: B7.

@@ -5,7 +5,18 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 
 const mockInvoke = vi.fn()
-vi.mock('@tauri-apps/api/core', () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }))
+const mockFlushEditor = vi.fn()
+const mockFlushPosition = vi.fn()
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: (...args: unknown[]) => mockInvoke(...args),
+  Channel: class {
+    onmessage: (event: unknown) => void = () => undefined
+  },
+}))
+vi.mock('../../src/panels/editorPanelState', () => ({
+  flushEditorNow: (...args: unknown[]) => mockFlushEditor(...args),
+  flushChapterPositionNow: (...args: unknown[]) => mockFlushPosition(...args),
+}))
 
 const wire = (extra: Record<string, unknown> = {}) => ({
   theme: 'light',
@@ -22,6 +33,8 @@ const wire = (extra: Record<string, unknown> = {}) => ({
 async function mounted(bootstrap: Record<string, unknown> = {}) {
   vi.resetModules()
   mockInvoke.mockReset()
+  mockFlushEditor.mockReset()
+  mockFlushPosition.mockReset()
   Reflect.deleteProperty(window, '__TAURI_INTERNALS__')
   mockInvoke.mockResolvedValueOnce(wire(bootstrap))
   const boot = await import('../../src/config/bootstrap')
@@ -64,27 +77,14 @@ describe('SettingsUpdateSection', () => {
     expect(wrapper.find('[data-update-open]').exists()).toBe(false)
   })
 
-  it('no app release is its own state, never "up to date"', async () => {
+  it('update available offers the Cập nhật button', async () => {
     const { wrapper, t } = await mounted()
-    mockInvoke.mockResolvedValueOnce({ kind: 'no_app_release' })
-    await wrapper.find('form.su-row').trigger('submit')
-    await flushPromises()
-    const text = wrapper.find('[data-update-outcome]').text()
-    expect(text).toBe(t('settings.update.no_app_release'))
-    expect(text).not.toContain(t('settings.update.up_to_date', { version: '0.1.0' }))
-  })
-
-  it('update available shows the checksum reminder and opens the page with the bare version', async () => {
-    const { wrapper, t } = await mounted()
-    mockInvoke.mockResolvedValueOnce({ kind: 'update_available', latest: '0.2.0' })
+    mockInvoke.mockResolvedValueOnce({ kind: 'available', latest: '0.2.0' })
     await wrapper.find('form.su-row').trigger('submit')
     await flushPromises()
     expect(wrapper.find('[data-update-outcome]').text()).toContain(t('settings.update.available', { version: '0.2.0' }))
-    expect(wrapper.find('[data-update-checksum]').text()).toBe(t('settings.update.checksum_hint'))
-    mockInvoke.mockResolvedValueOnce(undefined)
-    await wrapper.find('[data-update-open]').trigger('submit')
-    await flushPromises()
-    expect(callsTo('update_open_release_page')).toEqual([['update_open_release_page', { version: '0.2.0' }]])
+    expect(wrapper.find('[data-update-install]').text()).toBe(t('settings.update.install'))
+    expect(callsTo('update_download')).toHaveLength(0)
   })
 
   it('a failed check shows the error and keeps the previous outcome', async () => {
@@ -93,9 +93,9 @@ describe('SettingsUpdateSection', () => {
     await wrapper.find('form.su-row').trigger('submit')
     await flushPromises()
     mockInvoke.mockRejectedValueOnce({
-      code: 'update.rate_limited',
-      message_key: 'err.update.rate_limited',
-      params: {},
+      code: 'update.failed',
+      message_key: 'err.update.failed',
+      params: { detail: 'x' },
       retryable: true,
     })
     await wrapper.find('form.su-row').trigger('submit')
@@ -121,6 +121,155 @@ describe('SettingsUpdateSection', () => {
   it('starts disabled when the bootstrap says the switch is off', async () => {
     const { wrapper } = await mounted({ update_check_enabled: false })
     expect(wrapper.find('[data-update-check]').attributes('disabled')).toBeDefined()
+  })
+})
+
+const failedIpc = (detail: string) => ({
+  code: 'update.failed',
+  message_key: 'err.update.failed',
+  params: { detail },
+  retryable: true,
+})
+
+/** Routes `invoke` by command; `update_download` reports progress through the channel it was given. */
+function route(handlers: Partial<Record<string, (args?: Record<string, unknown>) => unknown>>, order: string[] = []) {
+  mockInvoke.mockImplementation((cmd: string, args?: Record<string, unknown>) => {
+    order.push(cmd)
+    const handler = handlers[cmd]
+    return Promise.resolve().then(() => handler?.(args))
+  })
+  return order
+}
+
+async function pressUpdate(version = '0.2.0') {
+  const found = await mounted()
+  route({ update_check: () => ({ kind: 'available', latest: version }) })
+  await found.wrapper.find('form.su-row').trigger('submit')
+  await flushPromises()
+  return found
+}
+
+describe('SettingsUpdateSection: Cập nhật', () => {
+  it('downloads with progress, then flushes the Editor, then installs, in that order', async () => {
+    const found = await pressUpdate()
+    const order: string[] = []
+    let finish: () => void = () => undefined
+    mockFlushEditor.mockImplementation(() => {
+      order.push('flushEditorNow')
+      return Promise.resolve('saved')
+    })
+    mockFlushPosition.mockImplementation(() => {
+      order.push('flushChapterPositionNow')
+      return Promise.resolve()
+    })
+    route(
+      {
+        update_download: (args) => {
+          ;(args?.onProgress as { onmessage: (e: unknown) => void }).onmessage({
+            kind: 'progress',
+            downloaded: 512,
+            total: 1024,
+          })
+          return new Promise<void>((resolve) => {
+            finish = resolve
+          })
+        },
+      },
+      order,
+    )
+    await found.wrapper.find('[data-update-install]').trigger('submit')
+    await flushPromises()
+    expect(found.wrapper.find('[data-update-progress]').exists()).toBe(true)
+    expect(found.wrapper.find('[data-update-progress]').text()).toContain('50')
+    expect(order).toEqual(['update_download'])
+
+    finish()
+    await flushPromises()
+    expect(order).toEqual(['update_download', 'flushEditorNow', 'flushChapterPositionNow', 'update_install'])
+    expect(callsTo('update_install')).toHaveLength(1)
+  })
+
+  it('a failed Editor flush never calls update_install, keeps the package and installs on retry', async () => {
+    const found = await pressUpdate()
+    route({})
+    mockFlushEditor.mockResolvedValue('failed')
+    await found.wrapper.find('[data-update-install]').trigger('submit')
+    await flushPromises()
+    expect(callsTo('update_download')).toHaveLength(1)
+    expect(callsTo('update_install')).toHaveLength(0)
+    expect(mockFlushPosition).not.toHaveBeenCalled()
+    expect(found.wrapper.find('[data-update-install-error]').text()).toBe(found.t('settings.update.flush_failed'))
+
+    mockFlushEditor.mockResolvedValue('clean')
+    await found.wrapper.find('[data-update-retry]').trigger('submit')
+    await flushPromises()
+    expect(callsTo('update_download')).toHaveLength(1)
+    expect(callsTo('update_install')).toHaveLength(1)
+  })
+
+  it('a download error shows the plugin text, offers the release page, and never flushes or installs', async () => {
+    const found = await pressUpdate('0.3.0')
+    route({
+      update_download: () => {
+        throw failedIpc('signature verification failed')
+      },
+    })
+    await found.wrapper.find('[data-update-install]').trigger('submit')
+    await flushPromises()
+    expect(callsTo('update_install')).toHaveLength(0)
+    expect(mockFlushEditor).not.toHaveBeenCalled()
+    expect(found.wrapper.find('[data-update-install-error]').text()).toContain('signature verification failed')
+    expect(found.wrapper.find('[data-update-install]').exists()).toBe(true)
+
+    await found.wrapper.find('[data-update-open]').trigger('submit')
+    await flushPromises()
+    expect(callsTo('update_open_release_page')).toEqual([['update_open_release_page', { version: '0.3.0' }]])
+  })
+
+  it('an install error keeps the downloaded package: retry installs without downloading again', async () => {
+    const found = await pressUpdate()
+    mockFlushEditor.mockResolvedValue('saved')
+    mockFlushPosition.mockResolvedValue(undefined)
+    let installs = 0
+    route({
+      update_install: () => {
+        installs += 1
+        if (installs === 1) throw failedIpc('msiexec exited with 1603')
+        return undefined
+      },
+    })
+    await found.wrapper.find('[data-update-install]').trigger('submit')
+    await flushPromises()
+    expect(found.wrapper.find('[data-update-install-error]').text()).toContain('msiexec exited with 1603')
+    await found.wrapper.find('[data-update-retry]').trigger('submit')
+    await flushPromises()
+    expect(callsTo('update_download')).toHaveLength(1)
+    expect(callsTo('update_install')).toHaveLength(2)
+  })
+
+  it('a failed check offers the release page link and opens the latest release', async () => {
+    const found = await mounted()
+    route({
+      update_check: () => {
+        throw failedIpc('latest.json 404')
+      },
+    })
+    await found.wrapper.find('form.su-row').trigger('submit')
+    await flushPromises()
+    expect(found.wrapper.find('[data-update-error]').exists()).toBe(true)
+    expect(found.wrapper.findAll('button')).toHaveLength(3)
+    await found.wrapper.find('[data-update-open]').trigger('submit')
+    await flushPromises()
+    expect(callsTo('update_open_release_page')).toEqual([['update_open_release_page', { version: null }]])
+  })
+
+  it('an up-to-date result offers no Cập nhật button', async () => {
+    const found = await mounted()
+    route({ update_check: () => ({ kind: 'up_to_date', current: '0.1.0' }) })
+    await found.wrapper.find('form.su-row').trigger('submit')
+    await flushPromises()
+    expect(found.wrapper.find('[data-update-install]').exists()).toBe(false)
+    expect(callsTo('update_download')).toHaveLength(0)
   })
 })
 

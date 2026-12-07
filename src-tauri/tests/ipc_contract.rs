@@ -3543,3 +3543,40 @@ fn the_docx_import_wires_are_registered_and_the_switch_never_reads_the_file() {
         }
     }
 }
+
+#[test]
+fn update_wire_shapes_are_tagged_and_the_failure_carries_the_plugin_text() {
+    use thoixao_lib::commands::update::{UpdateCheckWire, UpdateProgressWire, update_failed};
+    use thoixao_lib::core::update::UpdateFailure;
+
+    assert_eq!(
+        serde_json::to_value(UpdateCheckWire::Available {
+            latest: "9.9.9".to_owned()
+        })
+        .unwrap(),
+        serde_json::json!({ "kind": "available", "latest": "9.9.9" })
+    );
+    assert_eq!(
+        serde_json::to_value(UpdateCheckWire::UpToDate {
+            current: "1.4.0".to_owned()
+        })
+        .unwrap(),
+        serde_json::json!({ "kind": "up_to_date", "current": "1.4.0" })
+    );
+    assert_eq!(
+        serde_json::to_value(UpdateProgressWire::Progress {
+            downloaded: 7,
+            total: None
+        })
+        .unwrap(),
+        serde_json::json!({ "kind": "progress", "downloaded": 7, "total": null })
+    );
+    let err = serde_json::to_value(update_failed(UpdateFailure {
+        detail: "signature verification failed".to_owned(),
+    }))
+    .unwrap();
+    assert_eq!(err["code"], "update.failed");
+    assert_eq!(err["message_key"], "err.update.failed");
+    assert_eq!(err["params"]["detail"], "signature verification failed");
+    assert_eq!(err["retryable"], true);
+}

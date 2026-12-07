@@ -767,8 +767,13 @@ fn release_overlay_adds_exactly_the_manifest_dictionary_files_under_dict() {
     let bundle = root["bundle"].as_object().expect("`bundle` is an object");
     assert_eq!(
         bundle.keys().map(String::as_str).collect::<Vec<_>>(),
-        vec!["resources"],
-        "lớp phủ release chỉ được thêm `bundle.resources`; mọi khoá khác đổi bản đem đi phát hành"
+        vec!["createUpdaterArtifacts", "resources"],
+        "lớp phủ release chỉ được thêm `bundle.resources` và `bundle.createUpdaterArtifacts` (AD-74); mọi khoá khác đổi bản đem đi phát hành"
+    );
+    assert_eq!(
+        bundle["createUpdaterArtifacts"],
+        serde_json::json!(true),
+        "gói cập nhật phải được ký ở lượt dựng release (AD-74)"
     );
 
     let resources = bundle["resources"]
@@ -1047,6 +1052,7 @@ fn the_env_read_lives_only_behind_debug_assertions_and_the_wdio_feature() {
         if !line.contains("E2E_DATA_DIR_ENV")
             && !line.contains("E2E_LIBRARY_ROOT_ENV")
             && !line.contains("E2E_PICK_FILE_ENV")
+            && !line.contains("E2E_UPDATE_ENDPOINT_ENV")
         {
             continue;
         }
@@ -1320,7 +1326,11 @@ fn the_dummy_api_key_stub_is_cfg_gated_and_the_default_read_is_the_real_keychain
 /// một cổng nào chặn.
 #[test]
 fn the_e2e_runner_and_the_rust_side_name_the_same_variables() {
-    const ENV_NAMES: [&str; 2] = ["THOIXAO_E2E_DATA_DIR", "THOIXAO_E2E_LIBRARY_ROOT"];
+    const ENV_NAMES: [&str; 3] = [
+        "THOIXAO_E2E_DATA_DIR",
+        "THOIXAO_E2E_LIBRARY_ROOT",
+        "THOIXAO_E2E_UPDATE_ENDPOINT",
+    ];
 
     let path = manifest_dir().join("..").join("e2e").join("wdio.conf.mjs");
     let conf = fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
@@ -2539,12 +2549,12 @@ const COMMAND_FILE_CENSUS: [CommandFileCensusRow; 23] = [
     ("src/commands/lifecycle.rs", 1, 4, 4, ""),
     (
         "src/commands/update.rs",
-        2,
+        4,
         0,
         0,
-        "CHUA DO -- chu: Dev. `update_check` la `async fn` literal (spawn_blocking cho yeu cau mang, \
-         khong giu khoa nao); `update_open_release_page` chi dung URL tu bo ba da kiem roi goi \
-         `open_url`, khong cho.",
+        "CHUA DO -- chu: Dev. `update_check`, `update_download` va `update_install` la `async fn` \
+         literal (mang hoac spawn_blocking, khong giu khoa nao qua await); `update_open_release_page` \
+         chi dung URL da kiem roi goi `open_url`, khong cho.",
     ),
     (
         "src/commands/pinned.rs",
@@ -2736,9 +2746,9 @@ fn every_command_bearing_file_is_classified_with_measured_attribute_counts() {
     );
     assert_eq!(
         (tree_plain, tree_async),
-        (141, 90),
+        (143, 90),
         "dem tren TOAN `src-tauri/src/**` duoc {tree_plain} plain / {tree_async} (async), khai \
-         141/90.\n\n\
+         143/90.\n\n\
          Con so nay dem doc lap voi bang tren. Lech o day trong khi tung hang o tren van khop \
          nghia la co lenh nam ngoai mui khai -- nhung mot tep MOI thi assert `unclassified` \
          ngay tren da bat roi, nen truong hop con lai la mot tep DA khai bi doi ten hoac doi \
@@ -3622,4 +3632,170 @@ fn the_quick_translation_purge_days_fall_back_to_thirty_unless_a_positive_intege
     }
     assert_eq!(parse_quick_translation_purge_days(Some("7")), 7);
     assert_eq!(parse_quick_translation_purge_days(Some(" 7 ")), 7);
+}
+
+const UPDATE_ENDPOINT: &str =
+    "https://github.com/vannamhh/ThoiXao/releases/latest/download/latest.json";
+
+fn minisign_key_id(pubkey_b64: &str) -> String {
+    use base64::Engine as _;
+    let raw = base64::engine::general_purpose::STANDARD
+        .decode(pubkey_b64.trim())
+        .expect("pubkey must be base64");
+    let text = String::from_utf8(raw).expect("pubkey decodes to text");
+    let mut lines = text.lines();
+    let comment = lines.next().expect("untrusted comment line");
+    let key_line = lines.next().expect("key line");
+    assert!(
+        comment.starts_with("untrusted comment: minisign public key: "),
+        "{comment}"
+    );
+    assert!(
+        key_line.starts_with("RW"),
+        "a minisign Ed25519 key starts with `RW`: {key_line}"
+    );
+    comment
+        .rsplit(' ')
+        .next()
+        .expect("key id after the comment")
+        .to_owned()
+}
+
+#[test]
+fn updater_config_carries_the_real_pubkey_one_endpoint_and_passive_install() {
+    let conf = read_json("tauri.conf.json");
+    let updater = &conf["plugins"]["updater"];
+    assert_eq!(
+        updater["endpoints"],
+        serde_json::json!([UPDATE_ENDPOINT]),
+        "AD-74: exactly one endpoint, on github.com"
+    );
+    assert_eq!(updater["windows"]["installMode"], "passive");
+    assert_eq!(
+        conf["plugins"].as_object().map(|o| o.len()),
+        Some(1),
+        "the updater is the only configured plugin"
+    );
+
+    let pubkey = updater["pubkey"].as_str().expect("`pubkey` is required");
+    let id = minisign_key_id(pubkey);
+    assert_eq!(id.len(), 16, "{id}");
+
+    let fixture_pub = fs::read_to_string(manifest_dir().join("tests/fixtures/update/test-key.pub"))
+        .expect("fixture public key");
+    assert_ne!(
+        id,
+        minisign_key_id(&fixture_pub),
+        "the bundled key must not be the test key whose private half signed the fixtures"
+    );
+}
+
+#[test]
+fn no_capability_grants_an_updater_permission() {
+    let dir = manifest_dir().join("capabilities");
+    let mut seen = 0;
+    for entry in fs::read_dir(&dir).expect("capabilities dir") {
+        let path = entry.expect("entry").path();
+        let text = fs::read_to_string(&path).expect("read capability");
+        seen += 1;
+        assert!(
+            !text.contains("updater:"),
+            "{} grants the webview a plugin command (AD-74 Rule 2)",
+            path.display()
+        );
+    }
+    assert_eq!(seen, 1, "scan population: capabilities/main.json");
+}
+
+#[test]
+fn release_build_steps_receive_the_signing_secrets() {
+    let build = release_job_lines(&release_workflow_text(), "build");
+    let builds: Vec<usize> = build
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| l.contains("npx tauri build"))
+        .map(|(i, _)| i)
+        .collect();
+    assert_eq!(
+        builds.len(),
+        2,
+        "scan population: macOS and Windows build steps"
+    );
+    for at in builds {
+        let step_start = build[..at]
+            .iter()
+            .rposition(|l| l.trim_start().starts_with("- name:"))
+            .expect("step header");
+        let step = &build[step_start..=at];
+        for secret in [
+            "TAURI_SIGNING_PRIVATE_KEY",
+            "TAURI_SIGNING_PRIVATE_KEY_PASSWORD",
+        ] {
+            let want = format!("{secret}: ${{{{ secrets.{secret} }}}}");
+            assert!(
+                step.iter().any(|l| l.trim() == want),
+                "`{}` lacks `{want}`: the package would ship unsigned",
+                build[step_start]
+            );
+        }
+    }
+}
+
+#[test]
+fn publish_renames_then_writes_latest_json_then_hashes_then_creates_the_release() {
+    let publish = release_job_lines(&release_workflow_text(), "publish");
+    let find = |needle: &str| {
+        publish
+            .iter()
+            .position(|l| l.contains(needle))
+            .unwrap_or_else(|| panic!("`publish` lacks `{needle}`"))
+    };
+    let renames: Vec<usize> = publish
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| {
+            l.trim_start().starts_with("mv ") && (l.contains("TARS[0]") || l.contains("MSIS[0]"))
+        })
+        .map(|(i, _)| i)
+        .collect();
+    assert!(
+        renames.len() >= 4,
+        "tar, tar.sig, msi, msi.sig are renamed: {renames:?}"
+    );
+    let latest = find("node scripts/release-latest-json.mjs");
+    let sums = find("node scripts/release-checksums.mjs");
+    let create = find("gh release create");
+    assert!(
+        renames.iter().all(|&r| r < latest),
+        "latest.json must name the renamed files"
+    );
+    assert!(
+        latest < sums && sums < create,
+        "latest.json, then checksums, then the release"
+    );
+
+    for token in [
+        r#""${TARS[0]}""#,
+        r#""${TARS[0]}.sig""#,
+        r#""${MSIS[0]}.sig""#,
+        r#""$RUNNER_TEMP/release/latest.json""#,
+    ] {
+        for (what, at) in [("checksums", sums), ("gh release create", create)] {
+            assert!(
+                publish[at].contains(token),
+                "{what} lacks {token}: `{}`",
+                publish[at]
+            );
+        }
+    }
+    assert!(
+        publish[latest].contains(r#"--darwin "${TARS[0]}""#)
+            && publish[latest].contains(r#"--windows "${MSIS[0]}""#),
+        "latest.json is built from the renamed files: `{}`",
+        publish[latest]
+    );
+    assert!(
+        !publish[create].contains("--clobber"),
+        "AD-74: no asset is overwritten after the release exists"
+    );
 }

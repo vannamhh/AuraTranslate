@@ -153,6 +153,22 @@ pub(crate) fn library_root_override() -> Option<std::path::PathBuf> {
     None
 }
 
+/// Replaces the updater endpoint with a local fake (e2e only).
+#[cfg(all(debug_assertions, feature = "wdio"))]
+pub const E2E_UPDATE_ENDPOINT_ENV: &str = "THOIXAO_E2E_UPDATE_ENDPOINT";
+
+#[cfg(all(debug_assertions, feature = "wdio"))]
+pub(crate) fn update_endpoint_override() -> Option<tauri::Url> {
+    std::env::var(E2E_UPDATE_ENDPOINT_ENV)
+        .ok()
+        .and_then(|raw| raw.parse().ok())
+}
+
+#[cfg(not(all(debug_assertions, feature = "wdio")))]
+pub(crate) fn update_endpoint_override() -> Option<tauri::Url> {
+    None
+}
+
 /// Absolute path of the file `prompt_set_open_import_preview` reads instead of the OS dialog (e2e only).
 #[cfg(all(debug_assertions, feature = "wdio"))]
 pub const E2E_PICK_FILE_ENV: &str = "THOIXAO_E2E_PICK_FILE";
@@ -1121,6 +1137,8 @@ pub fn run() {
             .open_js_links_on_click(false)
             .build(),
     );
+    // Called from Rust only (AD-74 Rule 2): no `updater:*` permission is granted.
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
 
     let builder = builder
         // ─────────────────────────────────────────────────────────────────────────
@@ -1420,6 +1438,8 @@ pub fn run() {
             crate::commands::aitranslate::wire::ai_config_test_connection,
             crate::commands::aitranslate::wire::ai_config_test_connection_cancel,
             crate::commands::update::wire::update_check,
+            crate::commands::update::wire::update_download,
+            crate::commands::update::wire::update_install,
             crate::commands::update::wire::update_open_release_page,
             crate::commands::genre::wire::genre_list,
             crate::commands::genre::wire::genre_create,
@@ -1563,13 +1583,19 @@ pub fn run() {
 
     app.run(|handle, event| {
         if matches!(event, tauri::RunEvent::Exit) {
-            close_global_store(handle);
-            close_dict_layers(handle);
-            close_open_work(handle);
-            close_library_index(handle);
-            close_quick_translation(handle);
+            run_exit_close(handle);
         }
     });
+}
+
+/// The close path of `RunEvent::Exit`. Windows reaches it from the updater's `on_before_exit`
+/// too, because the plugin leaves with `std::process::exit(0)` and no `Exit` event follows.
+pub(crate) fn run_exit_close(handle: &tauri::AppHandle) {
+    close_global_store(handle);
+    close_dict_layers(handle);
+    close_open_work(handle);
+    close_library_index(handle);
+    close_quick_translation(handle);
 }
 
 /// Mở `$APPDATA/global.db` và đưa nó vào state của ứng dụng (AD-11, AC3).
@@ -1830,6 +1856,7 @@ fn close_dict_layers(handle: &tauri::AppHandle) {
 fn open_work_slot(app: &tauri::App) {
     use tauri::Manager as _;
     app.manage(crate::commands::project::OpenWorkState::new(None));
+    app.manage(crate::core::update::PendingUpdate::default());
     app.manage(crate::commands::project::ImportScanGeneration::default());
     app.manage(crate::commands::project::ImageDownloadGeneration::default());
     app.manage(crate::commands::project::ImportEstimateGeneration::default());

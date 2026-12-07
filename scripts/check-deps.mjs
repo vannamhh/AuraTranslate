@@ -196,7 +196,6 @@ const BANNED_CRATES = [
   // trực tiếp — một plugin HTTP song song là đường TẮT đi vòng qua điểm ra mạng thứ ba DUY
   // NHẤT (AD-15), không được phép tồn tại cạnh nó.
   ['tauri-plugin-http', 'AD-15 — Fetcher dùng `reqwest::blocking` trực tiếp, không plugin'],
-  ['tauri-plugin-updater', 'FR111 — bản phát hành không tự tải hay tự cài thêm sau khi cài'],
 ]
 
 for (const [crate, why] of BANNED_CRATES) {
@@ -243,7 +242,13 @@ for (const [crate, why] of DEV_ONLY_CRATES) {
 // Kiểm 1c — danh sách CHO PHÉP: mọi plugin Tauri trong cây phải nằm trong tập đã duyệt.
 // Danh sách cấm ở trên chỉ chặn tên đã biết; một plugin mới (`tauri-plugin-shell`...) đi
 // qua nó. Thêm plugin = sửa tập này cùng bảng Stack của spine.
-const ALLOWED_TAURI_CRATES = new Set(['tauri-plugin', 'tauri-plugin-dialog', 'tauri-plugin-fs', 'tauri-plugin-opener'])
+const ALLOWED_TAURI_CRATES = new Set([
+  'tauri-plugin',
+  'tauri-plugin-dialog',
+  'tauri-plugin-fs',
+  'tauri-plugin-opener',
+  'tauri-plugin-updater', // AD-74: called from Rust only, no `updater:*` capability
+])
 const ALLOWED_TAURI_NPM = [/^@tauri-apps\/api$/, /^@tauri-apps\/cli$/, /^@tauri-apps\/cli-[a-z0-9-]+$/]
 
 {
@@ -265,7 +270,7 @@ const BANNED_NPM = [
   // 🔴 THÊM 2026-09-06 (Story 6.7) — cùng lý do `tauri-plugin-http` ở `BANNED_CRATES` ngay
   // trên: nửa npm của cùng một plugin, cũng phải bị chặn.
   '@tauri-apps/plugin-http',
-  '@tauri-apps/plugin-updater',
+  '@tauri-apps/plugin-updater', // AD-74 Rule 2: the webview never calls the plugin
 ]
 
 for (const pkg of BANNED_NPM) {

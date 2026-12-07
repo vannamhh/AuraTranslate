@@ -2568,6 +2568,8 @@ const HANDLER_TABLE = {
   'src/SettingsUpdateSection.vue::onToggle': { nonCommand: R_SUBMIT_DIRECT },
   'src/SettingsUpdateSection.vue::runUpdateCheck': { nonCommand: R_SUBMIT_DIRECT },
   'src/SettingsUpdateSection.vue::openUpdateReleasePage': { nonCommand: R_SUBMIT_DIRECT },
+  'src/SettingsUpdateSection.vue::startUpdateDownload': { nonCommand: R_SUBMIT_DIRECT },
+  'src/SettingsUpdateSection.vue::installUpdate': { nonCommand: R_SUBMIT_DIRECT },
   'src/SettingsLayoutSection.vue::onApplyBuiltin': { nonCommand: R_SUBMIT_DIRECT },
   'src/SettingsLayoutSection.vue::onApplyUser': { nonCommand: R_SUBMIT_DIRECT },
   'src/SettingsLayoutSection.vue::onSavePreset': { nonCommand: R_SUBMIT_DIRECT },

@@ -1,7 +1,9 @@
 # Public release build (FR107, AD-25): a `v*` tag builds the universal macOS .dmg and the
 # Windows .msi with the four dictionary files from dict-manifest.toml inside, then the
 # `publish` job creates the GitHub Release (Latest) once ci.yml is green on the same commit,
-# with the SHA-256 of both installers in the release body and as SHA256SUMS.txt.
+# with the SHA-256 of both installers in the release body and as SHA256SUMS.txt. The builds
+# also sign the updater packages (.app.tar.gz, .msi) with the minisign key in the
+# TAURI_SIGNING_PRIVATE_KEY secrets, and `publish` writes latest.json from them (AD-74).
 # A workflow_dispatch run only builds and inspects. Dictionary tags (`dict-v*`) never match
 # `v*`, so they start no run.
 #
@@ -65,11 +67,17 @@ jobs:
       - name: tauri build (macOS universal .dmg)
         if: runner.os == 'macOS'
         shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npx tauri build --target universal-apple-darwin --bundles app,dmg --config src-tauri/tauri.release.conf.json
 
       - name: tauri build (Windows .msi)
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npx tauri build --bundles msi --config src-tauri/tauri.release.conf.json
 
       - name: inspect the bundle (dictionary files, fonts and NFR6 sizes)
@@ -138,6 +146,24 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'macOS'
+        with:
+          name: aura-translate-updater-${{ runner.os }}
+          path: |
+            src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app.tar.gz
+            src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app.tar.gz.sig
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Windows'
+        with:
+          name: aura-translate-updater-${{ runner.os }}
+          path: src-tauri/target/release/bundle/msi/*.msi.sig
+          if-no-files-found: error
+          retention-days: 30
+
   publish:
     name: publish GitHub Release
     needs: build
@@ -186,16 +212,30 @@ jobs:
           set -euo pipefail
           DMGS=(release-files/*.dmg)
           MSIS=(release-files/*.msi)
-          if [ ${#DMGS[@]} -ne 1 ] || [ ${#MSIS[@]} -ne 1 ] || [ ! -f "${DMGS[0]}" ] || [ ! -f "${MSIS[0]}" ]; then
-            echo "expected exactly one .dmg and one .msi in release-files" >&2
+          TARS=(release-files/*.app.tar.gz)
+          if [ ${#DMGS[@]} -ne 1 ] || [ ${#MSIS[@]} -ne 1 ] || [ ${#TARS[@]} -ne 1 ] || [ ! -f "${DMGS[0]}" ] || [ ! -f "${MSIS[0]}" ] || [ ! -f "${TARS[0]}" ]; then
+            echo "expected exactly one .dmg, one .msi and one .app.tar.gz in release-files" >&2
+            ls -l release-files >&2
+            exit 1
+          fi
+          if [ ! -f "${TARS[0]}.sig" ] || [ ! -f "${MSIS[0]}.sig" ]; then
+            echo "missing the .sig of the updater package (.app.tar.gz or .msi)" >&2
             ls -l release-files >&2
             exit 1
           fi
           DMG_BASE="${DMGS[0]##*/}"
           MSI_BASE="${MSIS[0]##*/}"
+          TAR_NAME="thoixao_${DMG_BASE#*_}"
+          TAR_NAME="${TAR_NAME%.dmg}.app.tar.gz"
+          mv "${TARS[0]}.sig" "release-files/$TAR_NAME.sig"
+          mv "${TARS[0]}" "release-files/$TAR_NAME"
+          mv "${MSIS[0]}.sig" "release-files/thoixao_${MSI_BASE#*_}.sig"
           mv "${DMGS[0]}" "release-files/thoixao_${DMG_BASE#*_}"
           mv "${MSIS[0]}" "release-files/thoixao_${MSI_BASE#*_}"
           DMGS=(release-files/thoixao_*.dmg)
           MSIS=(release-files/thoixao_*.msi)
-          node scripts/release-checksums.mjs --notes .github/release-notes.md --out-dir "$RUNNER_TEMP/release" --sizes size-reports/nfr6-sizes-macOS/sizes.json --sizes size-reports/nfr6-sizes-Windows/sizes.json "${DMGS[0]}" "${MSIS[0]}"
-          gh release create "$GITHUB_REF_NAME" --verify-tag --latest --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/release/release-body.md" "${DMGS[0]}" "${MSIS[0]}" "$RUNNER_TEMP/release/SHA256SUMS.txt"
+          TARS=(release-files/thoixao_*.app.tar.gz)
+          mkdir -p "$RUNNER_TEMP/release"
+          node scripts/release-latest-json.mjs --version "${GITHUB_REF_NAME#v}" --tag "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --out "$RUNNER_TEMP/release/latest.json" --darwin "${TARS[0]}" --windows "${MSIS[0]}"
+          node scripts/release-checksums.mjs --notes .github/release-notes.md --out-dir "$RUNNER_TEMP/release" --sizes size-reports/nfr6-sizes-macOS/sizes.json --sizes size-reports/nfr6-sizes-Windows/sizes.json "${DMGS[0]}" "${MSIS[0]}" "${TARS[0]}" "${TARS[0]}.sig" "${MSIS[0]}.sig" "$RUNNER_TEMP/release/latest.json"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/release/release-body.md" "${DMGS[0]}" "${MSIS[0]}" "${TARS[0]}" "${TARS[0]}.sig" "${MSIS[0]}.sig" "$RUNNER_TEMP/release/latest.json" "$RUNNER_TEMP/release/SHA256SUMS.txt"

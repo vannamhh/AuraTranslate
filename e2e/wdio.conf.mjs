@@ -237,6 +237,7 @@ import { fileURLToPath } from 'node:url'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { spawn, spawnSync } from 'node:child_process'
+import { createServer } from 'node:http'
 import { SevereServiceError } from 'webdriverio'
 import {
   crawlModuleGraph,
@@ -272,6 +273,57 @@ const LIBRARY_ROOT_ENV = 'THOIXAO_E2E_LIBRARY_ROOT'
 
 /** Must match `E2E_PICK_FILE_ENV` in `src-tauri/src/lib.rs`. */
 const PICK_FILE_ENV = 'THOIXAO_E2E_PICK_FILE'
+
+/** Must match `E2E_UPDATE_ENDPOINT_ENV` in `src-tauri/src/lib.rs`. */
+const UPDATE_ENDPOINT_ENV = 'THOIXAO_E2E_UPDATE_ENDPOINT'
+
+/** The spec reads the fake server's request counts from `<this base>/__hits`. */
+const UPDATE_HITS_ENV = 'THOIXAO_E2E_UPDATE_HITS_URL'
+
+let updateServer = null
+
+/**
+ * Fake `latest.json` host for the in-app update (FR111): answers with a version older than any
+ * build and counts every request per path, so a spec can prove the app asks only on a click.
+ */
+function startUpdateServer() {
+  const hits = {}
+  const manifest = JSON.stringify({
+    version: '0.0.1',
+    platforms: Object.fromEntries(
+      ['darwin-x86_64', 'darwin-aarch64', 'windows-x86_64'].map((target) => [
+        target,
+        { url: 'http://127.0.0.1:9/never-fetched', signature: 'c2lnbmF0dXJl' },
+      ]),
+    ),
+  })
+  return new Promise((resolve, reject) => {
+    const server = createServer((req, res) => {
+      const path = (req.url ?? '').split('?')[0]
+      if (path === '/__hits') {
+        res.setHeader('Content-Type', 'application/json')
+        res.end(JSON.stringify(hits))
+        return
+      }
+      hits[path] = (hits[path] ?? 0) + 1
+      if (path === '/latest.json') {
+        res.setHeader('Content-Type', 'application/json')
+        res.end(manifest)
+        return
+      }
+      res.statusCode = 404
+      res.end()
+    })
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', () => {
+      const base = `http://127.0.0.1:${server.address().port}`
+      process.env[UPDATE_ENDPOINT_ENV] = `${base}/latest.json`
+      process.env[UPDATE_HITS_ENV] = `${base}/__hits`
+      updateServer = server
+      resolve()
+    })
+  })
+}
 
 /** A 40-line prompt body the import preview reads instead of the OS file dialog. */
 function pickFileBody() {
@@ -621,6 +673,7 @@ export const config = {
    * — cướp cổng của phiên đó rồi tắt nó ở `onComplete` là làm hỏng việc người khác.
    */
   onPrepare: async () => {
+    await startUpdateServer()
     // ── Thư mục dữ liệu riêng của lượt chạy này ────────────────────────────────────
     //
     // Đặt vào `process.env` là đủ: bộ lái dựng env của app con bằng
@@ -729,6 +782,10 @@ export const config = {
    * qua các cặp sau và làm rò thư mục của chúng (Review Triage Log #7).
    */
   onComplete: () => {
+    if (updateServer !== null) {
+      updateServer.close()
+      updateServer = null
+    }
     if (viteProcess !== null) {
       viteProcess.kill('SIGTERM')
       viteProcess = null

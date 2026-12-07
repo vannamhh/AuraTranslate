@@ -763,14 +763,8 @@ message_keys! {
     AiConfigTestReplyUnreadable => "err.ai_config.test_reply_unreadable" [],
     /// Update check refused because the switch is off; no connection was opened.
     UpdateDisabled => "err.update.disabled" [],
-    /// Update check: no connection to the release host.
-    UpdateConnectFailed => "err.update.connect_failed" [],
-    /// Update check: the release host did not answer in time.
-    UpdateTimeout => "err.update.timeout" [],
-    /// Update check: the release host answered 403 or 429 (hourly request limit).
-    UpdateRateLimited => "err.update.rate_limited" [],
-    /// Update check: any other status, or a body that is not a release list.
-    UpdateBadResponse => "err.update.bad_response" [],
+    /// Update check, download or install failed; `detail` is the updater's own text.
+    UpdateFailed => "err.update.failed" ["detail"],
     /// Release page: the version is not `X.Y.Z`.
     UpdateInvalidVersion => "err.update.invalid_version" [],
     /// Release page: the system browser could not be started.

@@ -350,6 +350,18 @@ const EXEMPT = new Map([
     'Lỗi mở trang bản phát hành — cùng vòng đời với `outcome`, không thuộc Tác phẩm.',
   ],
   [
+    'src/updateCheckState.ts::phase',
+    'Pha tải/cài gói cập nhật đang bay — dọn nó giữa lượt cho bấm lại chạy chồng hai lượt, và gói nằm trong Rust, không thuộc Tác phẩm.',
+  ],
+  [
+    'src/updateCheckState.ts::progress',
+    'Tiến độ tải gói cập nhật — cùng vòng đời với `phase`, không thuộc Tác phẩm.',
+  ],
+  [
+    'src/updateCheckState.ts::installError',
+    'Lỗi tải hoặc cài gói cập nhật — cùng vòng đời với `outcome`, không thuộc Tác phẩm.',
+  ],
+  [
     'src/modes/modeState.ts::mode',
     'Chế độ đang mở (library/workspace). Dọn nó khi đổi Tác phẩm sẽ ném người dùng về màn ' +
       'hình Library ngay giữa lượt họ vừa mở một Tác phẩm — nó là state của PHIÊN.',

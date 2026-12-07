@@ -1,1 +1,1 @@
-{ "bundle": { "resources": { "resources/dict/*.db": "dict/" } } }
+{ "bundle": { "createUpdaterArtifacts": true, "resources": { "resources/dict/*.db": "dict/" } } }

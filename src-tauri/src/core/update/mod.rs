@@ -1,145 +1,157 @@
-//! Update check (FR111): network exit (2) of AD-15. Runs only when the user asks. It reads
-//! the release list and compares versions; it never downloads, writes a file or starts a process.
+//! In-app update (FR111, AD-74): network exit (2) of AD-15. Every step runs only when the user
+//! asks. `tauri-plugin-updater` does the request, the version comparison and the minisign check;
+//! this module keeps the checked `Update` and the downloaded bytes between the three steps.
 
-use std::time::Duration;
+use std::sync::Mutex;
 
-pub const RELEASES_API_BASE: &str = "https://api.github.com";
-/// By repository id, not owner/name: after a rename GitHub answers the name path with a 301, which
-/// this client never follows.
-const RELEASES_PATH: &str = "/repositories/1321111283/releases?per_page=100";
-const RELEASE_PAGE_PREFIX: &str = "https://github.com/vannamhh/ThoiXao/releases/tag/";
-const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
-const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
-const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
+use tauri_plugin_updater::{Update, Updater};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Version(pub u64, pub u64, pub u64);
+pub const RELEASE_LATEST_URL: &str = "https://github.com/vannamhh/ThoiXao/releases/latest";
+const RELEASE_TAG_PREFIX: &str = "https://github.com/vannamhh/ThoiXao/releases/tag/";
+const PROGRESS_STEP_BYTES: u64 = 512 * 1024;
 
-impl Version {
-    /// Parses `X.Y.Z` (no leading `v`), digits only.
-    pub fn parse(text: &str) -> Option<Self> {
-        let mut parts = text.split('.');
-        let a = parse_number(parts.next()?)?;
-        let b = parse_number(parts.next()?)?;
-        let c = parse_number(parts.next()?)?;
-        if parts.next().is_some() {
-            return None;
+/// Plugin error text, verbatim (AD-74 Rule 7), or a step called out of order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UpdateFailure {
+    pub detail: String,
+}
+
+impl UpdateFailure {
+    fn new(detail: impl Into<String>) -> Self {
+        Self {
+            detail: detail.into(),
         }
-        Some(Self(a, b, c))
     }
 
-    pub fn parse_tag(tag: &str) -> Option<Self> {
-        Self::parse(tag.strip_prefix('v')?)
-    }
-
-    pub fn display(&self) -> String {
-        format!("{}.{}.{}", self.0, self.1, self.2)
-    }
-
-    pub fn release_page_url(&self) -> String {
-        format!("{RELEASE_PAGE_PREFIX}v{}", self.display())
+    fn plugin(e: &tauri_plugin_updater::Error) -> Self {
+        Self::new(e.to_string())
     }
 }
 
-fn parse_number(part: &str) -> Option<u64> {
-    if part.is_empty() || !part.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CheckOutcome {
+    UpToDate { current: String },
+    Available { latest: String },
+}
+
+#[derive(Default)]
+struct Slot {
+    update: Option<Update>,
+    bytes: Option<Vec<u8>>,
+}
+
+/// The update found by the last check and the package downloaded for it.
+#[derive(Default)]
+pub struct PendingUpdate {
+    slot: Mutex<Slot>,
+}
+
+impl PendingUpdate {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Slot> {
+        self.slot
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
-    part.parse().ok()
-}
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum UpdateOutcome {
-    UpToDate,
-    Available(Version),
-    NoAppRelease,
-}
+    pub fn has_update(&self) -> bool {
+        self.lock().update.is_some()
+    }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum UpdateError {
-    Connect,
-    Timeout,
-    RateLimited,
-    BadResponse,
-}
-
-/// Highest `vX.Y.Z` tag among published (non-draft, non-prerelease) releases.
-pub fn highest_app_version(body: &[u8]) -> Result<Option<Version>, UpdateError> {
-    let value: serde_json::Value =
-        serde_json::from_slice(body).map_err(|_| UpdateError::BadResponse)?;
-    let releases = value.as_array().ok_or(UpdateError::BadResponse)?;
-    Ok(releases
-        .iter()
-        .filter(|r| r.get("draft").and_then(serde_json::Value::as_bool) != Some(true))
-        .filter(|r| r.get("prerelease").and_then(serde_json::Value::as_bool) != Some(true))
-        .filter_map(|r| r.get("tag_name")?.as_str())
-        .filter_map(Version::parse_tag)
-        .max())
-}
-
-pub fn decide(current: Version, highest: Option<Version>) -> UpdateOutcome {
-    match highest {
-        None => UpdateOutcome::NoAppRelease,
-        Some(latest) if latest > current => UpdateOutcome::Available(latest),
-        Some(_) => UpdateOutcome::UpToDate,
+    pub fn has_bytes(&self) -> bool {
+        self.lock().bytes.is_some()
     }
 }
 
-fn map_transport(e: &reqwest::Error) -> UpdateError {
-    if e.is_timeout() {
-        UpdateError::Timeout
-    } else if e.is_connect() {
-        UpdateError::Connect
-    } else {
-        UpdateError::BadResponse
+pub fn release_page_url(version: Option<&str>) -> Option<String> {
+    match version {
+        None => Some(RELEASE_LATEST_URL.to_owned()),
+        Some(text) => {
+            let mut parts = text.split('.');
+            let numeric = |p: Option<&str>| {
+                p.filter(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+                    .is_some()
+            };
+            let ok = numeric(parts.next())
+                && numeric(parts.next())
+                && numeric(parts.next())
+                && parts.next().is_none();
+            ok.then(|| format!("{RELEASE_TAG_PREFIX}v{text}"))
+        }
     }
 }
 
-/// Blocking fetch of the release list from `base_url` (the fixed GitHub host in production, a
-/// local fake in tests) followed by [`decide`]. Run it off the async runtime.
-pub fn check(base_url: &str, current: Version) -> Result<UpdateOutcome, UpdateError> {
-    check_within(base_url, current, REQUEST_TIMEOUT)
+/// One request to the endpoint. A found update replaces whatever the slot held, bytes included.
+pub async fn check(
+    updater: &Updater,
+    current: &str,
+    pending: &PendingUpdate,
+) -> Result<CheckOutcome, UpdateFailure> {
+    let found = updater
+        .check()
+        .await
+        .map_err(|e| UpdateFailure::plugin(&e))?;
+    let mut slot = pending.lock();
+    match found {
+        Some(update) => {
+            let latest = update.version.clone();
+            *slot = Slot {
+                update: Some(update),
+                bytes: None,
+            };
+            Ok(CheckOutcome::Available { latest })
+        }
+        None => {
+            *slot = Slot::default();
+            Ok(CheckOutcome::UpToDate {
+                current: current.to_owned(),
+            })
+        }
+    }
 }
 
-pub fn check_within(
-    base_url: &str,
-    current: Version,
-    timeout: Duration,
-) -> Result<UpdateOutcome, UpdateError> {
-    let client = reqwest::blocking::Client::builder()
-        .user_agent(concat!("ThoiXao/", env!("CARGO_PKG_VERSION")))
-        .connect_timeout(CONNECT_TIMEOUT.min(timeout))
-        .timeout(timeout)
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .map_err(|_| UpdateError::BadResponse)?;
-    let url = format!("{}{RELEASES_PATH}", base_url.trim_end_matches('/'));
-    let response = client
-        .get(url)
-        .header("Accept", "application/vnd.github+json")
-        .send()
-        .map_err(|e| map_transport(&e))?;
-    let status = response.status();
-    if status.as_u16() == 403 || status.as_u16() == 429 {
-        return Err(UpdateError::RateLimited);
-    }
-    if !status.is_success() {
-        return Err(UpdateError::BadResponse);
-    }
-    let mut body = Vec::new();
-    use std::io::Read as _;
-    response
-        .take(MAX_BODY_BYTES as u64 + 1)
-        .read_to_end(&mut body)
-        .map_err(|e| {
-            if e.kind() == std::io::ErrorKind::TimedOut {
-                UpdateError::Timeout
-            } else {
-                UpdateError::BadResponse
-            }
-        })?;
-    if body.len() > MAX_BODY_BYTES {
-        return Err(UpdateError::BadResponse);
-    }
-    Ok(decide(current, highest_app_version(&body)?))
+/// Downloads and verifies the package of the pending update. `on_progress(downloaded, total)`
+/// runs about every half MiB and once more when the last byte arrived. A failed download keeps
+/// the update so the user can retry.
+pub async fn download(
+    pending: &PendingUpdate,
+    mut on_progress: impl FnMut(u64, Option<u64>),
+) -> Result<(), UpdateFailure> {
+    let update = pending.lock().update.clone().ok_or_else(|| {
+        UpdateFailure::new("no update was checked, so there is nothing to download")
+    })?;
+    let mut downloaded: u64 = 0;
+    let mut reported: u64 = 0;
+    let mut total: Option<u64> = None;
+    let bytes = update
+        .download(
+            |chunk, len| {
+                downloaded += chunk as u64;
+                total = len;
+                if downloaded - reported >= PROGRESS_STEP_BYTES {
+                    reported = downloaded;
+                    on_progress(downloaded, len);
+                }
+            },
+            || {},
+        )
+        .await
+        .map_err(|e| UpdateFailure::plugin(&e))?;
+    on_progress(downloaded, total);
+    pending.lock().bytes = Some(bytes);
+    Ok(())
+}
+
+/// Hands the downloaded package to `installer`; with no package it is never called. A failed
+/// install keeps the package for a retry.
+pub fn install(
+    pending: &PendingUpdate,
+    installer: impl FnOnce(&Update, &[u8]) -> tauri_plugin_updater::Result<()>,
+) -> Result<(), UpdateFailure> {
+    let slot = pending.lock();
+    let (Some(update), Some(bytes)) = (slot.update.as_ref(), slot.bytes.as_deref()) else {
+        return Err(UpdateFailure::new(
+            "no update package was downloaded, so there is nothing to install",
+        ));
+    };
+    installer(update, bytes).map_err(|e| UpdateFailure::plugin(&e))
 }

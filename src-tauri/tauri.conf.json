@@ -32,6 +32,13 @@
       }
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMzNTYwMDlDMkU2QTIyRDEKUldUUkltb3VuQUJXTXprbVZGTVVlcCtKdWgrNCsrR1ZYUjJxVE1vMjl4WXNJWG90eTQrRENxbmsK",
+      "endpoints": ["https://github.com/vannamhh/ThoiXao/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
+  },
   "bundle": {
     "active": true,
     "publisher": "ztavi",
