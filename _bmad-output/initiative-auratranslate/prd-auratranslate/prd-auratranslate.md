@@ -4,7 +4,7 @@ skill: bmad-prd
 title: "PRD: AuraTranslate"
 status: final
 created: 2026-08-02
-updated: 2026-11-29
+updated: 2026-12-07
 ---
 
 # PRD: AuraTranslate
@@ -134,7 +134,7 @@ Ba điểm này sinh ra FR128, FR129, FR130 và FR131. **Mô hình dữ liệu k
 | Nền tảng | Desktop native, **macOS và Windows** |
 | Kiến trúc dữ liệu | Local-first, 100% trên máy người dùng |
 | Ngôn ngữ nguồn | Cố định cho từng Tác phẩm, đặt lúc tạo |
-| Kết nối mạng | Bắt buộc ở **đúng ba chỗ (AD-15)**: gọi AI qua BYOK, kiểm tra phiên bản mới ở Cài đặt → Cập nhật (FR111), và tải nội dung ở đường nhập từ URL (FR122). **Cả ba chạy theo cú bấm của người dùng, trừ một ngoại lệ:** tự dịch nhanh khi người dùng đã bật tuỳ chọn (FR156). **Tra cứu và mọi thao tác dịch phải chạy được offline** — một Tác phẩm đã nhập xong dịch được trọn vẹn khi mất mạng. Ràng buộc thực thi ở NFR19 *(dòng này sửa 2026-08-03; trước đó chỉ nêu BYOK)* 🔵 2026-10-21: "hai chỗ" thành ba theo AD-15, thêm vế kiểm tra phiên bản (Story 10-7). 🔵 2026-11-01: thêm ngoại lệ tự dịch nhanh theo AD-64. |
+| Kết nối mạng | Bắt buộc ở **đúng ba chỗ (AD-15)**: gọi AI qua BYOK, kiểm tra phiên bản mới ở Cài đặt → Cập nhật (FR111), và tải nội dung ở đường nhập từ URL (FR122). **Cả ba chạy theo cú bấm của người dùng, trừ một ngoại lệ:** tự dịch nhanh khi người dùng đã bật tuỳ chọn (FR156). **Tra cứu và mọi thao tác dịch phải chạy được offline** — một Tác phẩm đã nhập xong dịch được trọn vẹn khi mất mạng. Ràng buộc thực thi ở NFR19 *(dòng này sửa 2026-08-03; trước đó chỉ nêu BYOK)* 🔵 2026-10-21: "hai chỗ" thành ba theo AD-15, thêm vế kiểm tra phiên bản (Story 10-7). 🔵 2026-11-01: thêm ngoại lệ tự dịch nhanh theo AD-64. 🔵 2026-12-07: chỗ thứ hai nay là kiểm, tải và cài bản mới, vẫn theo cú bấm (FR111, AD-74). |
 | Giấy phép dự án | GPL v3 |
 
 ---
@@ -1055,9 +1055,11 @@ Khối này **bật/tắt được** và áp cho **mọi định dạng xuất**
 
 **FR110.** Kèm văn bản giấy phép **GPL v3** và toàn bộ giấy phép của các bộ dữ liệu trong bản phát hành.
 
-**FR111.** Cơ chế cập nhật **chỉ kiểm tra và thông báo** phiên bản mới. **Không tự động tải, không tự động cài.**
+**FR111.** Ở Cài đặt → Cập nhật, người dùng **kiểm tra, tải và cài** phiên bản mới ngay trong ứng dụng. Mỗi bước chỉ chạy khi người dùng bấm: bấm Kiểm tra thì thấy có bản mới hay không, kèm số phiên bản, mà chưa tải gì; bấm Cập nhật thì ứng dụng tải, cài, rồi mở lại ở bản mới. **Không kiểm lúc khởi động, không kiểm định kỳ, không tải trước.** Ứng dụng **chỉ cài gói mang chữ ký khớp khoá công khai của dự án** có sẵn trong bản đã cài; thiếu hoặc sai chữ ký thì không cài gì. Trước khi cài, chữ đang gõ được lưu đúng như lúc thoát ứng dụng; lưu không được thì không cài. Lỗi ở bất kỳ bước nào hiện nguyên văn kèm liên kết trang phát hành, để người dùng vẫn tải tay được như trước.
 
-> **Vì sao:** một cơ chế tự cập nhật trên bản không ký số là đường tấn công thật — không có chữ ký thì không có gì xác minh được bản tải về là chính chủ. Thông báo rồi để người dùng tự tải từ GitHub Releases và đối chiếu checksum là lựa chọn an toàn hơn.
+> **Vì sao:** lý do cũ của FR này đúng với một giả định: không có chữ ký thì không xác minh được bản tải về là chính chủ. Giả định đó không còn với gói cập nhật. Gói mang chữ ký minisign của một khoá riêng chỉ dự án giữ, và khoá công khai đi kèm bản đã cài, nên ứng dụng tự xác minh được mà không cần ký mã của Apple hay Microsoft. Ký mã hệ điều hành vẫn không có: lần cài tay đầu tiên vẫn gặp Gatekeeper và SmartScreen (FR108), và bản tải tay vẫn đối chiếu bằng SHA-256 (FR106). Mất khoá riêng thì mọi bản đã cài thôi cập nhật được qua nút, người dùng tải tay một lần sang bản mang khoá mới.
+>
+> 🔵 2026-12-07 qua `correct-course` (AD-74, Ice ký): trước ngày này FR111 ghi *"Cơ chế cập nhật **chỉ kiểm tra và thông báo** phiên bản mới. **Không tự động tải, không tự động cài.**"* Vế "theo cú bấm, không tự chạy" giữ nguyên; vế "không tải, không cài" bỏ vì chữ ký minisign thay được điều kiện mà nó dựa vào.
 
 **FR112.** **Chính sách gỡ bỏ dữ liệu:** nếu chủ sở hữu một nguồn không xác định được tác giả (VietPhrase) lên tiếng, phải có quy trình gỡ lớp đó khỏi bản phát hành kế tiếp **mà không ảnh hưởng chức năng** — bảo đảm bởi FR36.
 
@@ -1134,7 +1136,7 @@ Phần lớn các ngưỡng dưới đây **không phải phỏng đoán** — c
 | ID | Yêu cầu |
 |---|---|
 | **NFR11** | API key lưu trong **keychain / credential manager của hệ điều hành**. Không bao giờ ghi vào file cấu hình, file dự án hay log |
-| **NFR12** | **Không telemetry.** Không có luồng dữ liệu ra ngoài nào ngoài **ba** luồng do người dùng chủ động kích hoạt: lời gọi AI, kiểm tra phiên bản mới (FR111), và tải nội dung ở đường nhập từ URL *(mở rộng 2026-08-03 cùng FR122; trước đó chỉ có lời gọi AI)* 🔵 2026-10-21: "hai" thành ba theo AD-15 (Story 10-7) 🔵 2026-11-01: tự dịch nhanh (FR156) là ngoại lệ trong luồng lời gọi AI, không thêm luồng thứ tư. Nghiệm thu: tuỳ chọn tắt hoặc cấu hình dịch nhanh trống thì **0** lời gọi AI không kèm cú bấm. |
+| **NFR12** | **Không telemetry.** Không có luồng dữ liệu ra ngoài nào ngoài **ba** luồng do người dùng chủ động kích hoạt: lời gọi AI, kiểm tra phiên bản mới (FR111), và tải nội dung ở đường nhập từ URL *(mở rộng 2026-08-03 cùng FR122; trước đó chỉ có lời gọi AI)* 🔵 2026-10-21: "hai" thành ba theo AD-15 (Story 10-7) 🔵 2026-11-01: tự dịch nhanh (FR156) là ngoại lệ trong luồng lời gọi AI, không thêm luồng thứ tư. Nghiệm thu: tuỳ chọn tắt hoặc cấu hình dịch nhanh trống thì **0** lời gọi AI không kèm cú bấm. 🔵 2026-12-07: luồng kiểm tra phiên bản mới (FR111) nay gồm cả tải và cài bản mới, vẫn chỉ theo cú bấm, không thêm luồng thứ tư (AD-74). Nghiệm thu: mở ứng dụng và dùng mà không bấm Kiểm tra hay Cập nhật thì **0** lời gọi tới máy chủ cập nhật. |
 | **NFR13** | Không tài khoản, không đăng nhập, không đồng bộ đám mây |
 | **NFR19** | **Đường nhập từ URL chỉ ra mạng khi người dùng chủ động bấm.** Không tải nền, không prefetch, không kiểm tra ngầm, không tải lại ảnh đã có. Danh sách domain ứng dụng đã gọi phải **xem được trong ứng dụng** *(số cuối dãy, bổ sung 2026-08-03)* |
 
@@ -1307,8 +1309,10 @@ Chọn GPL          →  phải là GPLv3 để dùng crate Apache-2.0  (NFR15)
 Không kinh phí    →  không ký số
                   →  niềm tin phải đến từ nơi khác
                   →  build công khai + checksum SHA-256      (FR106, FR107)
-                  →  và cấm cơ chế tự cập nhật               (FR111)
+                  →  cập nhật trong app chỉ cài gói ký minisign  (FR111)
 ```
+
+🔵 2026-12-07 (AD-74, Ice ký): mắt xích cuối trước ghi *"và cấm cơ chế tự cập nhật"*. Gỡ có chủ ý, không phải vô tình: chữ ký minisign của gói cập nhật là nguồn tin cậy thứ ba bên cạnh build công khai và checksum, nên cấm tải và cài trong app không còn cần cho chuỗi này. Ba mắt xích trên giữ nguyên.
 
 ---
 

@@ -224,6 +224,8 @@ graph TD
 
   🔵 2026-11-01: dịch nhanh ở điểm (1) được tự chạy cho chữ đang hiện khi người dùng đã bật tuỳ chọn; phạm vi ở AD-64 mục 1.
 
+  🔵 2026-12-07: điểm (2) kiểm, tải và cài bản mới qua `tauri-plugin-updater`, vẫn chỉ theo cú bấm; host đổi từ `api.github.com` sang `github.com` (AD-74, chờ FR111 mới).
+
   **Cả ba chỉ chạy theo một thao tác người dùng.** Điểm thứ ba mang thêm ràng buộc của NFR19: **không tải nền, không prefetch, không kiểm tra ngầm, không tải lại ảnh đã có** *(khoá so sánh khai ở AD-41)*, và danh sách domain đã gọi phải **xem được trong ứng dụng**. Cưỡng chế ở AD-41.
 
   CSP của Tauri **giữ nguyên, không nới**: cấm mọi origin từ xa — không CDN, không font ngoài, **không ảnh ngoài**. Mọi tài nguyên frontend đóng gói trong bản cài. Mệnh đề *không ảnh ngoài* chính là lý do FR127 tải ảnh về `.atproj` thay vì giữ link, nên điểm ra mạng thứ ba **củng cố** CSP chứ không xin ngoại lệ khỏi nó.
@@ -2224,6 +2226,45 @@ graph TD
   - Mã đọc ở `0967b3bb`: `src-tauri/src/lib.rs` (`setup()`: `open_global_store` → `open_library_index` → `open_quick_translation`), `src-tauri/src/commands/project/mod.rs` (`default_library_root`, `resolve_library_root_from`), `src-tauri/src/core/library/indexer.rs` (`rebuild`, `mark_all_orphaned_for_missing_root`, nhận Tác phẩm dời chỗ theo `work_id`), `src-tauri/src/core/store/schema.rs` (`library_orphan.atproj_path` tuyệt đối), `src-tauri/wix/main.wxs:207`.
   - **Chưa đo, thuộc nghiệm thu của story:** (i) macOS, bản mới đọc mục keychain service cũ do bản chưa ký tạo: có bật hộp thoại quyền không, và xoá mục cũ có bật lần nữa không; (ii) nâng một bản 1.4.0 đã cài lên bản mới trên macOS, đủ ba di trú; (iii) cùng lượt đó trên Windows: `%APPDATA%`, thư mục Library, Credential Manager, exe đổi tên dưới `upgradeCode` ghim, ghim taskbar (`B7`).
 
+### AD-74 — Cập nhật trong app qua `tauri-plugin-updater`, gọi từ Rust, chỉ theo cú bấm; `latest.json` ký minisign là nguồn duy nhất cho câu "có bản mới không"
+
+- **Binds:** C10 (Cài đặt → Cập nhật), vỏ `lib.rs`, `release.yml`, `tauri.release.conf.json`. Chờ John sửa FR111 (*"chỉ kiểm tra và thông báo"*) bằng correct-course; AD này không có hiệu lực trước khi FR mới được ký.
+  - `src-tauri/Cargo.toml`: `tauri-plugin-updater = "=2.12.0"`, bản mới nhất giải được với `tauri = "=2.11.5"` (2.13.0 và 2.14.x đòi `tauri` mới hơn). Thêm 10 gói vào `Cargo.lock`, ghi ở §Stack.
+  - `src-tauri/src/core/update/`: lượt kiểm hiện có (đọc danh sách release theo id repo) được thay bằng `UpdaterExt::updater()?.check()`; so phiên bản do plugin làm.
+  - `tauri.conf.json` `plugins.updater`: `pubkey` (khoá công khai minisign) và một endpoint `https://github.com/vannamhh/ThoiXao/releases/latest/download/latest.json`.
+  - `release.yml`: `bundle.createUpdaterArtifacts: true` trong cấu hình release; thêm `.app.tar.gz` (universal) + `.sig`, `.msi.sig`, và `latest.json` với ba khoá nền tảng `darwin-x86_64`, `darwin-aarch64` (cùng một tệp universal) và `windows-x86_64`. Chúng được tải lên cùng release và có tên trong `SHA256SUMS.txt`.
+- **Prevents:**
+  1. **Hai câu trả lời cho "có bản mới không".** Lượt kiểm theo danh sách release và `latest.json` có thể lệch nhau, ví dụ release đã đăng mà thiếu `latest.json`: app báo có bản mới, rồi nút Cập nhật lỗi.
+  2. **Một bề mặt JS mới.** Quyền `updater:*` trong capabilities cho webview tự tải và cài, ngược với AD-48.
+  3. **Mất chữ chưa lưu khi cài trên Windows.** Plugin chạy `msiexec` rồi thoát bằng `std::process::exit(0)` (`tauri-plugin-updater-2.12.0/src/updater.rs:333`), nên `Drop` của `OpenWork`/`Store` không chạy và bộ đệm Editor (AD-35) chưa flush bị mất.
+  4. **Cài một gói không phải của Ice.** Plugin chỉ cài khi chữ ký minisign khớp `pubkey`. Không có khoá thì không có cập nhật trong app.
+- **Rule:**
+  1. **Chỉ theo cú bấm** (AD-15 điểm 2): không kiểm lúc khởi động, không kiểm định kỳ, không tải trước. Kiểm, tải, cài là ba bước người dùng thấy; tải chỉ bắt đầu khi người dùng bấm Cập nhật sau khi đã thấy phiên bản mới.
+  2. **Gọi từ Rust.** Plugin đăng ký trong `lib.rs`; webview gọi lệnh của ta, không lệnh nào của plugin. `capabilities/*.json` không có quyền `updater:*`. Tiến độ tải đi qua `Channel` như AD-22.
+  3. **Trước khi cài:** chạy đúng đường đóng của lúc thoát app: flush Editor (AD-35), đóng Tác phẩm đang mở, checkpoint các kho (AD-12). Trên Windows đường này gắn vào `UpdaterBuilder::on_before_exit`; trên macOS nó chạy trước `app.restart()`. Đóng thất bại thì không cài, báo lỗi.
+  4. **Windows:** `installMode` `passive` (thanh tiến độ, không hỏi gì ngoài UAC vì cài vào `C:\Program Files\ThoiXao\`). `upgradeCode` đã ghim nên MSI nâng cấp tại chỗ.
+  5. **macOS:** plugin thay bundle ở đúng đường đang chạy. Không ghi được (ví dụ `/Applications` do người dùng khác cài) thì plugin hỏi quyền quản trị qua AppleScript (`osakit`, `updater.rs:1349-1359`); từ chối thì báo lỗi, giữ bản cũ.
+  6. **Khoá ký minisign:** Ice tự tạo bằng `tauri signer generate`, có mật khẩu. Khoá riêng và mật khẩu chỉ nằm ở secret `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` của repo và một bản sao ngoại tuyến của Ice; không bao giờ vào git. Mất khoá thì mọi bản đã cài không cập nhật qua nút được nữa, phải tải tay một lần sang bản mang khoá mới.
+  7. **Đường lui luôn còn:** lỗi ở bất kỳ bước nào (mạng, chữ ký, quyền) hiện nguyên văn kèm liên kết trang phát hành, để người dùng tải tay như hôm nay.
+  8. **Host mạng của điểm (2):** `github.com` và host tải tệp release mà nó chuyển hướng tới. Client của plugin đi theo chuyển hướng (`reqwest` mặc định), nên đổi tên repo không làm hỏng endpoint như lỗi mà `0ff99ef8` đã sửa. `api.github.com` không còn được gọi.
+- **Hệ quả:**
+  - Bản đầu tiên có nút vẫn phải tải tay một lần: 0.1.0–1.4.0 không có plugin, và từ khi đổi tên repo chúng đã không còn thấy bản mới.
+  - Mỗi lần cập nhật tải lại đủ bản cài: `.dmg` 202 MB, `.msi` 487 MB (release `v1.4.0`) vì từ điển nằm trong bản cài. Plugin không có cập nhật từng phần.
+  - Bản phát hành vẫn chưa ký mã Apple, nên sau mỗi lần cập nhật macOS vẫn có thể hỏi quyền keychain (AD-72, AD-73).
+  - `Cargo.lock` mang hai bản `zip` (8.6.0 của `core::docx`, 4.6.1 của plugin, chỉ dựng trên Windows).
+- **Phương án bị loại:**
+  - **Tải bản cài trong app, người dùng tự cài** (`reqwest` và `opener` sẵn có, 0 gói mới, không khoá ký): bỏ được bước mở trình duyệt, nhưng macOS vẫn phải kéo vào Applications và Windows vẫn bấm qua trình cài. Ice chọn plugin 2026-12-07.
+  - **Giữ lượt kiểm theo danh sách release, dùng plugin chỉ để tải và cài:** mắc Prevents 1.
+  - **Kiểm tự động lúc khởi động:** ngược AD-15 và NFR12.
+
+  → bằng chứng:
+  - Lựa chọn của Ice: hội thoại 2026-12-07 (phương án A).
+  - Đo trên bản sao manifest ở scratchpad, không đụng `Cargo.toml` thật: `cargo add tauri-plugin-updater@=2.14.0`/`2.13.0` báo xung đột với `tauri = "=2.11.5"`, `=2.12.0` giải được. Lockfile 632 → 642 gói, 0 gói bị đổi phiên bản.
+  - Giấy phép đọc trong nguồn đã tải (`~/.cargo/registry/src/index.crates.io-*/`): xem §Stack.
+  - Nguồn plugin đã đọc: `updater.rs:333` (`on_before_exit`, `exit(0)` trên Windows), `:497`/`:691` (`ClientBuilder::new()` không đặt chính sách chuyển hướng), `:857-918` (`msiexec`, `installMode`), `:1335-1365` (AppleScript khi thiếu quyền), `config.rs:107-116` (`endpoints`, `pubkey`). Không thấy mã nào đặt hay gỡ thuộc tính quarantine.
+  - Kích thước bản cài: `gh api repositories/1321111283/releases/latest`, 2026-12-07.
+  - **Chưa đo, thuộc nghiệm thu của story:** (i) macOS: bản do plugin thay có bị Gatekeeper hỏi lại không; (ii) nâng thật từ bản có plugin lên bản sau trên macOS, kể cả trường hợp `/Applications` không ghi được; (iii) Windows: `passive` + UAC, app tự mở lại, dữ liệu Editor còn nguyên (`B7`).
+
 ## Consistency Conventions
 
 | Concern | Convention |
@@ -2309,6 +2350,15 @@ Kiểm chứng trên crates.io và tài liệu chính thức ngày 2026-08-02.
 | `Source Sans 3` *(kênh Google, font biến thiên)* | 3.052 | SIL OFL 1.1 |
 | `tauri-plugin-opener` *(Library `Mở thư mục` — gọi từ Rust qua `workId`; đăng ký `Builder::new().open_js_links_on_click(false)`, không quyền `opener:*` trong `capabilities/main.json`; giấy phép đọc trong nguồn đã tải: `LICENSE_MIT` · `LICENSE_APACHE-2.0` · `LICENSE.spdx`, không Exhibit B)* | 2.5.4 | Apache-2.0 OR MIT ✓ |
 | `open` *(bắc cầu của `tauri-plugin-opener`; `LICENSE.md` MIT, không Exhibit B)* | 5.4.0 | MIT ✓ |
+| `tauri-plugin-updater` *(🔵 2026-12-07, AD-74: cập nhật trong app, gọi từ Rust, không quyền `updater:*`; 2.12.0 là bản cuối giải được với `tauri` 2.11.5; `LICENSE_MIT` · `LICENSE_APACHE-2.0` · `LICENSE.spdx`, không Exhibit B)* | 2.12.0 | Apache-2.0 OR MIT ✓ |
+| `minisign-verify` *(bắc cầu của updater, AD-74; `LICENSE`)* | 0.2.5 | MIT ✓ |
+| `tar` *(bắc cầu của updater, AD-74; `LICENSE-MIT` · `LICENSE-APACHE`)* | 0.4.46 | MIT OR Apache-2.0 ✓ |
+| `filetime` *(bắc cầu của `tar`, AD-74; `LICENSE-MIT` · `LICENSE-APACHE`)* | 0.2.30 | MIT OR Apache-2.0 ✓ |
+| `xattr` *(bắc cầu của `tar`, AD-74; `LICENSE-MIT` · `LICENSE-APACHE`)* | 1.6.1 | MIT OR Apache-2.0 ✓ |
+| `osakit` *(bắc cầu của updater, chỉ macOS, AD-74; `LICENSE-MIT` · `LICENSE-APACHE`)* | 0.3.1 | MIT OR Apache-2.0 ✓ |
+| `objc2-osa-kit` *(bắc cầu của `osakit`, AD-74; không tệp `LICENSE`, không header theo tệp: giấy phép chỉ ở trường `license` của `Cargo.toml` đã tải; cùng họ với 20 gói `objc2*` đã có trong `Cargo.lock` qua `tauri`)* | 0.3.2 | Zlib OR Apache-2.0 OR MIT ✓ |
+| `zip` *(bắc cầu của updater, chỉ Windows, AD-74; bản thứ hai cạnh 8.6.0; `LICENSE`)* | 4.6.1 | MIT ✓ |
+| `arbitrary` · `derive_arbitrary` *(bắc cầu của `zip` 4.6.1, AD-74; `LICENSE-MIT` · `LICENSE-APACHE`)* | 1.5.0 | MIT OR Apache-2.0 ✓ |
 | `is-wsl` · `is-docker` *(bắc cầu của `open`; `LICENSE` MIT mỗi gói, đọc trong nguồn đã tải)* | 0.4.0 · 0.2.0 | MIT ✓ |
 | `tauri-plugin-dialog` *(AD-48 — hộp thoại chọn tệp gọi từ Rust; kéo `tauri-plugin-fs` và `rfd` bắc cầu, bảng rà AD-48 bên dưới)* | =2.7.2 | Apache-2.0 OR MIT ✓ |
 

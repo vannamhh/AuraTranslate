@@ -434,3 +434,15 @@ hitl = true
 risk = "medium"
 refine = true
 
+[[entry]]
+id = 12
+type = "story"
+title = "Bấm Cập nhật ngay trong app"
+description = "Ở Cài đặt → Cập nhật, người dùng kiểm, tải và cài bản mới theo FR111, và bản phát hành chứa cả 10.11 lẫn story này được đăng kèm `latest.json` cùng chữ ký minisign. Ice tạo khoá minisign, cất vào hai secret của repo và đẩy tag."
+verify = "Bảy ca nghiệm thu của hồ sơ change-cap-nhat-trong-app §5 đạt trên bản dựng release; ca nâng thật từ bản có nút lên bản kế tiếp là mục nợ Chủ: Epic 10."
+covers = ["FR111"]
+references = ["architecture — _bmad-output/initiative-auratranslate/architecture-auratranslate/architecture-auratranslate.md (AD-74, AD-15, AD-35, AD-48)", "change — _bmad-output/initiative-auratranslate/change-cap-nhat-trong-app/change-cap-nhat-trong-app.md, section 5 Bàn giao"]
+after = [11]
+hitl = true
+risk = "high"
+refine = true

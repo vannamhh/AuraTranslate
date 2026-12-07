@@ -4214,3 +4214,9 @@ chưa có ai phán.
   summary: Lần mở màn Dịch đầu tiên sau khi bật app làm luồng webview bận ~300 ms (162–213 ms tới lúc hàng hiện, rồi 120–140 ms nữa), các lần sau 75–85 ms; Vue chỉ ~55–80 ms (`DockviewPortals`), ~200 ms còn lại chưa rõ nguồn.
   evidence: bàn đo `e2e/measure/continue-translation-cold.e2e.mjs` (dòng "JS bận", "vue"), macOS, debug `--features wdio`, 7 lần mở lạnh 2026-12-06; vẽ trước 951 chữ Hán bằng font CJK không đổi số. Cần bản Timelines của Safari Web Inspector để phân bố layout với JS. Chủ: Ice.
   → 🟡 2026-12-06: bọc getBoundingClientRect/getComputedStyle/offset*/client*/scroll* trong lượt mở lạnh: chỉ 1 lời gọi >3 ms (7 ms, `clientWidth` trong dockview), nên ~200 ms không phải layout bị JS ép. Còn lại: JS ngoài Vue hay bước style/layout/paint tự nhiên của WebKit, chỉ Timelines của Safari Web Inspector tách được. Chủ: Ice.
+- source_spec: `_bmad-output/initiative-auratranslate/tickets/epic-phat-hanh-va-tin-cay/tickets/story-bam-cap-nhat-ngay-trong-app.md`
+  summary: Nâng thật bằng nút Cập nhật giữa hai release đã đăng (bản đầu mang nút → bản kế tiếp) chưa kiểm được ở lần phát hành có nút, vì bản kế tiếp chưa tồn tại; 10.12 chỉ kiểm giữa hai bản dựng thử.
+  evidence: AD-74 Chưa đo (ii), Decision của Ice 2026-12-07 ở epic. Kiểm trên macOS ở lần phát hành sau, gồm cả trường hợp `/Applications` không ghi được và Gatekeeper với bundle bị thay. Chủ: Epic 10.
+- source_spec: `_bmad-output/initiative-auratranslate/tickets/epic-phat-hanh-va-tin-cay/tickets/story-nguoi-dung-cu-mo-thoixao-thay-nguyen-du-lieu.md`
+  summary: Windows: nâng 1.4.0 lên bản ThoiXao (`%APPDATA%`, thư mục Library, Credential Manager, exe đổi tên dưới `upgradeCode` ghim, ghim taskbar) và cập nhật trong app (`passive` + UAC, mở lại, chữ đang gõ còn) chưa đo.
+  evidence: AD-73 Chưa đo (iii), AD-74 Chưa đo (iii). Chủ: B7.
