@@ -39,4 +39,11 @@ Giữ nguyên (sự thật lịch sử): comment kể "productName từng là Au
 3. `~/Documents/AuraTranslate`: dời thư mục, hay giữ đường cũ cho người đã có thư viện và chỉ đổi mặc định cho cài mới.
 4. `FILE_FORMAT` phím tắt: nhận cả hai chuỗi khi nhập, ghi chuỗi mới khi xuất.
 5. Giấy phép trong `.db`: sửa chữ + đăng `dict-v6`, hay để nguyên đến lần dựng từ điển sau.
+🔵 2026-12-07 Ice ký năm câu trên:
+1. **Chép** thư mục `$APPDATA` cũ sang identifier mới, không dời.
+2. **Đổi** service keychain: chuyển mục khoá sang service mới.
+3. **Đổi tên** thư mục `~/Documents/AuraTranslate`.
+4. **Không cần** nhận chuỗi cũ: chưa có tệp phím tắt nào được xuất, đổi thẳng `FILE_FORMAT`.
+5. **Giữ** văn bản giấy phép trong `.db`, không đăng `dict-v6`.
+
 6. Đo trước khi chốt: dữ liệu WebView theo identifier trên macOS/Windows; hộp thoại quyền keychain khi bundle id đổi; một bản 1.4.0 đã cài nâng lên bản mới trên cả hai hệ (Windows ⇒ `Chủ: B7`).
