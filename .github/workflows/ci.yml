@@ -116,6 +116,21 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Prints instead of failing: an image without the Defender service must not turn the job red.
+      - name: Defender — trạng thái quét thời gian thực
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          "TEMP=$env:TEMP"
+          "RUNNER_TEMP=$env:RUNNER_TEMP"
+          "GITHUB_WORKSPACE=$env:GITHUB_WORKSPACE"
+          try {
+            Get-MpComputerStatus | Format-List AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, OnAccessProtectionEnabled, IoavProtectionEnabled
+            "ExclusionPath: $((Get-MpPreference).ExclusionPath -join '; ')"
+          } catch {
+            "Defender không đọc được: $($_.Exception.Message)"
+          }
+
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           # Máy Ice v22.22.2; Vite 8 đòi `^20.19.0 || >=22.12.0`.
