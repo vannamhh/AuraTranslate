@@ -132,3 +132,8 @@
 - source_plan: `_bmad-output/backlog/story-ung-dung-mang-ten-va-mau-thoi-xao-plan.md`
   summary: Hai spec e2e đỏ vì mã nhập song ngữ đổi mà spec chưa theo: `story-12-14-tm-only-mine` gọi `preview_bilingual_import_from_file` thiếu khoá bắt buộc `paragraphBlocks` (37e3f5dd); ca đầu của `story-12-6-import-preview` và `story-6-25-import-entry` chờ câu "Chỉ tải đúng 3 link" mà d85703b9 đã bỏ (nhận chuỗi rỗng).
   evidence: lượt CI bấm tay 47380313186, macOS e2e đỏ đúng ba spec này; nightly gần nhất (45528821317, 2026-11-25, trước hai commit) không đỏ chúng; nhánh Thôi Xao chỉ đổi năm chuỗi `vi.json` không spec nào đọc. Chủ: Amelia. Trỏ: `e2e/specs/story-12-14-tm-only-mine.e2e.mjs:43`, `story-12-6-import-preview.e2e.mjs:185`.
+
+## Deferred from: Story 11-10 CI Windows và Defender (2026-12-08)
+
+- Pha chạy `cargo test` trên `windows-2025` vẫn 1.234 s trong tiến trình, mà nguyên nhân không phải Defender (ảnh tắt sẵn quét thời gian thực, đã loại trừ `C:\` và `D:\`). Cờ MEMSTATUS có tới Windows (guard `store_contract` xanh) nhưng chưa đo cùng commit có và không có cờ (`tm_contract` 82,3 s và 92,8 s là hai commit khác nhau).
+  Quan trọng vì nửa Windows vẫn là phần dài nhất của mỗi lượt CI (bước `cargo test` 28 phút), và ứng viên I/O còn lại (`TEMP` ở ổ `C:` của runner, đồng bộ đĩa của SQLite) chưa đo. Chủ: Ice. Trỏ: run 48077497159, plan Story 11-10.
