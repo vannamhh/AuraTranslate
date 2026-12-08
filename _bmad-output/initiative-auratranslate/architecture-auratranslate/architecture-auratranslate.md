@@ -2458,6 +2458,8 @@ phụ thuộc của gói `auratranslate` (trước đó nó chỉ bắc cầu, c
 
 SQLite đến từ `libsqlite3-sys` feature `bundled` — phiên bản do crate ghim, không phải SQLite của hệ điều hành. Sàn tối thiểu mà kiến trúc cần: FTS5 `trigram` (≥ 3.34) và `remove_diacritics 0` (≥ 3.27); mọi bản `bundled` hiện hành đều vượt xa.
 
+Ngoài các cờ `-D` mà `build.rs` của `libsqlite3-sys` luôn đặt cho bản `bundled` (trong đó có `SQLITE_DEFAULT_FOREIGN_KEYS=1`), repo chỉ thêm một cờ: `SQLITE_DEFAULT_MEMSTATUS=0`, đặt bằng `LIBSQLITE3_FLAGS` (`force = true`, nên biến cùng tên trong shell không đè được) trong `[env]` của `.cargo/config.toml` ở gốc repo. Cờ tới app, test và `release.yml`; nó cũng tới `tools/dict-build`, nhưng ở đó không guard nào kiểm. Nó bỏ mutex toàn cục mà mọi lần cấp phát của SQLite phải lấy; đổi lại `sqlite3_memory_used`, `sqlite3_memory_highwater`, `sqlite3_soft_heap_limit64`, `sqlite3_hard_heap_limit64` và `sqlite3_status64` ngừng hoạt động, mà app không gọi hàm nào trong số đó. Guard: ca `sqlite_is_built_without_memory_statistics` của `tests/store_contract.rs` đọc `PRAGMA compile_options` qua `Store::open` (Story 11-9).
+
 **Không dùng, đã loại có lý do:** `tauri-plugin-stronghold` (đã khai tử) · `tauri-plugin-keyring` (AD-29) · `tauri-wire` (payload 679 byte) · **`tauri-plugin-sql`** (AD-11 — `rusqlite` trực tiếp, writer nối tiếp trong Rust) · WAL2 (không phải tính năng đã phát hành) · `LIKE` trên đường nóng tra cứu (AD-26).
 
 **Bốn** tên `tauri-*` trên được **cưỡng chế bằng lệnh**, không bằng kỷ luật: `scripts/check-deps.mjs` chạy `cargo tree` và trả mã thoát khác 0 nếu bất kỳ tên nào xuất hiện.

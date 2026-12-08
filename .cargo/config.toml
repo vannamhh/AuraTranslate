@@ -1,0 +1,2 @@
+[env]
+LIBSQLITE3_FLAGS = { value = "-DSQLITE_DEFAULT_MEMSTATUS=0", force = true }

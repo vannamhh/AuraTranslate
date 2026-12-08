@@ -485,6 +485,31 @@ fn the_three_pragmas_read_back_on_every_connection() {
     cleanup(&dir);
 }
 
+#[test]
+fn sqlite_is_built_without_memory_statistics() {
+    let dir = temp_dir("compile-options");
+    let store = Store::open(spec_with(&dir, quiet_tuning())).expect("mở kho");
+
+    let options = store
+        .read(|conn| {
+            let mut stmt = conn.prepare("PRAGMA compile_options")?;
+            let options = stmt
+                .query_map([], |r| r.get(0))?
+                .collect::<SqlResult<Vec<String>>>()?;
+            Ok(options)
+        })
+        .expect("đọc PRAGMA compile_options");
+
+    drop(store);
+    cleanup(&dir);
+
+    assert!(
+        options.iter().any(|o| o == "DEFAULT_MEMSTATUS=0"),
+        "SQLite thiếu tùy chọn biên dịch DEFAULT_MEMSTATUS=0 (LIBSQLITE3_FLAGS trong \
+         .cargo/config.toml ở gốc repo); compile_options đọc được: {options:?}"
+    );
+}
+
 /// **Ca 5** — `journal_mode` không đặt được ⇒ `open()` **trả Err**, không đi tiếp.
 ///
 /// 🔴 Đây là ca đối chứng âm của Bẫy 1, và nó là ca quan trọng nhất của AC3: một bản chỉ

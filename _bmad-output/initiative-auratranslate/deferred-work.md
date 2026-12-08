@@ -4237,3 +4237,4 @@ chưa có ai phán.
 
 - e2e nightly tắt từ commit `946d7e74`; 7 lượt `schedule` 2026-11-18 → 11-25 đều đỏ ở `npm run test:e2e`, nên 97 spec e2e không chạy tự động ở đâu.
   Quan trọng vì lỗi chỉ lộ trong WKWebView thật (vòng import, tiêu điểm, chuột) không còn lưới nào bắt. Ice quyết: sửa spec đỏ rồi bật lại lịch, hay cắt bớt spec. Chủ: Ice. Trỏ: `_bmad-output/inbox/test-cham-so-do-2026-12-08.md` §Việc còn treo.
+- **App release dựng với `SQLITE_DEFAULT_MEMSTATUS=0` chưa được dùng thật** (`.cargo/config.toml` gốc repo, Story 11-9) — cờ đổi SQLite của app, không chỉ của test; bộ test xanh không chứng minh app đóng gói mở được kho, nhập và tra như trước. Kiểm trong lượt dùng thật của Epic 11: mở bản release, nhập một Chương, tra một từ, không lỗi. Chủ: Epic 11.
