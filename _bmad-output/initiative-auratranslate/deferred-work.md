@@ -4232,3 +4232,8 @@ chưa có ai phán.
   Quan trọng vì vitest và e2e không đi qua nơi dán thật. Chủ: Epic 8. Trỏ: PRD FR163 §Nghiệm thu, `tickets/epic-cau-noi-reviewer/tickets/story-sao-chep-ban-dich-vao-clipboard.md`.
 - Ghi clipboard bằng `ClipboardItem` nhận Promise sau lượt gọi Rust chưa đo trên WebView2 Windows; số đo 2026-12-08 chỉ ở Playwright WebKit và Chromium.
   Quan trọng vì WebView2 có thể từ chối khác Chromium có cấp quyền. Chủ: B7. Trỏ: Notes của story 8.19.
+
+## Deferred from: rà test và CI (2026-12-08)
+
+- e2e nightly tắt từ commit `946d7e74`; 7 lượt `schedule` 2026-11-18 → 11-25 đều đỏ ở `npm run test:e2e`, nên 97 spec e2e không chạy tự động ở đâu.
+  Quan trọng vì lỗi chỉ lộ trong WKWebView thật (vòng import, tiêu điểm, chuột) không còn lưới nào bắt. Ice quyết: sửa spec đỏ rồi bật lại lịch, hay cắt bớt spec. Chủ: Ice. Trỏ: `_bmad-output/inbox/test-cham-so-do-2026-12-08.md` §Việc còn treo.

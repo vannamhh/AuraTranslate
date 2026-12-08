@@ -95,3 +95,29 @@ after = []
 hitl = false
 risk = "low"
 v6_key = "11-8-sửa-lỗi-ranh-giới-giữa-các-story"
+
+[[entry]]
+id = 9
+type = "story"
+title = "Bộ test Rust không còn giành mutex bộ nhớ của SQLite"
+description = "Chủ dự án được: SQLite của app và của test được dựng với `SQLITE_DEFAULT_MEMSTATUS=0`, nên các luồng test không còn xếp hàng chờ một mutex toàn cục mỗi lần cấp phát. Mục đích: lượt `pre-push` và CI ngắn lại mà không bớt ca test nào."
+verify = "`PRAGMA compile_options` của kết nối app có `DEFAULT_MEMSTATUS=0` ở cả `cargo test` lẫn bản release, và `tm_contract` 16 luồng đo lại cùng điều kiện nhanh hơn số 99 s đã ghi."
+covers = []
+references = ["evidence — _bmad-output/inbox/test-cham-so-do-2026-12-08.md"]
+after = []
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 10
+type = "story"
+title = "CI Windows chạy test Rust không bị Defender quét tệp tạm"
+description = "Chủ dự án được: job Windows của CI loại thư mục tạm và workspace khỏi quét thời gian thực của Defender trước bước `cargo test`, hoặc ghi lại bằng số đo rằng việc đó không rút ngắn được. Mục đích: một lượt CI không còn chờ 26 phút cho `cargo test` trên Windows."
+verify = "Hai lượt CI trên một nhánh, trước và sau thay đổi, so thời gian trong tiến trình của `dict_sources`, `quick_lookup` và tổng pha chạy trên `windows-2025`."
+covers = []
+references = ["evidence — _bmad-output/inbox/test-cham-so-do-2026-12-08.md"]
+after = [9]
+hitl = false
+risk = "low"
+refine = true
