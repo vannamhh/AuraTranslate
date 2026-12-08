@@ -22,29 +22,29 @@ pub enum TextFormat {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct TextImage {
-    image: ExportImage,
-    alt: String,
-    caption: String,
+pub(super) struct TextImage {
+    pub(super) image: ExportImage,
+    pub(super) alt: String,
+    pub(super) caption: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum TextItem {
+pub(super) enum TextItem {
     Paragraph(String),
     Image(TextImage),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct TextChapter {
-    chapter_ord: i64,
-    title: Option<String>,
-    attribution: Vec<String>,
-    items: Vec<TextItem>,
+pub(super) struct TextChapter {
+    pub(super) chapter_ord: i64,
+    pub(super) title: Option<String>,
+    pub(super) attribution: Vec<String>,
+    pub(super) items: Vec<TextItem>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LoadedText {
-    chapters: Vec<TextChapter>,
+    pub(super) chapters: Vec<TextChapter>,
     pub images_skipped_missing_link: i64,
 }
 
@@ -326,7 +326,7 @@ pub(super) fn heading_text(title: Option<&str>, chapter_ord: i64) -> String {
     }
 }
 
-fn heading_of(chapter: &TextChapter) -> String {
+pub(super) fn heading_of(chapter: &TextChapter) -> String {
     heading_text(chapter.title.as_deref(), chapter.chapter_ord)
 }
 

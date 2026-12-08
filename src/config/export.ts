@@ -75,6 +75,7 @@ const CMD_EXPORT_DOCX_TWO_COLUMN = 'export_docx_two_column'
 const CMD_EXPORT_DOCX_ONE_BLOCK = 'export_docx_one_block'
 const CMD_EXPORT_TEXT = 'export_text'
 const CMD_EXPORT_PREVIEW = 'export_preview'
+const CMD_EXPORT_COPY_TEXT = 'export_copy_text'
 
 const UNKNOWN_IPC_ERROR: IpcError = {
   code: 'ipc.unknown',
@@ -233,6 +234,47 @@ export async function exportText(
     return { file: raw, error: null }
   } catch (err) {
     return { file: null, error: failureOf(err, CMD_EXPORT_TEXT) }
+  }
+}
+
+export interface ExportCopyText {
+  text: string
+  chapters: number
+  translated: number
+  unconfirmed: number
+  untranslated: number
+  images_without_link: number
+}
+
+function isExportCopyText(value: unknown): value is ExportCopyText {
+  if (typeof value !== 'object' || value === null) return false
+  const v = value as Partial<ExportCopyText>
+  return (
+    typeof v.text === 'string' &&
+    typeof v.chapters === 'number' &&
+    typeof v.translated === 'number' &&
+    typeof v.unconfirmed === 'number' &&
+    typeof v.untranslated === 'number' &&
+    typeof v.images_without_link === 'number'
+  )
+}
+
+export type ExportCopyTextResult = { copy: ExportCopyText | null; error: IpcError | null }
+
+export async function exportCopyText(
+  scope: ExportScope,
+  curlyQuotes: boolean,
+  attribution: boolean,
+): Promise<ExportCopyTextResult> {
+  try {
+    const raw = await invoke<unknown>(CMD_EXPORT_COPY_TEXT, { scope, curlyQuotes, attribution })
+    if (!isExportCopyText(raw)) {
+      console.error(`[export] \`${CMD_EXPORT_COPY_TEXT}\` returned an unexpected shape: ${String(raw)}`)
+      return { copy: null, error: UNKNOWN_IPC_ERROR }
+    }
+    return { copy: raw, error: null }
+  } catch (err) {
+    return { copy: null, error: failureOf(err, CMD_EXPORT_COPY_TEXT) }
   }
 }
 

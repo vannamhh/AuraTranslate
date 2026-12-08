@@ -17,6 +17,7 @@
 mod alignment;
 mod attribution;
 mod block_paragraphs;
+mod copy_text;
 mod docx_block;
 mod docx_table;
 mod harvest;
@@ -44,6 +45,7 @@ pub use block_paragraphs::{
     BlockParagraph, ChapterBlock, LoadedBlocks, UNTRANSLATED_SQL, is_untranslated,
     load_chapter_blocks,
 };
+pub use copy_text::{CopyText, render_copy};
 pub use docx_block::write_one_block_docx;
 pub use docx_table::{DocxWriteError, ImageReference, write_two_column_docx};
 pub use harvest::{HarvestError, HarvestFinding, MIN_CHANGED_COUNT, harvest_work};

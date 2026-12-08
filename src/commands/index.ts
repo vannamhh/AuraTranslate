@@ -982,6 +982,10 @@ export type CommandDeps = {
   openExport?: () => void
   /** Opens the export screen scoped to the Chapter being read. Handler of `reading.export_chapter`. */
   openExportForReadingChapter?: () => void
+  /** Copies the open Chapter's translation as plain text. Handler of `export.copy_chapter`. */
+  copyOpenChapter?: () => void
+  /** Copies the export screen's scope as plain text. Handler of `export.copy_scope`. */
+  copyExportScope?: () => void
   /** Closes the export screen. Handler of `export.close`. */
   closeExport?: () => void
   /** Asks Rust for a destination folder, then writes the selected export format into it. Handler of `export.run`. */
@@ -4366,6 +4370,25 @@ function registerAll(target: Registry, deps: CommandDeps): void {
     run: () => {
       if (deps.closeExport === undefined) return portMissing('export.close', 'closeExport')
       deps.closeExport()
+    },
+  })
+  target.register({
+    id: 'export.copy_chapter',
+    palette: true,
+    labelKey: 'command.export.copy_chapter',
+    keys: undefined,
+    run: () => {
+      if (deps.copyOpenChapter === undefined) return portMissing('export.copy_chapter', 'copyOpenChapter')
+      deps.copyOpenChapter()
+    },
+  })
+  target.register({
+    id: 'export.copy_scope',
+    labelKey: 'command.export.copy_scope',
+    keys: undefined,
+    run: () => {
+      if (deps.copyExportScope === undefined) return portMissing('export.copy_scope', 'copyExportScope')
+      deps.copyExportScope()
     },
   })
   target.register({

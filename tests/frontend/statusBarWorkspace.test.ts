@@ -565,3 +565,59 @@ describe('thanh trạng thái — nút ‹ › sang Chương kề', () => {
     wrapper.unmount()
   })
 })
+
+describe('thanh trạng thái — nút Sao chép', () => {
+  it('đứng ngay sau hai nút chuyển Chương, giữ tiêu điểm khi nhấn chuột và gọi lệnh export.copy_chapter', async () => {
+    const copyOpenChapter = vi.fn()
+    const { wrapper } = await freshBar({ copyOpenChapter })
+    const button = wrapper.get('[data-status-copy]')
+    expect(button.element.previousElementSibling).toBe(wrapper.get('[data-chapter-nav]').element)
+    expect(button.text()).toBe('Sao chép')
+
+    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    button.element.dispatchEvent(press)
+    expect(press.defaultPrevented).toBe(true)
+    await button.trigger('click')
+    expect(copyOpenChapter).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('hiện thông báo của lượt chép ở đầu chuỗi câu báo; lỗi mang lớp lỗi, thông báo thường thì không', async () => {
+    const { wrapper } = await freshBar()
+    const copy = await import('../../src/copyTranslationState')
+    class FakeItem {
+      constructor(readonly items: Record<string, Promise<string>>) {}
+    }
+    Object.defineProperty(globalThis, 'ClipboardItem', { value: FakeItem, configurable: true, writable: true })
+    let refuse = false
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        write: async (items: FakeItem[]) => {
+          await items[0].items['text/plain']
+          if (refuse) throw new Error('NotAllowedError')
+        },
+      },
+    })
+    const request = async () => ({
+      copy: { text: 'x', chapters: 1, translated: 1, unconfirmed: 2, untranslated: 0, images_without_link: 0 },
+      error: null,
+    })
+
+    await copy.copyTranslation({ surface: 'bar', chapterOrd: 47, request })
+    await flushPromises()
+    const done = wrapper.get('[data-status-copy-notice]')
+    expect(done.text()).toBe('Đã chép Chương 47 vào clipboard · 2 câu chưa xác nhận')
+    expect(done.classes()).not.toContain('notice-error')
+
+    refuse = true
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    await copy.copyTranslation({ surface: 'bar', chapterOrd: 47, request })
+    await flushPromises()
+    const failed = wrapper.get('[data-status-copy-notice]')
+    expect(failed.text()).toBe('Không chép được — clipboard từ chối.')
+    expect(failed.classes()).toContain('notice-error')
+    copy.clearCopyNotice('bar')
+    wrapper.unmount()
+  })
+})

@@ -119,7 +119,7 @@ describe('running the export', () => {
     await settle(wrapper)
 
     expect(wrapper.get('[data-export-run]').attributes('disabled')).toBeUndefined()
-    expect(wrapper.findAll('.ex-footer button')).toHaveLength(2)
+    expect(wrapper.findAll('.ex-footer button')).toHaveLength(3)
     expect(folderMock).not.toHaveBeenCalled()
     commands.dispatch('export.run')
     await vi.waitFor(() => expect(state.exportRunStatus.value).toBe('done'))

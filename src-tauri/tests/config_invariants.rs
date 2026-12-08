@@ -1821,6 +1821,11 @@ fn blocking_wire_cases() -> &'static [BlockingWireCase] {
         ),
         (
             "src/commands/export.rs",
+            "pub fn export_copy_text(\n        app: tauri::AppHandle",
+            "doc moi segment cua pham vi (ca Tac pham) roi dung chu thuan cho clipboard",
+        ),
+        (
+            "src/commands/export.rs",
             "pub fn reviewer_import_open_preview(\n        app: tauri::AppHandle",
             "mo hop thoai chon tep -- `blocking_pick_file()` chan vong lap su kien, roi doc va phan tich ca tep",
         ),
@@ -2543,7 +2548,7 @@ const COMMAND_FILE_CENSUS: [CommandFileCensusRow; 23] = [
         "CHUA DO -- chu: Dev. Nam vo tra tu dien (them quick_lookup cua bang Mod+K, cung khuon \
          lookup_dictionary); duong tra cuu nong co nguong NFR rieng, chua ai do no o TANG VO.",
     ),
-    ("src/commands/export.rs", 8, 8, 8, ""),
+    ("src/commands/export.rs", 8, 9, 9, ""),
     ("src/commands/glossary.rs", 9, 11, 11, ""),
     ("src/commands/library.rs", 4, 9, 9, ""),
     ("src/commands/lifecycle.rs", 1, 4, 4, ""),
@@ -2746,9 +2751,9 @@ fn every_command_bearing_file_is_classified_with_measured_attribute_counts() {
     );
     assert_eq!(
         (tree_plain, tree_async),
-        (143, 90),
+        (143, 91),
         "dem tren TOAN `src-tauri/src/**` duoc {tree_plain} plain / {tree_async} (async), khai \
-         143/90.\n\n\
+         143/91.\n\n\
          Con so nay dem doc lap voi bang tren. Lech o day trong khi tung hang o tren van khop \
          nghia la co lenh nam ngoai mui khai -- nhung mot tep MOI thi assert `unclassified` \
          ngay tren da bat roi, nen truong hop con lai la mot tep DA khai bi doi ten hoac doi \

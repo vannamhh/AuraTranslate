@@ -309,6 +309,7 @@ import { openReadingLookup, resetReadingLookup } from './modes/readingLookupStat
 import { tmFuzzyCommandDeps } from './tmFuzzyCommandDeps'
 import { exportCommandDeps } from './exportCommandDeps'
 import { readingExportCommandDeps } from './readingExportCommandDeps'
+import { copyChapterCommandDeps } from './copyChapterCommandDeps'
 import { libraryWorkPageCommandDeps } from './libraryWorkPageCommandDeps'
 import { reviewerImportCommandDeps } from './reviewerImportCommandDeps'
 import { alignmentCommandDeps } from './alignmentCommandDeps'
@@ -1037,6 +1038,7 @@ async function boot(): Promise<void> {
       ...paletteCommandDeps({ runLookup }),
       ...exportCommandDeps(),
       ...readingExportCommandDeps(),
+      ...copyChapterCommandDeps(),
       ...libraryWorkPageCommandDeps(),
       ...reviewerImportCommandDeps(),
       ...alignmentCommandDeps(),

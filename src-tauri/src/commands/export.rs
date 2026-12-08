@@ -7,14 +7,14 @@ use crate::commands::chapter::{chapter_not_found, no_work_open};
 use crate::commands::project::OpenWork;
 use crate::core::attribution::resolve_translator_name;
 use crate::core::export::{
-    AlignmentError, AlignmentItem, Attribution, ChapterAlignment, ConfirmError, DocxWriteError,
-    ExportContent, ExportFormat, ExportImage, ExportOptions, ExportPreview, ExportScope,
-    ImageFilesError, ImageMode, ImageReference, MissingLinkImage, ReviewCopyError, ReviewFileKind,
-    ReviewerDocx, ReviewerImportPlan, ScopeError, TextFormat, admit_markdown, build_preview,
-    confirm_import, count_scope, harvest_work, load_chapter_blocks, load_chapter_tables,
-    load_chapter_text, plan_import, read_docx_copy, read_markdown_copy, render_text,
-    replace_file_atomic, replace_file_with_images, resolve_chapter_ids, safe_stem, scan_images,
-    write_one_block_docx, write_two_column_docx,
+    AlignmentError, AlignmentItem, Attribution, ChapterAlignment, ConfirmError, CopyText,
+    DocxWriteError, ExportContent, ExportFormat, ExportImage, ExportOptions, ExportPreview,
+    ExportScope, ImageFilesError, ImageMode, ImageReference, MissingLinkImage, ReviewCopyError,
+    ReviewFileKind, ReviewerDocx, ReviewerImportPlan, ScopeError, TextFormat, admit_markdown,
+    build_preview, confirm_import, count_scope, harvest_work, load_chapter_blocks,
+    load_chapter_tables, load_chapter_text, plan_import, read_docx_copy, read_markdown_copy,
+    render_copy, render_text, replace_file_atomic, replace_file_with_images, resolve_chapter_ids,
+    safe_stem, scan_images, write_one_block_docx, write_two_column_docx,
 };
 use crate::core::glossary::{
     ReviewHarvestDetail, ReviewHarvestProposal, WorkContext, confirmed_term_translations,
@@ -376,6 +376,56 @@ pub fn export_text(
         path,
         images_dir,
     )
+}
+
+/// What the clipboard command hands back: the text and the counts the notice is built from.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct ExportCopyText {
+    pub text: String,
+    /// Chapters in the scope.
+    pub chapters: i64,
+    /// Live translation segments that carry a translation.
+    pub translated: i64,
+    /// Translated segments that are not `confirmed`.
+    pub unconfirmed: i64,
+    pub untranslated: i64,
+    pub images_without_link: i64,
+}
+
+/// Plain text of the scope for the clipboard (FR163). Headings appear only for two or more
+/// Chapters; the options of the export screen other than curly quotes do not apply. Reads only.
+///
+/// # Errors
+/// As [`export_scope_summary`].
+pub fn export_copy_text(
+    open: Option<&OpenWork>,
+    scope: &ExportScope,
+    curly_quotes: bool,
+    attribution: Option<&Attribution>,
+) -> Result<ExportCopyText, IpcError> {
+    let open = open.ok_or_else(no_work_open)?;
+    let counts = count_scope(&open.store, scope).map_err(scope_error)?;
+    let chapter_ids = resolve_chapter_ids(&open.store, scope).map_err(scope_error)?;
+    let loaded = load_chapter_text(
+        &open.store,
+        &chapter_ids,
+        ImageMode::File,
+        attribution,
+        ExportOptions::default(),
+    )
+    .map_err(IpcError::from)?;
+    let CopyText {
+        text,
+        images_without_link,
+    } = render_copy(&loaded, curly_quotes, chapter_ids.len() > 1);
+    Ok(ExportCopyText {
+        text,
+        chapters: counts.chapter_count,
+        translated: counts.segment_count - counts.untranslated_count,
+        unconfirmed: counts.unconfirmed_translated_count,
+        untranslated: counts.untranslated_count,
+        images_without_link,
+    })
 }
 
 /// First rows of the file `format` would write for the first Chapter of `scope`, plus its
@@ -1016,9 +1066,10 @@ pub fn alignment_unjoin(
 /// Một vỏ `#[tauri::command]`. Không một quy tắc nào sống ở đây.
 pub mod wire {
     use super::{
-        ChapterAlignmentWire, ExportFormat, ExportOptions, ExportPreview, ExportScope,
-        ExportScopeSummary, ExportedFile, ImageMode, IpcError, PendingReviewerImportState,
-        ReviewerImportPreviewWire, ReviewerImportSummaryWire, TextFormat,
+        ChapterAlignmentWire, ExportCopyText, ExportFormat, ExportOptions, ExportPreview,
+        ExportScope, ExportScopeSummary, ExportedFile, ImageMode, IpcError,
+        PendingReviewerImportState, ReviewerImportPreviewWire, ReviewerImportSummaryWire,
+        TextFormat,
     };
     use crate::commands::project::OpenWorkState;
     use crate::core::store::Store;
@@ -1192,6 +1243,27 @@ pub mod wire {
             attribution.as_ref(),
             &destination,
         )
+    }
+
+    /// `(async)`: loads the text of every Chapter in the scope.
+    #[tauri::command(async)]
+    pub fn export_copy_text(
+        app: tauri::AppHandle,
+        scope: ExportScope,
+        curly_quotes: bool,
+        attribution: bool,
+    ) -> Result<ExportCopyText, IpcError> {
+        use tauri::Manager as _;
+
+        let global = app.try_state::<Store>();
+        let attribution = super::attribution_of(attribution, global.as_deref())?;
+        let Some(state) = app.try_state::<OpenWorkState>() else {
+            return super::export_copy_text(None, &scope, curly_quotes, attribution.as_ref());
+        };
+        let guard = state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        super::export_copy_text(guard.as_ref(), &scope, curly_quotes, attribution.as_ref())
     }
 
     /// Vỏ IPC của [`super::export_preview`].

@@ -58,6 +58,7 @@ import { readingMarksWalkProgress } from './modes/readingState'
 import { groupedLookup, sensesByLayer } from './panels/lookupPanelState'
 import { proofreadResults, proofreadStateValue } from './proofreadState'
 import { conventionNotice } from './conventionState'
+import { copyBarNotice } from './copyTranslationState'
 import { tmFuzzyThresholdInUse } from './tmSettingsState'
 import { refreshWorkspaceCounts, workspaceGlossaryEntryCount, workspaceTmPairCounts } from './workspaceCountsState'
 import {
@@ -567,6 +568,17 @@ const conventionNoticeText = computed<string | null>(() => {
             <AppIcon name="chevron-right" />
           </button>
         </span>
+        <button
+          v-if="chapterNavVisible"
+          type="button"
+          class="ui-btn ui-btn--quiet"
+          data-status-copy
+          :title="commandTitle('export.copy_chapter')"
+          @mousedown="holdFocus"
+          @click="dispatch('export.copy_chapter')"
+        >
+          {{ t('status.copy') }}
+        </button>
         <!-- aura-allow-text: KẾT QUẢ của `t()` (chuỗi đã qua `vi.json`). -->
         <span v-if="positionText !== null" class="info-item" data-status-position>{{ positionText }}</span>
         <!-- aura-allow-text: KẾT QUẢ của `t()` (chuỗi đã qua `vi.json`). -->
@@ -583,7 +595,15 @@ const conventionNoticeText = computed<string | null>(() => {
         ở `noteEditorEdit`, không bằng một hẹn giờ.
       -->
       <!-- aura-allow-text: KẾT QUẢ của `t()`; cảnh báo của lượt nhập vừa xong, mỗi câu 5 giây. -->
-      <span v-if="importWarning?.kind === 'source_lang_mismatch'" class="notice" data-status-import-mismatch>{{
+      <!-- aura-allow-text: KẾT QUẢ của `t()`/`tError()`; câu của lượt Sao chép vừa bấm, đứng đầu chuỗi. -->
+      <span
+        v-if="copyBarNotice !== null"
+        class="notice"
+        :class="{ 'notice-error': copyBarNotice.isError }"
+        data-status-copy-notice
+        :data-copy-error="copyBarNotice.isError ? '' : undefined"
+      >{{ copyBarNotice.text }}</span>
+      <span v-else-if="importWarning?.kind === 'source_lang_mismatch'" class="notice" data-status-import-mismatch>{{
         t('mode.library.source_lang_mismatch_warning')
       }}</span>
       <span v-else-if="importWarning?.kind === 'images_failed'" class="notice" data-status-import-images-failed>
@@ -835,6 +855,10 @@ const conventionNoticeText = computed<string | null>(() => {
   font-size: var(--font-ui-sm);
   line-height: var(--leading-ui-sm);
   color: var(--color-on-surface-variant);
+}
+
+.notice-error {
+  color: var(--color-error);
 }
 
 .status .ui-btn {

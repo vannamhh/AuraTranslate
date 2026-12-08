@@ -4,6 +4,7 @@ import { t, tError } from './i18n'
 import { dispatch } from './commands'
 import { focusReturnTargetOnOpen } from './commands/focus'
 import { useSelectionSurface } from './panels/selectionContract'
+import { clearCopyNotice, copyExportNotice } from './copyTranslationState'
 import {
   exportChapters,
   exportChoosingDestination,
@@ -67,6 +68,8 @@ const scopeChoices: readonly { kind: ExportScopeKind; labelKey: string }[] = [
 ]
 
 const listVisible = computed(() => exportScopeKind.value !== 'work')
+
+const canCopy = computed(() => exportCountsStatus.value === 'loaded' && exportRunStatus.value !== 'running')
 
 const canRun = computed(
   () => exportCountsStatus.value === 'loaded' && exportRunStatus.value !== 'running' && !exportChoosingDestination.value,
@@ -174,7 +177,12 @@ function missingLabel(item: MissingLinkImage): string {
     : t('export.images.missing_item_alt', { chapter, index, alt: item.alt_text })
 }
 
+watch([exportChoosingDestination, exportRunStatus], ([choosing, status]) => {
+  if (choosing || status === 'running') clearCopyNotice('export')
+})
+
 watch(exportOverlayIsOpen, (open) => {
+  clearCopyNotice('export')
   if (open) {
     returnFocusTo = focusReturnTargetOnOpen('[data-export-open]')
     void nextTick(() => panel.value?.focus())
@@ -564,7 +572,17 @@ function trapTab(event: KeyboardEvent): void {
               </span>
             </p>
 
-            <p v-if="exportDestinationError !== null" class="ex-status ex-error" role="alert">
+            <p
+              v-if="copyExportNotice !== null"
+              class="ex-status"
+              :class="{ 'ex-error': copyExportNotice.isError }"
+              :role="copyExportNotice.isError ? 'alert' : 'status'"
+              data-export-copy-notice
+            >
+              <!-- aura-allow-text: result of t()/tError() for the copy that was just pressed. -->
+              {{ copyExportNotice.text }}
+            </p>
+            <p v-else-if="exportDestinationError !== null" class="ex-status ex-error" role="alert">
               <!-- aura-allow-text: result of tError() on the IPC error. -->
               {{ tError(exportDestinationError) }}
             </p>
@@ -606,6 +624,17 @@ function trapTab(event: KeyboardEvent): void {
           </div>
           <button type="button" class="ex-act ui-btn ui-btn--lg ui-btn--pair" data-export-cancel @click="dispatch('export.close')">
             {{ t('export.run.cancel') }}
+          </button>
+          <button
+            type="button"
+            class="ex-act ui-btn ui-btn--lg ui-btn--pair"
+            data-export-copy
+            :disabled="!canCopy"
+            :title="t('export.copy.title')"
+            @click="dispatch('export.copy_scope')"
+          >
+            <!-- aura-allow-text: result of t() with the chapter count interpolated. -->
+            {{ t('export.copy.button', { count: String(exportCounts?.chapter_count ?? 0) }) }}
           </button>
           <button type="button" class="ex-act ui-btn ui-btn--lg ui-btn--primary ui-btn--pair" data-export-run :disabled="!canRun" @click="dispatch('export.run')">
             <!-- aura-allow-text: result of t() with chapter count and extension interpolated. -->

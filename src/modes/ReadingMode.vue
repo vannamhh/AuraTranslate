@@ -747,6 +747,19 @@ function paragraphRuns(
       </button>
       <button
         type="button"
+        class="ui-btn ui-btn--quiet"
+        data-reading-copy
+        :disabled="readingCurrentChapter === null"
+        :title="commandTitle('export.copy_chapter')"
+        @mousedown="focusOnPointerDown($event)"
+        @click="dispatch('export.copy_chapter')"
+      >
+        {{ t('mode.reading.copy_chapter') }}
+        <!-- aura-allow-text: chord display from the shortcut registry. -->
+        <span v-if="chordOf('export.copy_chapter') !== ''" class="ui-kbd">{{ chordOf('export.copy_chapter') }}</span>
+      </button>
+      <button
+        type="button"
         class="ui-btn ui-btn--quiet marks-button"
         data-reading-marks
         :aria-expanded="readingMarksOpen"
