@@ -25,7 +25,7 @@ context: [_bmad-output/inbox/test-cham-so-do-2026-12-08.md, src-tauri/AGENTS.md,
 
 **Approach:** Đặt `LIBSQLITE3_FLAGS = "-DSQLITE_DEFAULT_MEMSTATUS=0"` trong `[env]` của `.cargo/config.toml` ở gốc repo (Cargo tìm config từ thư mục đang đứng đi lên, nên phủ cả gốc repo của CI/`release.yml` lẫn `src-tauri` của `pre-push`), và thêm một ca vào `tests/store_contract.rs` đọc `PRAGMA compile_options` qua `Store::open` + `store.read`.
 
-**Decisions (Ice, 2026-12-08):** không AD mới; ghi một dòng vào đoạn SQLite `bundled` của §Stack trong spine. Đo đủ `cargo test --locked` cả trước lẫn sau trên cùng máy.
+**Decisions (Ice, 2026-12-08):** không AD mới; ghi một dòng vào đoạn SQLite `bundled` của §Stack trong spine. Đo đủ `cargo test --locked` cả trước lẫn sau trên cùng máy. REQ-07 đọc là số ca trước + 1 ca guard của REQ-01 (3.343 → 3.344), Ice ký nhận.
 
 </frozen-after-approval>
 
@@ -64,4 +64,4 @@ Oneshot: thay đổi mã dưới 30 dòng (một tệp config, một ca test, m�
 - low, patch: spine ghi "cờ biên dịch duy nhất" sai, vì `build.rs` của bản `bundled` luôn đặt khoảng 20 cờ `-D`; sửa thành cờ duy nhất repo thêm vào.
 - low, patch: spine nói cờ tới `tools/dict-build` mà không có guard ở đó; nay ghi rõ là không guard nào kiểm.
 - low, patch: số đo REQ-03 chỉ dựng cho host, không theo đúng đường `release.yml`; ghi chú nay nói rõ là phép đo thay thế và nêu phần chưa kiểm.
-- low, chờ Ice: REQ-07 ghi "đúng số ca như trước" mà guard của REQ-01 là một ca mới (3.343 → 3.344); cách hiểu "trước + 1" cần Ice ký nhận.
+- low, Ice đã ký nhận: REQ-07 ghi "đúng số ca như trước" mà guard của REQ-01 là một ca mới (3.343 → 3.344); Ice ký nhận cách hiểu "trước + 1".
