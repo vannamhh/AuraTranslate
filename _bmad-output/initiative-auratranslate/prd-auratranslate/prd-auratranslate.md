@@ -4,7 +4,7 @@ skill: bmad-prd
 title: "PRD: AuraTranslate"
 status: final
 created: 2026-08-02
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 # PRD: AuraTranslate
@@ -190,11 +190,11 @@ Sản phẩm này **không cạnh tranh ở tốc độ và không đặt mục 
 | **C5** | Translation Memory & tái sử dụng | Không tra lại thứ đã tra | FR56–FR64, FR118 |
 | **C6** | AI mở & Smart RAG Injector | AI đề xuất dưới quyền người biên tập | FR65–FR77, FR153–FR158, FR162 *(🔵 2026-11-29: thêm FR162)* |
 | **C7** | AI Proofreader | Bắt lỗi trước khi bàn giao | FR80–FR86, FR150, FR160 *(🔵 2026-11-04: thêm FR150 còn thiếu từ 2026-10-13, và FR160)* |
-| **C8** | Cầu nối Reviewer — Export / Import / Diff | Cầu nối duy nhất tới nhóm review | FR87–FR95, FR121, FR130, FR131 |
+| **C8** | Cầu nối Reviewer — Export / Import / Diff | Cầu nối duy nhất tới nhóm review | FR87–FR95, FR121, FR130, FR131, FR163 *(🔵 2026-12-08: thêm FR163)* |
 | **C9** | Dự án & dữ liệu — `.atproj`, chỉ mục, scope | Nền của C1–C8 | FR96–FR104 |
 | **C10** | Phát hành & tin cậy | Vượt rào cản không ký số | FR105–FR112 |
 
-**Tổng: 161 yêu cầu chức năng còn hiệu lực** (FR1–FR162, trừ FR20 đã rút). 🔵 2026-11-29: thêm FR162. 🔵 2026-11-14: thêm FR161. 🔵 2026-11-04: thêm FR160. 🔵 2026-11-03: dòng này từng ghi 132, lệch với số định nghĩa có trong tài liệu; số mới đếm các định nghĩa `**FRn.**` sau khi thêm FR159.
+**Tổng: 162 yêu cầu chức năng còn hiệu lực** (FR1–FR163, trừ FR20 đã rút). 🔵 2026-12-08: thêm FR163. 🔵 2026-11-29: thêm FR162. 🔵 2026-11-14: thêm FR161. 🔵 2026-11-04: thêm FR160. 🔵 2026-11-03: dòng này từng ghi 132, lệch với số định nghĩa có trong tài liệu; số mới đếm các định nghĩa `**FRn.**` sau khi thêm FR159.
 
 ### 5.2 Glossary thuật ngữ
 
@@ -967,6 +967,31 @@ Khối này **bật/tắt được** và áp cho **mọi định dạng xuất**
 **FR152.** Khi xuất, người dùng chọn: **đánh số câu** · **kèm phụ lục thuật ngữ đã chốt** · **đánh dấu câu chưa xác nhận** (chỉ ở bản hai cột; FR121 không đổi).
 
 > Thêm 2026-10-13 qua `correct-course` (`change-hoan-thien-giao-dien-theo-mockup`).
+
+**FR163.** **Sao chép bản dịch vào clipboard để dán thẳng sang Google Docs hoặc trình soạn thảo website, không qua tệp.** Nội dung chép là **chữ thuần**: đoạn của bản dịch theo cấu trúc đoạn của chính nó (AD-46), mỗi đoạn một dòng, đúng cách ghép đoạn của bản xuất text thuần (FR88). Câu bị cắt (FR133) không có mặt. Câu chưa dịch bị bỏ qua.
+
+- **Lệnh một bấm cho Chương đang mở,** có ở ba chỗ: **Chế độ đọc**, **Workspace** và **màn Xuất**. Ở Chế độ đọc và Workspace, lệnh chép ngay, không mở màn nào, và nội dung chỉ là **thân bài**: không dòng tiêu đề Chương, không khối ghi nguồn (FR131), không tuỳ chọn FR152.
+- **Trên màn Xuất,** nút Sao chép chép **đúng phạm vi đang chọn** (FR89) và kèm khối ghi nguồn khi công tắc FR131 đang bật. Phạm vi một Chương thì chỉ thân bài như lệnh một bấm. Phạm vi nhiều Chương thì mỗi Chương mở đầu bằng dòng tiêu đề, để các Chương không dính vào nhau. Các tuỳ chọn FR152 (đánh số câu, phụ lục thuật ngữ, đánh dấu câu chưa xác nhận) **không áp** cho bản chép.
+- **Ảnh:** chú thích ảnh đã dịch (FR129) giữ đúng chỗ, mỗi chú thích một dòng. Ảnh có URL gốc (FR127) thì có thêm một dòng `[Ảnh: <alt-text>] <URL>` ngay trước chú thích, cùng dạng với bản xuất text thuần theo link gốc. Ảnh không có URL chỉ còn chú thích; khác bản xuất text thuần, bản chép không ghi tên tệp ảnh vì tên tệp vô nghĩa ở nơi dán. Lựa chọn *theo file ảnh* của FR130 không áp, vì chữ thuần không mang được tệp.
+- **Chép luôn, báo sau.** Câu chưa xác nhận không chặn lệnh chép và không được đánh dấu trong nội dung chép. Sau khi chép, một thông báo nói đã chép, kèm số câu chưa xác nhận, số câu chưa dịch đã bỏ qua và số ảnh không có URL khi các số này khác 0.
+- **Không rơi im lặng.** Clipboard từ chối thì báo lỗi, không báo đã chép. Chương không có câu nào đã dịch thì không chép và báo lý do, thay vì chép một chuỗi rỗng.
+
+> **Vì sao chữ thuần, không HTML:** Ice chốt 2026-12-08. Bản xuất không mang định dạng trong câu, nên HTML chỉ thêm kiểu tiêu đề, ảnh nằm trong bài và link bấm được. Chữ thuần dùng lại bộ dựng text có sẵn và dán sạch ở mọi nơi nhận.
+
+> **Vì sao lệnh một bấm không kèm khối ghi nguồn:** công tắc FR131 chỉ sống trong màn Xuất và luôn mở ở trạng thái tắt, nên lệnh một bấm không có trạng thái nào để theo. Ice chốt 2026-12-08: muốn ghi nguồn thì chép từ màn Xuất với công tắc bật, hoặc xuất tệp. Hành vi của màn Xuất không đổi.
+
+- **Nghiệm thu:**
+  - Một Chương có ba đoạn bản dịch, bấm Sao chép ở Chế độ đọc rồi dán vào Google Docs: ra đúng ba đoạn, không dòng tiêu đề, không mảnh vụn bảng biểu. Phép dán thật vào Google Docs và một trình soạn thảo website (WordPress) là kiểm tay của Ice, ghi nợ `Chủ: Epic 8`.
+  - Chương có câu bị cắt và câu chưa dịch: nội dung chép không chứa cả hai, và thông báo nêu số câu chưa dịch đã bỏ qua.
+  - Chương có câu chưa xác nhận: lệnh chép xong không hỏi, thông báo nêu số câu chưa xác nhận.
+  - Màn Xuất, phạm vi ba Chương, công tắc ghi nguồn bật: nội dung chép có ba dòng tiêu đề và khối ghi nguồn. Một trong ba Chương đó chép bằng lệnh một bấm: không tiêu đề, không ghi nguồn.
+  - Màn Xuất bật đánh số câu và phụ lục thuật ngữ: nội dung chép không có số câu và không có phụ lục.
+  - Ảnh có URL gốc ra chú thích kèm dòng URL; ảnh không URL ra chú thích, và thông báo nêu số ảnh không có URL.
+  - Clipboard từ chối ghi: thông báo lỗi, không có thông báo đã chép.
+  - Chương không có câu nào đã dịch: clipboard giữ nguyên nội dung cũ, thông báo nói lý do.
+  - Gõ một câu trong Workspace rồi bấm Sao chép ngay, chưa rời câu: câu vừa gõ có trong nội dung chép.
+
+> Thêm 2026-12-08 qua `correct-course`. Ca thúc đẩy: đăng bản dịch lên Google Docs hoặc website phải xuất `.docx`, mở tệp, bôi đen rồi copy (nỗi đau §1 số 2; nghiệm thu FR121).
 
 #### Nhập
 
