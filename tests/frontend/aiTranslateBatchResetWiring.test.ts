@@ -326,3 +326,43 @@ describe('cụm reset #4 — `ai.translate.batch_discard` (Bỏ lô) đi qua han
     expect(batchState.aiTranslateBatchRows.value).toEqual([])
   })
 })
+
+describe('the copy notice belongs to the Work it was made in', () => {
+  async function noticeOnBothSurfaces() {
+    const copy = await import('../../src/copyTranslationState')
+    const request = async () => 'unsaved' as const
+    vi.stubGlobal('ClipboardItem', undefined)
+    try {
+      await copy.copyTranslation({ surface: 'bar', chapterOrd: null, request })
+      await copy.copyTranslation({ surface: 'export', chapterOrd: null, request })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    expect(copy.copyBarNotice.value).not.toBeNull()
+    expect(copy.copyExportNotice.value).not.toBeNull()
+    return copy
+  }
+
+  it('opening another Work drops it', async () => {
+    const copy = await noticeOnBothSurfaces()
+    const chuong = await import('../../src/modes/libraryChapters')
+    await chuong.openWorkById('w-moi')
+    expect(chuong.libraryOpenWorkError.value).toBeNull()
+    expect(copy.copyBarNotice.value).toBeNull()
+    expect(copy.copyExportNotice.value).toBeNull()
+  })
+
+  it('importing a new Work drops it', async () => {
+    const copy = await noticeOnBothSurfaces()
+    const nhap = await import('../../src/modes/libraryImport')
+    const preview = await import('../../src/importPreviewState')
+    nhap.name.value = 'Tac pham moi'
+    nhap.pastedText.value = 'Cau nguyen van cua Tac pham moi.'
+    await nhap.submitPastedText()
+    const result = await preview.confirmImportPreview()
+    nhap.finishImportSubmission(result.created, result.error)
+    expect(nhap.createdWork.value).not.toBeNull()
+    expect(copy.copyBarNotice.value).toBeNull()
+    expect(copy.copyExportNotice.value).toBeNull()
+  })
+})

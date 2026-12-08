@@ -107,6 +107,7 @@ import { resetAiTranslate } from '../aiTranslateState'
 // THEO Tác phẩm (mỗi `segmentId` của một hàng chỉ có nghĩa trong `project.db` đang mở). Xem
 // doc-comment đầu `aiTranslateBatchState.ts`.
 import { resetAiTranslateBatch } from '../aiTranslateBatchState'
+import { resetCopyTranslation } from '../copyTranslationState'
 import { resetProofread } from '../proofreadState'
 // 🔴 THÊM Story 4.9 — vùng chọn nhiều-segment mang hai `segment.id` (`anchor`/`focus`), cùng
 // lý lẽ dòng trên. Xem doc-comment đầu `panels/segmentSelectionState.ts`.
@@ -344,6 +345,7 @@ function resetWorkScopedState(): void {
   resetGlossaryQueue()
   resetAlignment()
   resetReviewerImport()
+  resetCopyTranslation()
 }
 
 /** Rust no longer holds this Work (removed, or its folder deletion failed after the Store closed). */

@@ -35,6 +35,15 @@ export function clearCopyNotice(surface: CopySurface): void {
   slot(surface).value = null
 }
 
+export function resetCopyTranslation(): void {
+  for (const timer of Object.values(timers)) if (timer !== null) clearTimeout(timer)
+  timers.bar = null
+  timers.export = null
+  barNotice.value = null
+  exportNotice.value = null
+  copying = false
+}
+
 function say(surface: CopySurface, text: string, isError: boolean): void {
   clearCopyNotice(surface)
   slot(surface).value = { text, isError }

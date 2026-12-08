@@ -77,6 +77,7 @@ import { resetAiTranslate } from '../aiTranslateState'
 // 🔴 Story 4.9, Phase 3 — cùng khuyết tật và cùng bản sửa ngay trên: kết quả của một LÔ cũng
 // mang danh tính THEO Tác phẩm. Xem doc-comment đầu `aiTranslateBatchState.ts`.
 import { resetAiTranslateBatch } from '../aiTranslateBatchState'
+import { resetCopyTranslation } from '../copyTranslationState'
 import { resetProofread } from '../proofreadState'
 // 🔴 Story 4.9 — vùng chọn nhiều-segment mang hai `segment.id` (`anchor`/`focus`), cùng
 // khuyết tật và cùng bản sửa ngay trên. Xem doc-comment đầu `panels/segmentSelectionState.ts`.
@@ -582,6 +583,7 @@ export function finishImportSubmission(created: CreatedWork | null, error: IpcEr
     resetGlossaryQueue()
     resetAlignment()
     resetReviewerImport()
+    resetCopyTranslation()
     // The convention rules are global, but the manage overlay's open flag, error and drafts
     // belong to the session that opened them, so they go with this batch.
     resetConventionManage()
