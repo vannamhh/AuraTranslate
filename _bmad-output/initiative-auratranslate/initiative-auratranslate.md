@@ -21,11 +21,11 @@ Người dịch Việt Nam có một công cụ thay thế QuickTranslator trên
 
 ## Requirements
 
-Yêu cầu nằm ở PRD (FR1–FR159 trừ FR20 đã rút, NFR1–NFR20); mỗi epic trích mã của nó ở `covers`.
+Yêu cầu nằm ở PRD (FR1–FR163 trừ FR20 đã rút, NFR1–NFR20); mỗi epic trích mã của nó ở `covers`. 🔵 2026-12-08: dải này từng ghi FR1–FR159, sai từ khi thêm FR160.
 
 ## Done when
 
-1. Mọi yêu cầu chức năng còn hiệu lực (FR1–FR159 trừ FR20) và NFR1–NFR20 của PRD đạt ngưỡng nghiệm thu của chính nó, không còn nợ mang tên Ice mở ở epic cuối.
+1. Mọi yêu cầu chức năng còn hiệu lực (FR1–FR163 trừ FR20) và NFR1–NFR20 của PRD đạt ngưỡng nghiệm thu của chính nó, không còn nợ mang tên Ice mở ở epic cuối. 🔵 2026-12-08: dải này từng ghi FR1–FR159.
 2. Tra cứu hoạt động 100% khi ngoại tuyến, mọi mục từ hiển thị nguồn định nghĩa, và độ trễ Auto-Lookup đầu-cuối p95 dưới 100 ms (NFR1).
 3. Một vòng dịch trọn một Chương làm được không chạm chuột (NFR17), và sập ứng dụng mất không quá 10 giây công việc (NFR18).
 4. Có thể mang dữ liệu đi: xuất được TMX; bản cài dưới trần 400.000.000 byte và không tải thêm sau khi cài.

@@ -709,3 +709,17 @@ covers = ["FR87", "FR88", "FR89", "FR121", "FR130", "FR131"]
 after = [4, 5, 6, 7]
 hitl = false
 risk = "medium"
+
+[[entry]]
+id = 19
+type = "story"
+title = "Sao chép bản dịch vào clipboard"
+description = '''
+Người dịch được: bấm một lần để chép bản dịch của Chương đang mở, hoặc phạm vi đang chọn ở màn Xuất, rồi dán thẳng sang Google Docs hay website. Mục đích: không còn xuất `.docx`, mở tệp rồi bôi đen.
+'''
+verify = "Mỗi điều kiện nghiệm thu của FR163 có một ca test tự động, trừ phép dán thật (nợ `Chủ: Epic 8`); gõ dở một câu trong Workspace rồi chép ngay thì câu đó có trong nội dung chép"
+covers = ["FR163"]
+after = [18]
+hitl = false
+risk = "medium"
+refine = true

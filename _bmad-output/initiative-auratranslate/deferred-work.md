@@ -4225,3 +4225,10 @@ chưa có ai phán.
   summary: Windows: nếu `Update::install` lỗi SAU khi `on_before_exit` đã chạy `run_exit_close`, app còn chạy với kho đã đóng; chưa đo vì mã Windows không dựng được trên máy Ice.
   evidence: `core/update/mod.rs::install`, `commands/update.rs::build_updater`; nối với mục B7 về `passive` + UAC. Chủ: B7.
   → 🔵 2026-12-07 (Story 10-12, review): sau lỗi đó màn Cập nhật vẫn hiện "Thử cài lại", nên người dùng bấm tiếp trên một app đã đóng kho; cần đo cùng lượt Windows. Chủ: B7.
+
+## Deferred from: FR163 Sao chép bản dịch (2026-12-08)
+
+- Dán thật nội dung Sao chép bản dịch vào Google Docs và một trình soạn thảo website (WordPress) trong app macOS thật: đúng số đoạn, không mảnh vụn, ngoặc cong còn nguyên.
+  Quan trọng vì vitest và e2e không đi qua nơi dán thật. Chủ: Epic 8. Trỏ: PRD FR163 §Nghiệm thu, `tickets/epic-cau-noi-reviewer/tickets/story-sao-chep-ban-dich-vao-clipboard.md`.
+- Ghi clipboard bằng `ClipboardItem` nhận Promise sau lượt gọi Rust chưa đo trên WebView2 Windows; số đo 2026-12-08 chỉ ở Playwright WebKit và Chromium.
+  Quan trọng vì WebView2 có thể từ chối khác Chromium có cấp quyền. Chủ: B7. Trỏ: Notes của story 8.19.
