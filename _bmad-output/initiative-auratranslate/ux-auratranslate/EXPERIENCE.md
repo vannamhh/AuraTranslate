@@ -2,7 +2,7 @@
 name: AuraTranslate
 status: final
 created: 2026-08-02
-updated: 2026-11-17
+updated: 2026-12-08
 design: DESIGN.md
 sources:
   - _bmad-output/initiative-auratranslate/spec-auratranslate/spec-auratranslate.md
@@ -78,6 +78,7 @@ Thanh tiêu đề
 | Bảng chờ Glossary | Workspace | — | `Mod+Alt+Q` |
 | Review Mode | preset Workspace | — | `Mod+Alt+3` |
 | Xuất | thanh hành động danh sách Chương | — | — |
+| Sao chép Chương (FR163) | thanh công cụ Chế độ đọc · thanh trạng thái Workspace · chân dính màn Xuất (§Sao chép bản dịch) | — | gán được, không có phím mặc định |
 | Thêm Chương… | thanh hành động danh sách Chương · trang Tác phẩm | — (rời menu 2026-11-17, Ice) | — |
 | Ngưỡng quét Glossary | Cài đặt › Glossary | — (rời menu 2026-11-17, Ice) | `Mod+Alt+T` |
 
@@ -499,6 +500,33 @@ Cùng khuôn với §Đường nhập — màn xem trước hợp nhất:
 **Nhiều Chương:** bản xem trước dựng Chương đầu của phạm vi, tiêu đề ghi *(Chương đầu của phạm vi)*.
 
 🔵 2026-11-16 (Ice): nhóm Ghi nguồn không có nhãn nhóm, công tắc *Ghi nguồn đầu mỗi Chương* tự nói đủ. Khung có viền (thẻ định dạng, danh sách Chương, điều khiển đoạn) đứng ở mép ngoài cột; ô kiểm và chữ hai bên của hàng lùi vào bằng mép trong của thẻ. Chữ bên phải mỗi hàng chung baseline với nhãn của hàng đó.
+
+## Sao chép bản dịch — FR163
+
+*(Mục bổ sung 2026-12-08, Ice chốt.)* Nội dung chép, phạm vi và luật ghi nguồn đã chốt ở FR163; mục này chỉ đặt chỗ cho nút và chữ của thông báo. Không thêm token, không thêm lớp phủ.
+
+| Bề mặt | Chỗ | Nhãn | Hành vi |
+|---|---|---|---|
+| Chế độ đọc | Thanh công cụ, ngay sau `Xuất Chương…` | Sao chép Chương | `ui-btn--quiet` như nút bên cạnh; tắt khi chưa có Chương nào để đọc; `@mousedown` trao tiêu điểm (WebKit) |
+| Workspace | Thanh trạng thái, ngay sau hai nút chuyển Chương ‹ › | Sao chép | Theo luật đặt chỗ của `ux-san-chuot`: lệnh cho Chương đang mở nằm ở thanh trạng thái |
+| Màn Xuất | Chân dính, giữa `Huỷ` và nút Xuất chính | Sao chép N Chương | Nút phụ, không mang `primary`; chép đúng phạm vi và công tắc ghi nguồn đang chọn; màn không đóng sau khi chép |
+
+- **Một lệnh, ba lối vào.** Chế độ đọc và Workspace gọi cùng một lệnh cho Chương đang mở; lệnh có trong bảng lệnh `Mod+K` và gán được phím (FR22), không có phím mặc định.
+- **Workspace chép cả chữ đang gõ.** Bấm Sao chép khi con trỏ còn trong ô bản dịch thì nội dung chép có câu vừa gõ, không phải bản cũ trong kho.
+- **Chương chưa có câu nào đã dịch: nút vẫn bấm được** để thông báo nói lý do. Làm mờ nút thì người dùng không biết vì sao.
+- **Màn Xuất: bản xem trước vẫn theo định dạng đang chọn, bản chép luôn là chữ thuần.** Nút Sao chép mang `title` *Chép chữ thuần, không theo định dạng đang chọn*. Các tuỳ chọn Nội dung (đánh số câu, phụ lục, đánh dấu câu chưa xác nhận) không áp cho bản chép và không bị làm mờ vì nút này, vì chúng vẫn áp cho nút Xuất.
+
+**Thông báo.** Ở Chế độ đọc và Workspace, thông báo hiện ở thanh trạng thái và tắt như các thông báo khác của thanh này; ở màn Xuất, nó hiện ở chỗ dòng *Đã lưu …* của chân dính. Câu vô nhân xưng (§Voice and Tone). Phần đuôi chỉ hiện các số khác 0, nối bằng ` · `.
+
+| Ca | Chữ |
+|---|---|
+| Đã chép một Chương | *Đã chép Chương {n} vào clipboard* |
+| Đã chép nhiều Chương (màn Xuất) | *Đã chép {k} Chương vào clipboard* |
+| Đuôi | *{a} câu chưa xác nhận* · *{b} câu chưa dịch không được chép* · *{c} ảnh không có link* |
+| Không có câu nào đã dịch | *Chương {n} chưa có câu nào đã dịch, không có gì để chép.* Ở màn Xuất: *Phạm vi chưa có câu nào đã dịch, không có gì để chép.* |
+| Clipboard từ chối | *Không chép được — clipboard từ chối.* Dùng màu `error`, cùng câu với `ai.prompt_inspector.copy_failed`. |
+
+Hai ca cuối không thay đổi gì trong clipboard, và không bao giờ đi kèm chữ *Đã chép*.
 
 ## Quy ước chữ Việt — FR159
 
