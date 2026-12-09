@@ -170,19 +170,20 @@ describe('Story 12-6: import preview screens', () => {
     await $(SCREEN).waitForExist({ reverse: true, timeout: 10_000 })
   })
 
-  it('"Nhập từ website": count line, promise, submit label and Cancel returning focus to its opener', async () => {
+  it('"Nhập từ website": count line, no "Chỉ tải đúng" promise, submit label and Cancel returning focus to its opener', async () => {
     await realClick(await $(OPEN_BTN))
     const screen = await selectImportTab('urls')
     await (await screen.$('textarea')).setValue('https://a.example/1\nhttps://a.example/2\nhttps://a.example/3')
 
     const text = await browser.execute(() => ({
       count: (document.querySelector('[data-import-url-count]')?.textContent || '').trim(),
-      promise: (document.querySelector('[data-import-tabpanel="urls"] .li-note:last-child')?.textContent || '').trim(),
+      tabpanel: (document.querySelector('[data-import-tabpanel="urls"]')?.textContent || '').trim(),
       submit: (document.querySelector('.li-panel [data-import-preview-open]')?.textContent || '').trim(),
       source: (document.querySelector('[data-titlebar-import-source]')?.textContent || '').trim(),
     }))
     expect(text.count).toBe('3 link · sẽ tạo 3 Chương · 1 domain')
-    expect(text.promise).toContain('Chỉ tải đúng 3 link')
+    expect(text.tabpanel).toContain(text.count)
+    expect(text.tabpanel).not.toContain('Chỉ tải đúng')
     expect(text.submit).toContain('Tải 3 link')
     expect(await $('[data-library-url-screen-open]').isExisting()).toBe(false)
     expect(text.source).toContain('3 link')
@@ -195,7 +196,7 @@ describe('Story 12-6: import preview screens', () => {
   it('bilingual file with a mismatched row: "Nhập luôn, nối sau" creates the Work with the row marked unlinked', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'e2e-126-'))
     const csv = join(dir, 'lech.csv')
-    writeFileSync(csv, '甲。乙。,Mot hai\n丙。,Ba\n', 'utf8')
+    writeFileSync(csv, '"甲。\n乙。",Mot hai\n丙。,Ba\n', 'utf8')
 
     await realClick(await $('[data-library-import-open]'))
     const form = await $(FORM)
@@ -227,11 +228,15 @@ describe('Story 12-6: import preview screens', () => {
     await $(BIP_SCREEN).waitForExist({ reverse: true, timeout: 30_000 })
 
     const chapters = await ipc('list_chapters')
-    expect(chapters.reduce((sum, c) => sum + c.unlinked_count, 0)).toBe(1)
+    expect(chapters.reduce((sum, c) => sum + c.unlinked_count, 0)).toBe(2)
     await ipc('open_chapter', { chapterId: chapters[0].chapter_id })
     const loaded = await ipc('read_open_chapter_segments')
-    expect(loaded.segments.filter((s) => s.unlinked)).toHaveLength(1)
-    expect(loaded.segments.filter((s) => s.unlinked)[0].status).toBe('draft')
+    expect(loaded.segments.map((s) => [s.source_text, s.unlinked])).toEqual([
+      ['甲。', true],
+      ['乙。', true],
+      ['丙。', false],
+    ])
+    expect(loaded.segments.filter((s) => s.unlinked).map((s) => s.status)).toEqual(['draft', 'draft'])
     await backToLibrary()
   })
 

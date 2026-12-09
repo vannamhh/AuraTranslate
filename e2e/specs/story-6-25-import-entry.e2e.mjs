@@ -40,7 +40,7 @@ describe('Story 6-25: import entry', () => {
     writeFileSync(files[name], name.endsWith('.csv') ? 'a,b\n' : 'x\n', 'utf8')
   }
 
-  it('opens on Dán with no website button, and the URL tab shows the counter, the promise and "Tải 3 link"', async () => {
+  it('opens on Dán with no website button, and the URL tab shows the counter and "Tải 3 link" with no "Chỉ tải đúng" promise, and Cancel returns focus to the opener', async () => {
     await waitLibraryReady()
     await realClick(await $(OPEN_BTN))
     await $(PANEL).waitForDisplayed({ timeout: 10_000 })
@@ -52,11 +52,21 @@ describe('Story 6-25: import entry', () => {
     await (await panel.$('textarea')).setValue('https://a.example/1\nhttps://a.example/2\nhttps://b.example/3')
     const text = await browser.execute(() => ({
       count: (document.querySelector('[data-import-url-count]')?.textContent || '').trim(),
-      promise: (document.querySelector('[data-import-tabpanel="urls"] .li-note:last-child')?.textContent || '').trim(),
+      tabpanel: (document.querySelector('[data-import-tabpanel="urls"]')?.textContent || '').trim(),
     }))
     expect(text.count).toBe('3 link · sẽ tạo 3 Chương · 2 domain')
-    expect(text.promise).toContain('Chỉ tải đúng 3 link này.')
+    expect(text.tabpanel).toContain(text.count)
+    expect(text.tabpanel).not.toContain('Chỉ tải đúng')
     expect((await primaryState()).label).toContain('Tải 3 link')
+
+    await realClick(await $(`${PANEL} .li-close`))
+    await $(PANEL).waitForExist({ reverse: true, timeout: 10_000 })
+    await browser.waitUntil(
+      async () => browser.execute(() => document.activeElement?.hasAttribute('data-library-import-open') ?? false),
+      { timeout: 10_000, timeoutMsg: 'Cancel did not return focus to the import opener' },
+    )
+    await realClick(await $(OPEN_BTN))
+    await $(PANEL).waitForDisplayed({ timeout: 10_000 })
   })
 
   it('2 .txt + 1 .csv: the .csv row is rejected, the button is locked, and removing it unlocks the button', async () => {
