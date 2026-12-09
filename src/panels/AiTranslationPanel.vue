@@ -36,7 +36,13 @@ import PanelFrame from './PanelFrame.vue'
 import { useSelectionSurface } from './selectionContract'
 import { dispatch } from '../commands'
 import { providerMessageOf, t, tError } from '../i18n'
-import { loadPromptSets, promptSets, selectedPromptSetName } from '../promptSetState'
+import {
+  loadPromptSets,
+  promptSetListError,
+  promptSets,
+  promptSetsHaveLoaded,
+  selectedPromptSetName,
+} from '../promptSetState'
 import { shortcutRows } from '../config/shortcutsState'
 import {
   editorActiveSegmentId,
@@ -464,8 +470,11 @@ const openSettingsLabel = computed(() =>
     <div class="ai-panel-head">
       <!-- aura-allow-text: KẾT QUẢ của t() (nhà cung cấp · mô hình đọc từ cấu hình). -->
       <span v-if="providerModelText !== null" class="ai-panel-provider" data-ai-panel-provider>{{ providerModelText }}</span>
+      <!-- aura-allow-text: KẾT QUẢ của tError(). -->
+      <span v-if="promptSetListError !== null" class="ai-panel-provider" role="alert" data-ai-panel-set-error>{{ tError(promptSetListError) }}</span>
+      <span v-else-if="!promptSetsHaveLoaded" class="ai-panel-provider" role="status" data-ai-panel-set-loading>{{ t('prompt.library.loading') }}</span>
       <button
-        v-if="promptSets.length === 0"
+        v-else-if="promptSets.length === 0"
         type="button"
         class="ui-btn"
         data-ai-prompt-library-link

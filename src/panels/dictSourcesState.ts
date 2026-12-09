@@ -507,6 +507,21 @@ export function closeAttribution(): void {
   copyFailedCodeRef.value = null
 }
 
+let attributionFocusReturnSuppressed = false
+
+/** Closes the screen when a mode switch takes focus elsewhere: no focus-return to the opener. */
+export function closeAttributionWithoutFocusReturn(): void {
+  attributionFocusReturnSuppressed = attributionOpen.value
+  closeAttribution()
+}
+
+/** Read-and-clear: the overlay watcher consumes the one-shot flag. */
+export function consumeAttributionFocusReturnSuppressed(): boolean {
+  const suppressed = attributionFocusReturnSuppressed
+  attributionFocusReturnSuppressed = false
+  return suppressed
+}
+
 const CC_BY_SA_PREFIX = 'CC-BY-SA'
 
 /** The "converted, redistributed under the same licence" notice is keyed on the licence id, never on a source. */

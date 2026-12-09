@@ -941,3 +941,60 @@ fn append_gives_each_docx_chapter_after_a_split_boundary_its_own_image_anchored_
         "Chuong moi thu hai phai mang dung anh cua no (70 byte)"
     );
 }
+
+fn docx_with_paragraph_text(inner: &str) -> Vec<u8> {
+    let document_xml = format!(
+        r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>{inner}</w:t></w:r></w:p></w:body></w:document>"#
+    );
+    fixtures_docx::pack_zip_entries(&[("word/document.xml", document_xml.as_bytes())])
+}
+
+#[test]
+fn predefined_entities_in_a_text_run_read_as_their_characters() {
+    let parsed =
+        read_docx(&docx_with_paragraph_text("&quot;Á&amp;B&lt;C&gt;&quot;")).expect("doc that bai");
+
+    assert_eq!(parsed.text.trim(), "\"Á&B<C>\"");
+}
+
+#[test]
+fn numeric_character_references_and_apos_in_a_text_run_read_as_their_characters() {
+    let parsed = read_docx(&docx_with_paragraph_text("&#39;x&#x41;&apos;")).expect("doc that bai");
+
+    assert_eq!(parsed.text.trim(), "'xA'");
+}
+
+#[test]
+fn an_unknown_entity_in_a_text_run_is_malformed_xml_not_silently_dropped() {
+    let err = read_docx(&docx_with_paragraph_text("a&foo;b")).expect_err("phai la loi");
+
+    assert!(matches!(err, DocxError::MalformedXml { .. }), "{err:?}");
+}
+
+#[test]
+fn a_work_imported_from_docx_keeps_quotes_ampersands_and_angle_brackets_in_the_chapter_text() {
+    let source_dir = temp_dir("escape-src");
+    let root = temp_dir("escape-root");
+    let path = write_docx(
+        &source_dir,
+        "escape.docx",
+        &docx_with_paragraph_text("&quot;Di di&quot; &amp; ve &lt;a&gt;"),
+    );
+
+    let opened = create_work_from_file(&root, "Docx Escape", "en", "", &path)
+        .expect("tao Tac pham that bai");
+    let chapter_id = opened.chapter_id.expect("open chapter");
+    let text: String = opened
+        .store
+        .read(move |conn| {
+            conn.query_row(
+                "SELECT source_text FROM chapter WHERE id = ?1",
+                [chapter_id],
+                |r| r.get(0),
+            )
+        })
+        .expect("doc Chuong that bai");
+
+    assert_eq!(text.trim(), "\"Di di\" & ve <a>");
+}

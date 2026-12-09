@@ -27,7 +27,7 @@ import { aiPromptAssemble, aiPromptReadRecord } from './config/aiprompt'
 import type { AssembledPromptWire } from './config/aiprompt'
 import type { IpcError } from './i18n'
 import { editorActiveSegmentId } from './panels/editorPanelState'
-import { selectedPromptSetName } from './promptSetState'
+import { loadPromptSets, promptSetsHaveLoaded, selectedPromptSetName } from './promptSetState'
 
 /** Hình dạng mà `aiPromptRecord.value` THẬT SỰ mang — `readonly()` của Vue làm sâu mọi mảng
  * lồng bên trong thành `readonly T[]`. Hai hàm thuần dưới đây nhận đúng hình dạng đó (không
@@ -165,6 +165,7 @@ export function openAiPromptInspector(): void {
   tab.value = 'prompt'
   copyState.value = 'idle'
   assembleError.value = null
+  if (!promptSetsHaveLoaded.value) void loadPromptSets()
   void refreshAiPromptRecord().then(() => {
     const segmentId = editorActiveSegmentId.value
     if (record.value !== null || readError.value !== null || segmentId === null) return

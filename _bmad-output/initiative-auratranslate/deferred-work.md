@@ -33,12 +33,14 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-11-7-lo-b-ai-module.md`
   summary: `src/settingsState.ts` dòng ~93 ghép khoá bằng ba byte NUL THẬT trong template literal (không phải `\u0000`), nên git coi tệp là nhị phân: `git grep`/`git diff` im lặng bỏ qua nó (diff lô A chỉ ghi "Bin 19084 -> 14097").
   evidence: lượt review lô B tưởng `loadAiConfigSection` không có chỗ gọi vì `git grep` không thấy lời gọi ở `settingsState.ts:211`; `python3` đếm được 3 byte `\x00`. Sửa: thay bằng `\u0000`. Chủ: Amelia.
+  → ✅ ĐÃ ĐÓNG 2026-12-09 (Story 6)
 
 ## Deferred from: retro Epic 11 → correct-course Story 11.8 (2026-09-30)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-11-8-lo-a-rust-boundary-and-guards.md`
   summary: `save_chapter_position` kiểm cặp `segment.id`/`chapter_id` không lọc `retired_at IS NULL`, nên một id câu đã về hưu vẫn được ghi vào `chapter_position` — cùng lớp lỗi F-R-6 mà 11.8 lô A vừa vá ở `unconfirm_edited_segments` và `save_segment_targets`.
   evidence: `src-tauri/src/commands/segment.rs:1642` (`SELECT COUNT(*) FROM segment WHERE id = ?1 AND chapter_id = ?2`); review lô A (V1). Nhẹ: `read_open_chapter_segments` có đường lùi khi vị trí trỏ vào câu về hưu. Có trước lô A. Chủ: Amelia.
+  → ✅ ĐÃ ĐÓNG 2026-12-09 (Story 6)
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-7-retro-r-4-measure-openworkstate-hold.md`
   summary: The OS keychain read (`keychain::read()`) happens inside `prepare_translate_call` and `prepare_batch_call` while `OpenWorkState` is held, so a slow or prompting keychain stalls a flush or confirm; it is not timed and has no number.
   evidence: Ice chose not to time it (Q2=A, 2026-10-05): under `nfr-bench` `keychain::read()` returns a dummy key, so the R-4 numbers exclude it. Fix shape if wanted: read the key before taking the guard. Chủ: Epic 7.
@@ -49,9 +51,11 @@
   summary: Câu bỏ qua (`is_omitted`) được trình đọc màn hình đọc là "chưa dịch" (hoặc "chưa xác nhận" nếu có chữ): `resolveSegmentRule` không có nhánh bỏ qua, và từ 12-7 tên truy cập ô bản dịch là kênh duy nhất nói trạng thái.
   evidence: `src/panels/editorSegments.ts::resolveSegmentRule` và `GridPanel.vue::cellLabelOf`; cột ⑤ cũ in cùng chữ sai, nên lỗi có từ trước 12-7. Sửa cần khoá `state_omitted` và một nhánh trước `none`.
   Chủ: Epic 12.
+  → ✅ ĐÃ ĐÓNG 2026-12-09 (Story 6)
 - **Mở Attribution từ ngăn kéo Tra cứu rồi bấm tab chế độ thì ngăn kéo hiện lại trên chế độ mới và kéo tiêu điểm vào nó** (Story 12-21, triage hàng 24).
   summary: `mode.*` chỉ đóng Attribution; `lookupDrawerIsOpen` sống qua lượt đổi chế độ, `.ld-scrim` ở gốc hiện lại khi `v-show` lật và `nextTick` trả tiêu điểm về nút mở trong ngăn kéo. Esc đóng được ngăn kéo; gọi `closeLookupDrawer` từ `mode.*` thì focus-return của ngăn kéo tranh với chế độ mới.
   Chủ: Epic 12.
+  → 🟡 2026-12-09 (Story 6) mã và test đã sửa; còn lượt dùng thật: mở ngăn kéo Tra cứu → Attribution → bấm tab chế độ khác trong app thật, tiêu điểm nằm trong chế độ mới. Chủ: Ice.
 - **Bấm vùng không nhận tiêu điểm của thanh tiêu đề khi Attribution mở làm tiêu điểm rơi về `body`, Esc và Tab không còn tới `.attr-screen`** (Story 12-21, triage hàng 29).
   summary: Đã có từ trước với lề scrim cũ ngoài `.attr-panel`; thanh tiêu đề còn sống nên vùng rộng hơn. Sửa cần một đường Esc cấp ứng dụng đi qua `isBlocked` (`src/main.ts`).
   Chủ: Epic 12.
@@ -67,6 +71,7 @@
 - source_plan: `plan-panel-de-xuat-ai-gon.md`
   summary: Dòng đầu panel Đề xuất AI và màn Prompt báo "Chưa có bộ prompt nào" cả khi `loadPromptSets()` chưa về hoặc nạp lỗi (`promptSets.length === 0`, không đọc `promptSetLoading`/`promptSetLoadError`).
   evidence: Có từ trước plan này (panel cũ cùng điều kiện); một lượt nạp lỗi bảo Ice đi tạo bộ mới thay vì báo lỗi — đúng lớp "im lặng rỗng" của AGENTS.md. **Chủ: Ice.**
+  → ✅ ĐÃ ĐÓNG 2026-12-09 (Story 6)
 
 ## Deferred from: Story 14.1, hạ cổng Kiểm M cùng sổ nợ chỉ co lại (2026-10-30)
 
@@ -122,6 +127,7 @@
 
 - `core::docx::read_element_text` (`src-tauri/src/core/docx/mod.rs`) bỏ qua `Event::GeneralRef` của quick-xml 0.41, nên `&quot; &amp; &lt; &gt;` trong `w:t` rơi im lặng khi đọc `.docx`; `tmx.rs` có xử lý nhánh này.
   Quan trọng vì nhập lại bản rà soát `.docx` hai cột sẽ báo câu có `"`/`&` là "đã sửa" với chữ mất dấu, và chấp nhận thì ghi chữ thiếu dấu vào `target_text`; nhập Tác phẩm `.docx` cũng mất các ký tự đó. Chủ: Ice. Trỏ: `plan-xuat-ngoac-kep-cong.md` Implementation Notes.
+  → 🟡 2026-12-09 (Story 6) mã và test đã sửa; còn lượt dùng thật: nhập lại bản rà soát `.docx` hai cột có `"Đi đi" & về` chưa sửa → 0 câu sửa, Chương giữ dấu. Chủ: Ice.
 
 ## Deferred from: Dịch một câu ra ba bản (2026-11-30)
 

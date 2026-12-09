@@ -8002,6 +8002,51 @@ fn saving_a_chapter_position_without_an_open_work_reuses_the_named_error() {
 // `(chapter_id, segment_id)`, không chỉ `chapter_id` tồn tại.
 // ═════════════════════════════════════════════════════════════════════════════════
 
+#[test]
+fn saving_a_position_on_a_retired_segment_of_the_same_chapter_is_refused_and_keeps_the_old_position()
+ {
+    use thoixao_lib::commands::segment::split_segment;
+
+    let root = temp_dir("6-position-retired-same-chapter");
+    let opened = create_work_from_text(
+        &root,
+        "6 ve huu cung chuong",
+        "zh",
+        "",
+        "Cau dau tien that dai de con tach duoc。Cau hai。".to_owned(),
+    )
+    .expect("tao tac pham that bai");
+    let loaded = read_open_chapter_segments(Some(&opened)).expect("nap segment that bai");
+    let chapter_id = loaded.chapter_id;
+    let first_id = loaded.segments[0].id;
+    let second_id = loaded.segments[1].id;
+    save_chapter_position(Some(&opened), chapter_id, second_id).expect("ghi vi tri hop le");
+    let read_position = |open: &thoixao_lib::commands::project::OpenWork| -> (i64, String) {
+        open.store
+            .read(move |conn| {
+                conn.query_row(
+                    "SELECT segment_id, updated_at FROM chapter_position WHERE chapter_id = ?1",
+                    [chapter_id],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+            })
+            .expect("doc chapter_position that bai")
+    };
+    let before = read_position(&opened);
+
+    let cut = loaded.segments[0].source_text.chars().count() / 2;
+    split_segment(Some(&opened), first_id, vec![cut]).expect("tach cau dau that bai");
+
+    let err = save_chapter_position(Some(&opened), chapter_id, first_id)
+        .expect_err("cau ve huu phai bi tu choi");
+    assert_eq!(err.code(), "segment.not_found");
+    assert_eq!(read_position(&opened), before);
+
+    let dir = opened.dir.clone();
+    drop(opened);
+    cleanup(&dir);
+}
+
 /// §I/O Matrix "Ghi vị trí lệch cặp" — `segment_id` tồn tại thật, nhưng thuộc một Chương
 /// KHÁC `chapter_id` được chỉ ⇒ **0 hàng ghi**, `segment.not_found` (đóng mục `deferred` #1
 /// của Story 5.7).

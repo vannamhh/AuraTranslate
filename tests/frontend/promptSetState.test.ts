@@ -164,6 +164,41 @@ describe('loadPromptSets — nạp danh sách, chỉ lượt MỚI NHẤT đư�
   })
 })
 
+describe('promptSetsHaveLoaded / promptSetListError — chưa nạp khác nạp xong rỗng khác nạp lỗi', () => {
+  it('chưa nạp lần nào ⇒ chưa nạp xong, danh sách rỗng', async () => {
+    const { promptSetsHaveLoaded, promptSets, promptSetListError } = await freshState()
+
+    expect(promptSetsHaveLoaded.value).toBe(false)
+    expect(promptSets.value).toEqual([])
+    expect(promptSetListError.value).toBeNull()
+  })
+
+  it('nạp thành công 0 bộ ⇒ đã nạp xong và vẫn rỗng', async () => {
+    promptSetListMock.mockResolvedValue({ sets: [], workTierAvailable: false, error: null })
+    const { loadPromptSets, promptSetsHaveLoaded, promptSets } = await freshState()
+
+    await loadPromptSets()
+
+    expect(promptSetsHaveLoaded.value).toBe(true)
+    expect(promptSets.value).toEqual([])
+  })
+
+  it('nạp lỗi ⇒ lỗi riêng của danh sách dịch, chưa nạp xong; nạp lại thành công xoá lỗi', async () => {
+    const err = { code: 'store.open_failed', message_key: 'err.store.open_failed', params: {}, retryable: false }
+    promptSetListMock.mockResolvedValueOnce({ sets: null, workTierAvailable: false, error: err })
+    promptSetListMock.mockResolvedValueOnce({ sets: [], workTierAvailable: false, error: null })
+    const { loadPromptSets, promptSetsHaveLoaded, promptSetListError } = await freshState()
+
+    await loadPromptSets()
+    expect(promptSetListError.value).toEqual(err)
+    expect(promptSetsHaveLoaded.value).toBe(false)
+
+    await loadPromptSets()
+    expect(promptSetListError.value).toBeNull()
+    expect(promptSetsHaveLoaded.value).toBe(true)
+  })
+})
+
 describe('shadowed_body — Quyết định #1: bộ Global bị che vẫn hiện', () => {
   it('hàng Work mang shadowed_body của bộ Global cùng tên', async () => {
     promptSetListMock.mockResolvedValue({

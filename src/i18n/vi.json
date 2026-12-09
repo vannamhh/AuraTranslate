@@ -1718,6 +1718,7 @@
   "panel.grid.state_editing": "đang sửa",
   "panel.grid.state_draft": "chưa xác nhận",
   "panel.grid.state_tm": "TM điền sẵn, cần xác nhận",
+  "panel.grid.state_omitted": "đã bỏ qua",
   "panel.grid.state_untranslated": "chưa dịch",
   "panel.grid.cell_label": "Câu {n}, {state}",
   "panel.grid.state_with_unlinked": "{state}, chưa nối",

@@ -10,6 +10,7 @@ import {
   attributionAimedCode,
   attributionCopyFailedCode,
   attributionIsOpen,
+  consumeAttributionFocusReturnSuppressed,
   attributionLicenseView,
   conversionNoticeApplies,
   dictSources,
@@ -69,6 +70,7 @@ watch(attributionIsOpen, (open) => {
 
   const back = returnFocusTo
   returnFocusTo = null
+  if (consumeAttributionFocusReturnSuppressed()) return
 
   // 🔴 `isConnected` chứ không `back?.focus()` trần (bắt ở code review 2026-08-10). Một node
   // đã rời DOM vẫn nhận được lời gọi `focus()` mà **không** ném và **không** có tác dụng —

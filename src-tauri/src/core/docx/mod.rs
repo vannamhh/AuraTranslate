@@ -743,6 +743,17 @@ fn parse_paragraph(reader: &mut Reader<&[u8]>, soft_break: char) -> Result<ParaC
     Ok(ParaContent { pieces })
 }
 
+fn predefined_entity(name: &str) -> Option<char> {
+    match name {
+        "lt" => Some('<'),
+        "gt" => Some('>'),
+        "amp" => Some('&'),
+        "quot" => Some('"'),
+        "apos" => Some('\''),
+        _ => None,
+    }
+}
+
 /// Đọc TRỌN nội dung chữ của một `w:t` -- caller đã tiêu thụ đúng `Event::Start` của nó.
 fn read_element_text(reader: &mut Reader<&[u8]>) -> Result<String, DocxError> {
     let mut out = String::new();
@@ -759,6 +770,25 @@ fn read_element_text(reader: &mut Reader<&[u8]>) -> Result<String, DocxError> {
                     detail: e.to_string(),
                 })?;
                 out.push_str(&decoded);
+            }
+            Event::GeneralRef(r) => {
+                let resolved = match r.resolve_char_ref() {
+                    Ok(Some(c)) => Some(c),
+                    Ok(None) => r.decode().ok().and_then(|n| predefined_entity(&n)),
+                    Err(e) => {
+                        return Err(DocxError::MalformedXml {
+                            detail: e.to_string(),
+                        });
+                    }
+                };
+                match resolved {
+                    Some(c) => out.push(c),
+                    None => {
+                        return Err(DocxError::MalformedXml {
+                            detail: "unknown entity".to_owned(),
+                        });
+                    }
+                }
             }
             Event::CData(t) => {
                 if let Ok(s) = std::str::from_utf8(t.as_ref()) {

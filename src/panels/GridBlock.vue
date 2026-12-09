@@ -91,8 +91,8 @@ function ruleSlotClass(cls: string): string[] | null {
   return cls === '' ? null : ['rule', cls]
 }
 
-function cellLabelOf(id: number, index: number): string {
-  const rule = t(STATE_LABEL_KEYS[ruleOf(id)])
+function cellLabelOf(id: number, index: number, omitted: boolean): string {
+  const rule = t(omitted ? 'panel.grid.state_omitted' : STATE_LABEL_KEYS[ruleOf(id)])
   const state = unlinkedIds.value.has(id) ? t('panel.grid.state_with_unlinked', { state: rule }) : rule
   const error = rowErrorTextById.value.get(id)
   return error === undefined
@@ -351,7 +351,7 @@ defineExpose({ concordanceHighlightOf, chapterAssetsOf, lookupSpanOf })
             spellcheck="false"
             role="textbox"
             aria-multiline="true"
-            :aria-label="cellLabelOf(s.id, block.start + j)"
+            :aria-label="cellLabelOf(s.id, block.start + j, s.is_omitted)"
             :data-row-error="rowErrorTextById.get(s.id)"
             :aria-details="s.id === anchorId ? 'strip-track' : undefined"
           >{{ s.target_text }}</div>

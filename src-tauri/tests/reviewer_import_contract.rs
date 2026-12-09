@@ -1252,3 +1252,31 @@ fn the_membership_scan_goes_red_on_a_seeded_function_and_stays_green_on_a_guarde
     );
     assert_eq!(touching.len(), 3);
 }
+
+#[test]
+fn reimporting_an_unedited_two_column_docx_keeps_quotes_ampersands_and_changes_no_sentence() {
+    let chapters = vec![chap(
+        Some("Dau"),
+        &[("\"nguon\" & <a>", "\"x\" & y <z>"), ("b", "dich b")],
+    )];
+    let mine = build("escape-mine", &chapters);
+    let file = mine.docx(ImageMode::File);
+    let state = pending();
+    let before = without_review_tables(mine.dump());
+
+    mine.preview(&state, &file).expect("xem truoc");
+    mine.confirm(&state).expect("xac nhan");
+
+    let reviewed: Vec<String> = mine
+        .open
+        .store
+        .read(|conn| {
+            conn.prepare("SELECT target_text FROM review_row ORDER BY ord")?
+                .query_map([], |r| r.get::<_, String>(0))?
+                .collect::<rusqlite::Result<Vec<_>>>()
+        })
+        .expect("doc hang");
+    assert_eq!(reviewed, vec!["\"x\" & y <z>", "dich b"]);
+    assert_eq!(without_review_tables(mine.dump()), before);
+    mine.finish();
+}

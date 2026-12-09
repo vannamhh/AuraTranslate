@@ -9,7 +9,14 @@ import { focusReturnTargetOnOpen } from './commands/focus'
 import { useSelectionSurface } from './panels/selectionContract'
 import { editorActiveSegmentId } from './panels/editorPanelState'
 import SelectMenu from './SelectMenu.vue'
-import { promptSets, selectedPromptSetName, setSelectedPromptSetName, promptSetChoiceError } from './promptSetState'
+import {
+  promptSets,
+  promptSetListError,
+  promptSetsHaveLoaded,
+  selectedPromptSetName,
+  setSelectedPromptSetName,
+  promptSetChoiceError,
+} from './promptSetState'
 import { confirmStripEntryId, confirmStripTier } from './glossaryConfirmStripState'
 import {
   aiPromptCallNote,
@@ -288,7 +295,10 @@ const resultUsage = computed(() => {
       </header>
 
       <div class="aip-setbar" data-aip-set-bar>
-        <p v-if="promptSets.length === 0" class="aip-note" data-aip-set-empty>{{ t('panel.ai_translation.prompt_set_empty') }}</p>
+        <!-- aura-allow-text: KẾT QUẢ của tError(). -->
+        <p v-if="promptSetListError !== null" class="aip-note" role="alert" data-aip-set-error>{{ tError(promptSetListError) }}</p>
+        <p v-else-if="!promptSetsHaveLoaded" class="aip-note" role="status" data-aip-set-loading>{{ t('prompt.library.loading') }}</p>
+        <p v-else-if="promptSets.length === 0" class="aip-note" data-aip-set-empty>{{ t('panel.ai_translation.prompt_set_empty') }}</p>
         <div v-else class="aip-set-field">
           <span class="aip-blabel">{{ t('ai.prompt_inspector.set_label') }}</span>
           <SelectMenu

@@ -701,6 +701,116 @@ describe('LookupDrawer while Attribution is open', () => {
   })
 })
 
+describe('a mode switch while the drawer and Attribution are open', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+    vi.resetModules()
+  })
+
+  async function mountStack() {
+    sourcesResult = [BASE, OTHER]
+    const drawerState = await import('../../src/layout/lookupDrawerState')
+    const state = await import('../../src/panels/dictSourcesState')
+    const modes = await import('../../src/modes/modeState')
+    const { dismissOverlaysForModeSwitch } = await import('../../src/modes/modeSwitchOverlays')
+    const commands = await import('../../src/commands')
+    commands.installCommands({ isMac: true, setMode: modes.setMode, dismissOverlaysForModeSwitch })
+    const { default: LookupDrawer } = await import('../../src/layout/LookupDrawer.vue')
+    const { default: AttributionOverlay } = await import('../../src/AttributionOverlay.vue')
+    const { watch, nextTick } = await import('vue')
+    const Host = {
+      components: { LookupDrawer, AttributionOverlay },
+      template:
+        '<div><LookupDrawer /><AttributionOverlay /><button data-lookup-drawer-open>status</button><div id="mode-root" tabindex="-1"></div></div>',
+      setup() {
+        watch(modes.currentMode, () => {
+          void nextTick(() => document.getElementById('mode-root')?.focus())
+        })
+      },
+    }
+    const w = mount(Host, {
+      attachTo: document.body,
+      global: {
+        stubs: { LookupPanel: { template: '<div><button data-attribution-open>open</button></div>' } },
+      },
+    })
+    drawerState.openLookupDrawer()
+    await w.vm.$nextTick()
+    const opener = w.get('.ld-scrim [data-attribution-open]').element as HTMLElement
+    opener.focus()
+    state.openAttribution()
+    await w.vm.$nextTick()
+    await w.vm.$nextTick()
+    return { w, opener, drawerState, commands }
+  }
+
+  it('mode.<another mode> closes both layers and focus lands neither in the drawer nor on the status opener', async () => {
+    const { w, opener, drawerState, commands } = await mountStack()
+
+    commands.dispatch('mode.workspace')
+    for (let i = 0; i < 5; i += 1) await w.vm.$nextTick()
+
+    expect(w.find('.ld-scrim').exists()).toBe(false)
+    expect(drawerState.lookupDrawerIsOpen.value).toBe(false)
+    expect(document.activeElement).not.toBe(opener)
+    expect(document.activeElement).not.toBe(w.get('[data-lookup-drawer-open]').element)
+    expect(document.activeElement).toBe(document.getElementById('mode-root'))
+    w.unmount()
+  })
+
+  it('a mode switch while the drawer is closed leaves no stale flag: Escape later still returns focus to the status opener', async () => {
+    const { w, drawerState, commands } = await mountStack()
+    drawerState.closeLookupDrawer()
+    const state = await import('../../src/panels/dictSourcesState')
+    state.closeAttribution()
+    for (let i = 0; i < 3; i += 1) await w.vm.$nextTick()
+
+    commands.dispatch('mode.workspace')
+    for (let i = 0; i < 3; i += 1) await w.vm.$nextTick()
+    ;(w.get('[data-lookup-drawer-open]').element as HTMLElement).focus()
+    drawerState.openLookupDrawer()
+    await w.vm.$nextTick()
+    await w.get('.ld-scrim').trigger('keydown', { key: 'Escape' })
+    for (let i = 0; i < 4; i += 1) await w.vm.$nextTick()
+
+    expect(w.find('.ld-scrim').exists()).toBe(false)
+    expect(document.activeElement).toBe(w.get('[data-lookup-drawer-open]').element)
+    w.unmount()
+  })
+
+  it('mode.<current mode> closes Attribution only: the drawer stays and focus returns to its opener', async () => {
+    const { w, opener, drawerState, commands } = await mountStack()
+
+    commands.dispatch('mode.library')
+    for (let i = 0; i < 5; i += 1) await w.vm.$nextTick()
+
+    expect(drawerState.lookupDrawerIsOpen.value).toBe(true)
+    expect((w.get('.ld-scrim').element as HTMLElement).style.display).not.toBe('none')
+    expect(document.activeElement).toBe(opener)
+    w.unmount()
+  })
+
+  it('Escape on the drawer still returns focus to its opener', async () => {
+    const drawerState = await import('../../src/layout/lookupDrawerState')
+    const { default: LookupDrawer } = await import('../../src/layout/LookupDrawer.vue')
+    const w = mount(LookupDrawer, {
+      attachTo: document.body,
+      global: { stubs: { LookupPanel: { template: '<div></div>' } } },
+    })
+    const statusOpener = document.createElement('button')
+    statusOpener.setAttribute('data-lookup-drawer-open', '')
+    document.body.appendChild(statusOpener)
+    drawerState.openLookupDrawer()
+    await w.vm.$nextTick()
+    await w.get('.ld-scrim').trigger('keydown', { key: 'Escape' })
+    for (let i = 0; i < 3; i += 1) await w.vm.$nextTick()
+
+    expect(drawerState.lookupDrawerIsOpen.value).toBe(false)
+    expect(document.activeElement).toBe(statusOpener)
+    w.unmount()
+  })
+})
+
 describe('LookupPanel opener', () => {
   afterEach(() => {
     vi.resetModules()

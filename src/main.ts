@@ -76,6 +76,7 @@ import { panelHeadersShown, setPanelHeadersShown } from './layout/panelHeadersSt
 // ⚠️ Cùng lý do và cùng cửa với ba cổng bố cục ngay trên: `lookupDrawerState.ts` dùng `ref`
 // của Vue — import nó ở `src/commands/index.ts` giết Kiểm C/D/E cùng lúc.
 import { closeLookupDrawer, openLookupDrawer } from './layout/lookupDrawerState'
+import { dismissOverlaysForModeSwitch } from './modes/modeSwitchOverlays'
 import { addGenre, deleteSelectedGenre, loadGenres, renameSelectedGenre } from './genreState'
 import { openLibraryImportForm, openLibraryImportOnTab, openLibraryImportToAddChapters } from './modes/libraryImportFocus'
 import { toggleToolsMenu } from './titlebarToolsState'
@@ -969,6 +970,7 @@ async function boot(): Promise<void> {
       moveDictSourceDown: moveFocusedDictSourceDown,
       openAttribution,
       closeAttribution,
+      dismissOverlaysForModeSwitch,
       openLicenseText: () => void openAimedLicenseText(),
       copyCredit: () => void copyAimedCredit(),
       closeLicenseText,

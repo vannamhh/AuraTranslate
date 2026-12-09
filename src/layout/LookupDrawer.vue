@@ -37,7 +37,7 @@ import { nextTick, useTemplateRef, watch } from 'vue'
 import { t } from '../i18n'
 import { dispatch } from '../commands'
 import { focusReturnTargetOnOpen } from '../commands/focus'
-import { closeLookupDrawer, lookupDrawerIsOpen } from './lookupDrawerState'
+import { closeLookupDrawer, consumeLookupDrawerFocusReturnSuppressed, lookupDrawerIsOpen } from './lookupDrawerState'
 import { attributionIsOpen } from '../panels/dictSourcesState'
 import LookupPanel from '../panels/LookupPanel.vue'
 import type { DockviewPanelProps } from './panelProps'
@@ -64,6 +64,7 @@ watch(lookupDrawerIsOpen, (open) => {
 
   const back = returnFocusTo
   returnFocusTo = null
+  if (consumeLookupDrawerFocusReturnSuppressed()) return
 
   if (back !== null && back.isConnected) {
     back.focus()

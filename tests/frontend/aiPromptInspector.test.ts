@@ -1767,6 +1767,63 @@ describe('panel Đề xuất AI gọn — dòng đầu theo bộ prompt (I/O Mat
     expect(wrapper.find('[data-ai-prompt-set-pick]').exists()).toBe(false)
     wrapper.unmount()
   })
+
+  it('danh sách chưa nạp xong: panel và màn Prompt nói "đang tải", không câu "chưa có bộ nào"', async () => {
+    const { i18n, AiTranslationPanel } = await freshPanel()
+    promptSetListMock.mockReturnValue(new Promise(() => undefined))
+    const wrapper = mount(AiTranslationPanel, { props: { params: { params: {} } }, attachTo: document.body })
+    const overlay = await openScreen()
+
+    expect(wrapper.get('[data-ai-panel-set-loading]').text()).toBe(i18n.t('prompt.library.loading'))
+    expect(wrapper.find('[data-ai-prompt-library-link]').exists()).toBe(false)
+    expect(overlay.get('[data-aip-set-loading]').text()).toBe(i18n.t('prompt.library.loading'))
+    expect(overlay.find('[data-aip-set-empty]').exists()).toBe(false)
+    overlay.unmount()
+    wrapper.unmount()
+  })
+
+  it('nạp danh sách dịch lỗi: cả hai nơi hiện lỗi role=alert, không câu "chưa có bộ nào"', async () => {
+    const { i18n, AiTranslationPanel } = await freshPanel()
+    const err: IpcError = { code: 'store.open_failed', message_key: 'err.store.open_failed', params: {}, retryable: false }
+    promptSetListMock.mockResolvedValue({ sets: null, workTierAvailable: false, variables: [], error: err })
+    const wrapper = mount(AiTranslationPanel, { props: { params: { params: {} } }, attachTo: document.body })
+    const overlay = await openScreen()
+
+    expect(wrapper.get('[data-ai-panel-set-error]').text()).toBe(i18n.tError(err))
+    expect(overlay.get('[data-aip-set-error]').text()).toBe(i18n.tError(err))
+    expect(wrapper.get('[data-ai-panel-set-error]').attributes('role')).toBe('alert')
+    expect(wrapper.find('[data-ai-prompt-library-link]').exists()).toBe(false)
+    expect(overlay.get('[data-aip-set-error]').attributes('role')).toBe('alert')
+    expect(overlay.find('[data-aip-set-empty]').exists()).toBe(false)
+    overlay.unmount()
+    wrapper.unmount()
+  })
+
+  it('mở màn Prompt khi panel chưa từng mount: màn tự nạp danh sách và dòng "đang tải" biến mất', async () => {
+    const { state, AiPromptInspectorOverlay } = await freshOverlay()
+    readRecordMock.mockResolvedValue(null)
+    promptSetListMock.mockReset()
+    promptSetListMock.mockResolvedValue({ sets: [], workTierAvailable: false, variables: [], error: null })
+    state.openAiPromptInspector()
+    const overlay = mount(AiPromptInspectorOverlay, { attachTo: document.body })
+    await flushPromises()
+
+    expect(promptSetListMock).toHaveBeenCalled()
+    expect(overlay.find('[data-aip-set-loading]').exists()).toBe(false)
+    expect(overlay.find('[data-aip-set-empty]').exists()).toBe(true)
+    overlay.unmount()
+  })
+
+  it('nạp xong 0 bộ: màn Prompt nói "chưa có bộ prompt nào"', async () => {
+    const { i18n, AiTranslationPanel } = await freshPanel()
+    promptSetListMock.mockResolvedValue({ sets: [], workTierAvailable: false, variables: [], error: null })
+    const wrapper = mount(AiTranslationPanel, { props: { params: { params: {} } }, attachTo: document.body })
+    const overlay = await openScreen()
+
+    expect(overlay.get('[data-aip-set-empty]').text()).toBe(i18n.t('panel.ai_translation.prompt_set_empty'))
+    overlay.unmount()
+    wrapper.unmount()
+  })
 })
 
 describe('màn Prompt — đổi bộ (I/O Matrix)', () => {

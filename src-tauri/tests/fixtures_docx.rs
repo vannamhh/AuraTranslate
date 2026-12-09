@@ -196,7 +196,7 @@ pub fn image_unsupported_mime() -> Vec<u8> {
 /// [`thoixao_lib::core::docx::read_docx`] thật sự đọc — cố ý KHÔNG kèm
 /// `[Content_Types].xml`/`_rels/.rels` (bộ đọc không mở hai tệp đó, xem doc-comment
 /// `image_unsupported_mime`).
-fn pack_zip_entries(entries: &[(&str, &[u8])]) -> Vec<u8> {
+pub fn pack_zip_entries(entries: &[(&str, &[u8])]) -> Vec<u8> {
     let mut buf = std::io::Cursor::new(Vec::new());
     {
         let mut zip = zip::ZipWriter::new(&mut buf);

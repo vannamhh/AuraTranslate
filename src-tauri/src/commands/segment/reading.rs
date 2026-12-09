@@ -574,7 +574,7 @@ pub fn save_chapter_position(
 
         // 🔵 THÊM (Story 5.8) — phép kiểm CẶP, khuôn có sẵn ở `flush_segment_targets:2088`.
         let segment_rows: i64 = tx.query_row(
-            "SELECT COUNT(*) FROM segment WHERE id = ?1 AND chapter_id = ?2",
+            "SELECT COUNT(*) FROM segment WHERE id = ?1 AND chapter_id = ?2 AND retired_at IS NULL",
             (segment_id, chapter_id),
             |row| row.get(0),
         )?;

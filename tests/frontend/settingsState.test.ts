@@ -54,6 +54,16 @@ beforeEach(() => {
 // ═════════════════════════════════════════════════════════════════════════════════
 
 describe('groupDomainLogEntries — gộp bản ghi THÔ theo (domain, kind, tier)', () => {
+  it('khoá nhóm ghép bằng U+0000: hai bộ chỉ trùng khi dấu ngăn là khoảng trắng không bị gộp', async () => {
+    const { state } = await freshState()
+    const rows = state.groupDomainLogEntries([
+      entry('a', ' b' as never, 'tier1', true, 1),
+      entry('a ', 'b' as never, 'tier1', true, 2),
+    ])
+
+    expect(rows.length).toBe(2)
+  })
+
   it('nhiều bản ghi CÙNG (domain, kind, tier) gộp thành MỘT hàng, đếm đúng số lần', async () => {
     const { state } = await freshState()
     const rows = state.groupDomainLogEntries([

@@ -36,7 +36,7 @@ vi.mock('../../src/config/aiprompt', () => ({
 }))
 
 vi.mock('../../src/config/promptset', () => ({
-  promptSetList: vi.fn(async () => ({ value: null, error: null })),
+  promptSetList: vi.fn(async () => ({ sets: [], workTierAvailable: false, variables: [], error: null })),
   promptSetCreate: vi.fn(),
   promptSetDelete: vi.fn(),
   promptSetExport: vi.fn(),

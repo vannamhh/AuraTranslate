@@ -71,3 +71,36 @@ describe('phím tắt mồ côi của lệnh đã gỡ', () => {
     errorSpy.mockRestore()
   })
 })
+
+describe('mode.* — đóng lớp phủ đi qua đường chuyển chế độ', () => {
+  it('mode.<x> gọi dismissOverlaysForModeSwitch với chế độ đích rồi mới setMode; thiếu nó thì còn closeAttribution', async () => {
+    vi.resetModules()
+    const commands = await import('../../src/commands')
+    const calls: string[] = []
+    commands.installCommands({
+      isMac: true,
+      setMode: (mode) => calls.push(`set:${mode}`),
+      dismissOverlaysForModeSwitch: (next) => calls.push(`dismiss:${next}`),
+      closeAttribution: () => calls.push('close-attribution'),
+    })
+
+    commands.dispatch('mode.reading')
+
+    expect(calls).toEqual(['dismiss:reading', 'set:reading'])
+  })
+
+  it('thiếu dismissOverlaysForModeSwitch thì mode.<x> gọi closeAttribution rồi setMode', async () => {
+    vi.resetModules()
+    const commands = await import('../../src/commands')
+    const calls: string[] = []
+    commands.installCommands({
+      isMac: true,
+      setMode: (mode) => calls.push(`set:${mode}`),
+      closeAttribution: () => calls.push('close-attribution'),
+    })
+
+    commands.dispatch('mode.reading')
+
+    expect(calls).toEqual(['close-attribution', 'set:reading'])
+  })
+})

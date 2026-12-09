@@ -120,3 +120,18 @@ export function openLookupDrawer(): void {
 export function closeLookupDrawer(): void {
   drawerOpen.value = false
 }
+
+let drawerFocusReturnSuppressed = false
+
+/** Closes the drawer when a mode switch takes focus elsewhere: no focus-return to the opener. */
+export function closeLookupDrawerWithoutFocusReturn(): void {
+  drawerFocusReturnSuppressed = drawerOpen.value
+  drawerOpen.value = false
+}
+
+/** Read-and-clear: the drawer watcher consumes the one-shot flag. */
+export function consumeLookupDrawerFocusReturnSuppressed(): boolean {
+  const suppressed = drawerFocusReturnSuppressed
+  drawerFocusReturnSuppressed = false
+  return suppressed
+}

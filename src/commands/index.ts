@@ -746,6 +746,8 @@ export type CommandDeps = {
   openAttribution?: () => void
   /** Đóng bề mặt ghi công. Handler của `attribution.close` (AC11). */
   closeAttribution?: () => void
+  /** A mode switch to a different mode: closes Attribution and the Lookup drawer without returning focus. */
+  dismissOverlaysForModeSwitch?: (next: ModeId) => void
   openLicenseText?: () => void
   copyCredit?: () => void
   closeLicenseText?: () => void
@@ -1486,7 +1488,8 @@ function registerAll(target: Registry, deps: CommandDeps): void {
       // `Mod` — KHÔNG phải `Meta`. Xem §Trap 1 ở đầu `./keys.ts`.
       keys: [`Mod+${MODE_IDS.indexOf(mode) + 1}`],
       run: () => {
-        deps.closeAttribution?.()
+        if (deps.dismissOverlaysForModeSwitch !== undefined) deps.dismissOverlaysForModeSwitch(mode)
+        else deps.closeAttribution?.()
         setMode(mode)
         // KHÔNG gọi `enterFocus` ở đây. Phần tử của chế độ vừa chọn chưa có trong
         // DOM tại thời điểm này — Vue mới chỉ nhận được thay đổi state. Mỗi chế độ tự

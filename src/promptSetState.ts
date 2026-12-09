@@ -71,6 +71,8 @@ let proofreadChoiceSequence = 0
 const workTierAvailable = ref(false)
 const loading = ref(false)
 const loadError = ref<IpcError | null>(null)
+const translateListLoaded = ref(false)
+const translateListError = ref<IpcError | null>(null)
 const busy = ref(false)
 const actionError = ref<IpcError | null>(null)
 /** Cảnh báo dấu ngoặc của lượt Tạo/Sửa thân GẦN NHẤT — `null` sau một lượt Đổi tên/Xoá (hai
@@ -106,6 +108,8 @@ export const proofreadChoiceWriteFailure: DeepReadonly<Ref<IpcError | null>> = r
 export const promptSetWorkTierAvailable: DeepReadonly<Ref<boolean>> = readonly(workTierAvailable)
 export const promptSetLoading: DeepReadonly<Ref<boolean>> = readonly(loading)
 export const promptSetLoadError: DeepReadonly<Ref<IpcError | null>> = readonly(loadError)
+export const promptSetsHaveLoaded: DeepReadonly<Ref<boolean>> = readonly(translateListLoaded)
+export const promptSetListError: DeepReadonly<Ref<IpcError | null>> = readonly(translateListError)
 export const promptSetBusy: DeepReadonly<Ref<boolean>> = readonly(busy)
 export const promptSetActionError: DeepReadonly<Ref<IpcError | null>> = readonly(actionError)
 export const promptSetActionWarnings: DeepReadonly<Ref<PromptSetWarningsWire | null>> = readonly(actionWarnings)
@@ -249,11 +253,13 @@ async function reloadPromptSets(): Promise<void> {
   loading.value = false
   if (result.error !== null) {
     loadError.value = result.error
+    translateListError.value = result.error
     pendingGenre = null
     pendingRestore = false
     return
   }
   loadError.value = null
+  translateListError.value = null
   if (result.sets === null) {
     pendingGenre = null
     pendingRestore = false
@@ -262,6 +268,7 @@ async function reloadPromptSets(): Promise<void> {
 
   workTierAvailable.value = result.workTierAvailable
   resolvedSets.value = result.sets
+  translateListLoaded.value = true
   if (result.variables) variableNames.value = result.variables
   // Bộ đang chọn cho AI Translation có thể đã bị xoá/đổi tên ở nơi khác — đừng tiếp tục trỏ
   // vào một tên không còn giải được (xem khối 🔵 đầu tệp).
@@ -575,6 +582,8 @@ export function resetPromptSets(): void {
   workTierAvailable.value = false
   loading.value = false
   loadError.value = null
+  translateListLoaded.value = false
+  translateListError.value = null
   busy.value = false
   actionError.value = null
   actionWarnings.value = null

@@ -14,15 +14,27 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: () => Promise.reject(new Error('invoke is not expected here')),
 }))
 
+let omittedIdsForNextRead = new Set<number>()
+
 vi.mock('../../src/config/segment', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../src/config/segment')>()
-  return { ...actual, readOpenChapterSegments: readFixture, saveSegmentTargets: recordSave }
+  const readWithOmitted = async () => {
+    const result = await readFixture()
+    if (result.loaded !== null) {
+      result.loaded.segments = result.loaded.segments.map((s) =>
+        omittedIdsForNextRead.has(s.id) ? { ...s, is_omitted: true } : s,
+      )
+    }
+    return result
+  }
+  return { ...actual, readOpenChapterSegments: readWithOmitted, saveSegmentTargets: recordSave }
 })
 
 const STUBS = { PanelFrame: { template: '<div class="panel-frame"><slot /></div>' } }
 const LABELS = vi_json as Record<string, string>
 
 beforeEach(() => {
+  omittedIdsForNextRead = new Set()
   document.body.innerHTML = ''
   resetRecorder()
 })
@@ -74,6 +86,47 @@ describe('GridPanel.vue — trạng thái hàng nằm ở tên truy cập, khôn
     })
     expect(ruleClasses).toEqual(['rule-confirmed', 'rule-draft', null])
     expect((wrapper.element as unknown as Element).querySelector('.col-rule')?.getAttribute('aria-hidden')).toBe('true')
+
+    wrapper.unmount()
+  })
+
+  it('câu bỏ qua: tên truy cập nói "đã bỏ qua" dù đã xác nhận hay chưa dịch; câu thường giữ nhãn cũ', async () => {
+    omittedIdsForNextRead = new Set([11, 13])
+    const wrapper = await mountGrid()
+    const cells = Array.from((wrapper.element as unknown as Element).querySelectorAll<HTMLElement>('.col-tgt .cell-tgt'))
+
+    expect(cells[0].getAttribute('aria-label')).toBe(`Câu 1, ${LABELS['panel.grid.state_omitted']}`)
+    expect(cells[1].getAttribute('aria-label')).toBe(`Câu 2, ${LABELS['panel.grid.state_draft']}`)
+    expect(cells[2].getAttribute('aria-label')).toBe(`Câu 3, ${LABELS['panel.grid.state_omitted']}`)
+
+    wrapper.unmount()
+  })
+
+  it('câu bỏ qua có chữ chưa xác nhận: tên truy cập vẫn nói "đã bỏ qua"', async () => {
+    omittedIdsForNextRead = new Set([12])
+    const wrapper = await mountGrid()
+    const cells = Array.from((wrapper.element as unknown as Element).querySelectorAll<HTMLElement>('.col-tgt .cell-tgt'))
+
+    expect(cells[1].getAttribute('aria-label')).toBe(`Câu 2, ${LABELS['panel.grid.state_omitted']}`)
+    expect(cells[0].getAttribute('aria-label')).toBe(`Câu 1, ${LABELS['panel.grid.state_confirmed']}`)
+
+    wrapper.unmount()
+  })
+
+  it('câu bỏ qua đang có con trỏ: tên truy cập vẫn nói "đã bỏ qua", không "đang sửa"', async () => {
+    omittedIdsForNextRead = new Set([12])
+    const wrapper = await mountGrid()
+    const state = await import('../../src/panels/editorPanelState')
+    state.setEditorCaret(12)
+    await wrapper.vm.$nextTick()
+    const cells = Array.from((wrapper.element as unknown as Element).querySelectorAll<HTMLElement>('.col-tgt .cell-tgt'))
+
+    expect(cells[1].getAttribute('aria-label')).toBe(`Câu 2, ${LABELS['panel.grid.state_omitted']}`)
+
+    state.setEditorCaret(11)
+    await wrapper.vm.$nextTick()
+    const underCaret = Array.from((wrapper.element as unknown as Element).querySelectorAll<HTMLElement>('.col-tgt .cell-tgt'))
+    expect(underCaret[0].getAttribute('aria-label')).toBe(`Câu 1, ${LABELS['panel.grid.state_editing']}`)
 
     wrapper.unmount()
   })
