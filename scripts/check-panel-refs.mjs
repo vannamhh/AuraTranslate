@@ -395,6 +395,12 @@ const EXEMPT = new Map([
       'tầng đổi thật, không một chu kỳ cố định) bất kể có dọn ở đây hay không. Cùng loại "chỉ ' +
       'phiên" với `modeState.ts::mode`.',
   ],
+  [
+    'src/layout/lookupDrawerState.ts::drawerFocusReturnSuppressed',
+    'Cờ một lần "đổi chế độ đóng ngăn kéo, đừng trả tiêu điểm", đặt cùng lúc đóng `drawerOpen` ' +
+      'và bị watcher của `LookupDrawer.vue` đọc-rồi-xoá ngay lượt đóng đó. Cùng loại "chỉ phiên" ' +
+      'với `drawerOpen`; tệp không có hàm reset nào để đặt lại.',
+  ],
 
   // ── SỔ ĐĂNG KÝ phần tử DOM — Vue đã sở hữu vòng đời, đừng dựng chủ thứ hai ───────
   //

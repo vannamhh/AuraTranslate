@@ -481,6 +481,7 @@ export function resetDictSources(): void {
   sourcesSkipped.value = []
   disabled.value = new Set()
   attributionOpen.value = false
+  attributionFocusReturnSuppressed = false
   sourcesMenuOpen.value = false
   aimedCode = null
   aimedAttributionCode.value = null
