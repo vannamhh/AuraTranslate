@@ -136,10 +136,15 @@
   evidence: chưa xác minh (maybe-false, nếu đúng là medium); đọc lượt nightly e2e gần nhất cho spec này hoặc chạy riêng nó sẽ phân xử. Chủ: Amelia. Trỏ: `src/config/project.ts:917`.
   → 🔵 2026-12-05: đúng — lượt CI bấm tay 47380313186 (commit 88893167, nhánh tạm Thôi Xao) đỏ ở ca này: `expect(received).toBe(expected)`.
   → 🟡 2026-12-09 (Story 7) CSV nay lệch ở cả Giữ khối đoạn (`"甲。\n乙。",Mot hai`), ca xanh trên máy và đối chứng CSV cũ đỏ ở `unlinkedPresent`; còn lượt CI bấm tay trên `master`.
+  → ✅ ĐÃ ĐÓNG 2026-12-10 (Story 7) — lượt CI bấm tay 48340781237 (`27ce85da`): `story-12-6-import-preview` xanh trên runner macOS.
 - source_plan: `_bmad-output/backlog/story-ung-dung-mang-ten-va-mau-thoi-xao-plan.md`
   summary: Hai spec e2e đỏ vì mã nhập song ngữ đổi mà spec chưa theo: `story-12-14-tm-only-mine` gọi `preview_bilingual_import_from_file` thiếu khoá bắt buộc `paragraphBlocks` (37e3f5dd); ca đầu của `story-12-6-import-preview` và `story-6-25-import-entry` chờ câu "Chỉ tải đúng 3 link" mà d85703b9 đã bỏ (nhận chuỗi rỗng).
   evidence: lượt CI bấm tay 47380313186, macOS e2e đỏ đúng ba spec này; nightly gần nhất (45528821317, 2026-11-25, trước hai commit) không đỏ chúng; nhánh Thôi Xao chỉ đổi năm chuỗi `vi.json` không spec nào đọc. Chủ: Amelia. Trỏ: `e2e/specs/story-12-14-tm-only-mine.e2e.mjs:43`, `story-12-6-import-preview.e2e.mjs:185`.
   → 🟡 2026-12-09 (Story 7) spec 12-14 đã sửa ở `c758517d`; hai ca URL nay khẳng định không còn "Chỉ tải đúng", xanh trên máy, đối chứng trả câu hứa đỏ; còn lượt CI bấm tay trên `master`.
+  → ✅ ĐÃ ĐÓNG 2026-12-10 (Story 7) — lượt CI bấm tay 48340781237 (`27ce85da`): `story-12-14-tm-only-mine`, `story-12-6-import-preview`, `story-6-25-import-entry` cùng xanh trên runner macOS.
+- source_plan: `_bmad-output/backlog/story-ba-ca-e2e-nhap-xanh-lai-plan.md`
+  summary: Lượt CI bấm tay 48340781237 (`27ce85da`) đỏ ở hai spec ngoài Story 7: `story-13-9-chieu-cao-hang-va-icon` ca layout switch (lệch 3,5 px, trần 0,5) vì `49b5275d` chủ ý canh giữa icon `ui-seg--nav` mà spec còn đòi đáy trên baseline; `segment-backspace-merge` AC7 `Mod`+click không đặt chỗ cắt sau 10 s, chưa rõ nguyên nhân.
+  evidence: cả hai xanh ở run 47380313186 (`88893167`); AC7 có thể là hồi quy thật nên chưa được sửa spec; trên máy Ice mọi spec qua `openWorkspaceWithWork` không mount (URL `tauri://localhost`) nên chưa tái hiện. Chủ: Ice. Trỏ: `e2e/specs/story-13-9-chieu-cao-hang-va-icon.e2e.mjs:333`, `e2e/specs/segment-backspace-merge.e2e.mjs:246`.
 
 ## Deferred from: Story 11-10 CI Windows và Defender (2026-12-08)
 
