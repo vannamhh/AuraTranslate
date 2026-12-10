@@ -69,7 +69,7 @@ import {
 // ⚠️ Import ở ĐÂY, không ở `src/commands/index.ts`: tệp đó phải nạp được bằng Node thuần
 // để Kiểm C/D/E của `npm run check:commands` chạy trên chính bộ command của sản phẩm. Cùng
 // cửa mà `setMode` và `bindings` đã đi qua từ Story 1.6 / 1.8.
-import { applyPreset, panelRing, togglePanel } from './layout/dockController'
+import { applyPreset, panelRing, revealPanelTab, togglePanel } from './layout/dockController'
 import { panelHeadersShown, setPanelHeadersShown } from './layout/panelHeadersState'
 // ── Story 4.12, Phase 3a — ngăn kéo Tra cứu (Decision 2) ────────────────────────────
 //
@@ -827,6 +827,7 @@ async function boot(): Promise<void> {
       selectSourceTab,
       toggleHanVietView,
       runLookup,
+      revealPanelTab,
       // Story 2.5 — xác nhận segment (FR24 · AD-31). ⚠️ Cổng này đi qua
       // `confirmCurrentSegment`, KHÔNG thẳng `confirmSegment` của `config/segment.ts`:
       // vế (c) của AD-35 (*flush xong rồi mới ghi trạng thái*) sống trong hàm đó, và một

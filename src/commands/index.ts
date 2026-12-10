@@ -545,6 +545,8 @@ export type CommandDeps = {
    * state cập nhật qua `ref` module-level).
    */
   runLookup?: (query: string) => void
+  /** Brings the Lookup tab to the front of its group; the lookup still runs when this port is absent. */
+  revealPanelTab?: (panelId: string) => boolean
   /**
    * 🔴 Chỗ lấy vùng chọn — **Quyết định #1a, ranh giới với Story 1.18**. Đây **không**
    * phải hợp đồng vùng chọn dùng chung cho ba panel (đó là Story 1.18); nó là một dep
@@ -3285,6 +3287,7 @@ function registerAll(target: Registry, deps: CommandDeps): void {
       }
       const text = deps.currentSelection()
       if (text.trim() === '') return
+      deps.revealPanelTab?.('panel.lookup')
       deps.runLookup(text)
     },
   })

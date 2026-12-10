@@ -52,6 +52,8 @@ export type DockController = {
    */
   visiblePanelsInLayoutOrder(): readonly string[]
   activePanelId(): string | null
+  /** Makes a visible panel the shown tab of its group without activating the group or moving focus. */
+  revealPanelTab(panelId: string): boolean
   /** The layout as it would be persisted now, or `null` when it cannot be serialised. */
   currentLayoutJson(): string | null
   /** Applies a layout JSON saved earlier (a user preset). */
@@ -134,6 +136,12 @@ export function panelRing(): readonly string[] {
   if (suspended) return REVIEW_RING
   if (live === null) return []
   return live.visiblePanelsInLayoutOrder()
+}
+
+/** Silent when no Workspace dock is live: a lookup from Reading Mode reaches here too. */
+export function revealPanelTab(panelId: string): boolean {
+  if (suspended || live === null) return false
+  return live.revealPanelTab(panelId)
 }
 
 /** The live layout as JSON for saving a user preset; `null` when no dock is live (or while Review Mode hides it). */
