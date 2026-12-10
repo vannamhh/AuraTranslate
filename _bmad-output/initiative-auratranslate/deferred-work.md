@@ -148,6 +148,10 @@
   → 🟡 2026-12-10 (Story 7) vế 13-9 KHÔNG LÀM theo quyết định Ice: header cố ý canh logo theo baseline với các nút, ca layout switch bị gỡ khỏi spec; còn vế AC7 của `segment-backspace-merge`. Chủ: Ice.
   → 🔵 2026-12-10: thêm một vế chỉ lộ trên máy có từ điển (CI bỏ qua ca này): `story-13-9` ca `.lookup-collapse` đỏ, chevron dời ngang 163–333 px khi thu gọn nguồn; đỏ cả trước khi bỏ bóng panel (b860edc2) nên không do lượt đó. Chủ: Ice.
   → 🟡 2026-12-10 (Story 7) vế AC7: chẩn đoán run 48464781889 cho thấy điểm bấm rơi vào nửa trái chữ đầu (offset 0) vì text node đầu của ô trên runner dài một chữ; spec nay nhắm chữ thứ ba qua mọi text node, xanh trên máy; còn lượt CI xác nhận. Chủ: Ice.
+  → ✅ ĐÃ ĐÓNG 2026-12-10 (Story 7) — lượt CI bấm tay 48473275541 (`779e9242`): job e2e macOS xanh 97/97, gồm `segment-backspace-merge` và `story-13-9`; vế `.lookup-collapse` chỉ lộ trên máy có từ điển còn ở dòng 🔵 phía trên và chuyển sang mục riêng.
+- source_plan: `_bmad-output/backlog/story-ba-ca-e2e-nhap-xanh-lai-plan.md`
+  summary: `story-13-9` ca `.lookup-collapse` đỏ trên máy có từ điển: chevron dời ngang 163–333 px khi thu gọn nguồn; CI bỏ qua ca này vì runner không có từ điển nên chưa cổng nào thấy.
+  evidence: đo trên máy Ice 2026-12-10, đỏ cả với CSS trước `b860edc2`. Chủ: Ice. Trỏ: `e2e/specs/story-13-9-chieu-cao-hang-va-icon.e2e.mjs:360`.
 - source_plan: `_bmad-output/backlog/story-ba-ca-e2e-nhap-xanh-lai-plan.md`
   summary: `Mod`+click ở đầu câu nguyên văn (offset 0) ghi một chỗ cắt chờ (`data-cut-count` = 1) mà lưới không vẽ dấu nào, nên người dùng không thấy gì mà trạng thái đã đổi.
   evidence: đo trên máy 2026-12-10 trong spec `segment-backspace-merge` (bấm tại 81,134 ⇒ `dauCat` 0, `oCoDauCat` 1). Chưa xét `⌘/` làm gì với chỗ cắt ở 0. Chủ: Ice. Trỏ: `src/panels/GridPanel.vue::onSourceCellMouseUp`.

@@ -40,6 +40,7 @@ Oneshot vì chỉ sửa hai tệp spec e2e, ước ~30 dòng. Trỏ: `e2e/specs/
 - REQ-06 chưa đạt: lượt CI bấm tay 48340781237 trên `27ce85da` có `story-12-6`, `story-6-25` và `story-12-14-tm-only-mine` xanh, nhưng job e2e macOS đỏ ở hai spec ngoài story (95/97). `story-13-9` (ca layout switch, lệch 3,5 px > 0,5) đỏ vì `49b5275d` chủ ý canh giữa icon `ui-seg--nav` mà spec vẫn đòi đáy trên baseline. `segment-backspace-merge` AC7 (`Mod`+click không đặt chỗ cắt) chưa rõ nguyên nhân: không commit nào từ lượt xanh trước chạm mã bấm-cắt. Trên máy mọi spec qua `openWorkspaceWithWork` (cả `grid-blocks` xanh trên CI) không mount được, nên AC7 chưa tái hiện được tại chỗ.
 - 2026-12-10 (Ice): bỏ kiểm bố cục header vì logo cố ý canh baseline với các nút. Ca layout switch của `story-13-9` bị gỡ hẳn; các ca header khác (13-3, 13-4) xanh trên CI nên giữ. Chưa chạy lại 13-9 tại chỗ vì bàn đo trên máy không mount được Workspace.
 - AC7: lượt CI 48464781889 (`7f0c633f`) xanh 96/97, 13-9 xanh; chẩn đoán cho thấy điểm bấm và caret ở trong ô (tầng `short`, 1280×860) nhưng x=81 thay vì 98 trên máy — text node đầu của ô trên runner chỉ dài một chữ, nên 30% chiều rộng rơi vào offset 0 và chỗ cắt ở đầu câu không vẽ dấu. Spec nay nhắm nửa trái chữ thứ ba, đếm qua mọi text node. Vì sao mảnh đầu trên runner ngắn hơn thì chưa rõ (dời `target/debug/dict` không tái hiện).
+- REQ-06 đạt: lượt CI bấm tay 48473275541 trên `779e9242` (master), job e2e macOS xanh 97/97 spec.
 
 ## Review Triage Log
 
