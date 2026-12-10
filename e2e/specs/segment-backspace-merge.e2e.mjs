@@ -172,11 +172,10 @@ describe('Backspace ở đầu ô không gộp câu, trong WKWebView thật', ()
     const id = truoc.hang[0].id
 
     /**
-     * Bắn `soLan` lượt `mouseup` vào **giữa chữ của dòng đầu**, có hoặc không có `Mod`.
+     * Bắn `soLan` lượt `mouseup` vào nửa trái **chữ thứ ba** của câu, có hoặc không có `Mod`.
      *
-     * ⚠️ Hộp của **dòng đầu** (`getClientRects()[0]`), không hộp gộp — bài học của 2.8:
-     * `getBoundingClientRect()` trả **hợp** của mọi dòng khi văn bản xuống dòng, nên "30 %
-     * chiều rộng, giữa chiều cao" rơi vào **dòng thứ hai, sau chữ cuối**.
+     * ⚠️ Đếm chữ qua mọi text node của ô: ô chia thành mảnh theo từ điển, nên text node đầu
+     * dài một chữ khi máy không có từ điển (runner CI) và điểm bấm rơi vào offset 0.
      *
      * ⚠️ `metaKey` viết thẳng vì runner **LÀ macOS**. Vế lái-hai-nền-tảng nằm ở
      * `hasPrimaryModifier` và có `tests/frontend/editorSourceCutGesture.test.ts` phủ cả hai
@@ -187,14 +186,18 @@ describe('Backspace ở đầu ô không gộp câu, trong WKWebView thật', ()
         (sid, mod, lan) => {
           const cell = document.querySelector(`[data-col="src"][data-segment-id="${sid}"]`)
           const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
+          let truoc = 2
           let node = walker.nextNode()
-          while (node !== null && node.data.length === 0) node = walker.nextNode()
-          if (node === null) return { ok: false, lyDo: 'o nguyen van khong co text node nao' }
+          while (node !== null && node.data.length <= truoc) {
+            truoc -= node.data.length
+            node = walker.nextNode()
+          }
+          if (node === null) return { ok: false, lyDo: 'o nguyen van khong du ba ky tu' }
           const range = document.createRange()
-          range.selectNodeContents(node)
-          const rects = range.getClientRects()
-          const r = rects.length > 0 ? rects[0] : range.getBoundingClientRect()
-          const x = Math.round(r.x + r.width * 0.3)
+          range.setStart(node, truoc)
+          range.setEnd(node, truoc + 1)
+          const r = range.getBoundingClientRect()
+          const x = Math.round(r.x + r.width * 0.25)
           const y = Math.round(r.y + r.height / 2)
           for (let i = 0; i < lan; i++) {
             cell.dispatchEvent(
