@@ -167,3 +167,9 @@
   summary: Xác nhận nhanh nhiều câu: hiện mỗi lần xác nhận chỉ ký một câu rồi đưa con trỏ sang câu liền sau, kể cả câu đã ký (`src/panels/editorPanelState.ts::confirmCurrentSegmentUnguarded`); chưa chọn giữa "xác nhận rồi nhảy tới câu chưa xác nhận" và "xác nhận cả loạt".
   evidence: Ice nêu 2026-12-11 cùng lượt với phím tắt trong ô bản dịch; tách ra theo lời Ice, làm phím tắt trước. Chủ: Ice.
   → ✅ ĐÃ ĐÓNG 2026-12-11 — Ice chọn "xác nhận rồi tới câu chưa xác nhận" thay vì xác nhận cả loạt; con trỏ nay tới câu chưa xác nhận kế tiếp sau mỗi lượt ký. Trỏ: `plan-xac-nhan-roi-toi-cau-chua-xac-nhan.md`.
+
+## Deferred from: build xuống dòng thừa cuối câu dịch (2026-12-11)
+
+- source_plan: `_bmad-output/initiative-auratranslate/plan-xuong-dong-thua-cuoi-cau-dich.md`
+  summary: Chỉ trên Windows: câu có Enter thừa ở cuối (`A\n\n`, hai dòng), xoá dòng thừa rồi xác nhận thì hàng co giãn lên xuống, Ice nghi do cuộn; macOS không bị.
+  evidence: chưa tái hiện được: Playwright Chromium 1255 và WebKit 2388 cho cùng chuỗi `textContent`, chiều cao ô và `scrollTop` qua Enter, Backspace và chuyển tiêu điểm xuống câu dưới; lưới có `scrollbar-gutter: stable`. Cần vệt Performance lấy qua cổng 9222 trên máy ảo Windows. Chủ: Ice.

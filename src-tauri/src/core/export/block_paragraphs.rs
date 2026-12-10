@@ -96,7 +96,7 @@ impl ColumnBuilder {
     }
 }
 
-pub(super) fn target_pieces(text: &str) -> Vec<&str> {
+pub fn target_pieces(text: &str) -> Vec<&str> {
     text.split('\n')
         .map(|piece| piece.trim_matches(BLANK_CHARS))
         .filter(|piece| !is_blank(piece))

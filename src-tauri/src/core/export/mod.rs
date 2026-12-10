@@ -43,7 +43,7 @@ pub use alignment::{
 pub use attribution::{Attribution, ChapterOrigin, attribution_lines};
 pub use block_paragraphs::{
     BlockParagraph, ChapterBlock, LoadedBlocks, UNTRANSLATED_SQL, is_untranslated,
-    load_chapter_blocks,
+    load_chapter_blocks, target_pieces,
 };
 pub use copy_text::{CopyText, render_copy};
 pub use docx_block::write_one_block_docx;

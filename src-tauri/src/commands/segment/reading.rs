@@ -187,7 +187,7 @@ fn reading_blocks(
             current.push(ReadingSegment {
                 id: s.id,
                 source_text: s.source_text.clone(),
-                target_text: s.target_text.clone(),
+                target_text: crate::core::export::target_pieces(&s.target_text).join("\n"),
                 is_confirmed: s.status == SEGMENT_STATUS_CONFIRMED,
                 is_marked: marked_ids.contains(&s.id),
             });
