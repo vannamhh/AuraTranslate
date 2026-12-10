@@ -122,6 +122,15 @@ describe('thư viện prompt — thẻ chỉ dẫn Proofreader (9-15)', () => {
     wrapper.unmount()
   })
 
+  it('R6: tab Chỉ dẫn Proofreader ⇒ thanh thao tác không có Thêm từ mẫu, vẫn có Nhập từ file', async () => {
+    const { wrapper } = await openOverlay()
+    expect(wrapper.find('.pl-tools [data-prompt-template-open]').exists()).toBe(true)
+    await toProofreadTab(wrapper)
+    expect(wrapper.find('.pl-tools [data-prompt-template-open]').exists()).toBe(false)
+    expect(wrapper.find('.pl-tools [data-prompt-import-open]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   it('thân chứa marker: không chip biến, không tô, không cảnh báo', async () => {
     const { wrapper } = await openOverlay()
     await toProofreadTab(wrapper)

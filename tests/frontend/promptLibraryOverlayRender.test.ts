@@ -185,9 +185,6 @@ describe('PromptLibraryOverlay.vue — dựng thật (Story 4.4)', () => {
     const wrapper = mount(PromptLibraryOverlay, { attachTo: document.body })
     await wrapper.vm.$nextTick()
 
-    // `.pl-row-form` gồm hàng Toàn cục THẬT (duy nhất) rồi form "Bộ mới" — không hàng Tác
-    // phẩm nào ở ca này. `.trigger('submit')` là đúng sự kiện DOM mà Enter trên nút focus
-    // phát ra — không một `.trigger('click')` nào trong toàn tệp này.
     await wrapper.findAll('.pl-row-form')[0].trigger('submit')
     await wrapper.vm.$nextTick()
 
@@ -208,8 +205,7 @@ describe('PromptLibraryOverlay.vue — dựng thật (Story 4.4)', () => {
     const wrapper = mount(PromptLibraryOverlay, { attachTo: document.body })
     await wrapper.vm.$nextTick()
 
-    // Form "Bộ mới" là CUỐI trong `.pl-row-form` — ở ca này là DUY NHẤT (0 hàng thật).
-    await wrapper.find('.pl-row-form').trigger('submit')
+    await wrapper.find('.pl-tool-form:has(.pl-row-new)').trigger('submit')
     await wrapper.vm.$nextTick()
     expect(wrapper.find('.pl-create-form').exists()).toBe(true)
 
@@ -250,7 +246,7 @@ describe('PromptLibraryOverlay.vue — dựng thật (Story 4.4)', () => {
     const wrapper = mount(PromptLibraryOverlay, { attachTo: document.body })
     await wrapper.vm.$nextTick()
 
-    await wrapper.find('.pl-row-form').trigger('submit')
+    await wrapper.find('.pl-tool-form:has(.pl-row-new)').trigger('submit')
     await wrapper.vm.$nextTick()
     expect(wrapper.find('.pl-create-form').exists()).toBe(true)
 
@@ -762,6 +758,24 @@ describe('PromptLibraryOverlay.vue — phạm vi, Đang dùng, nhãn biến, tô
     const { wrapper, openImport } = await openLibrary([row()])
     await wrapper.get('[data-prompt-import-open]').trigger('submit')
     expect(openImport).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('thanh thao tác đứng đầu cột: Nhập từ file trước Thêm từ mẫu trước Bộ mới, trước mọi hàng bộ', async () => {
+    const { wrapper } = await openLibrary([row()])
+    const tools = wrapper.get('.pl-tools')
+    const order = tools.findAll('button').map((b) =>
+      b.attributes('data-prompt-import-open') !== undefined
+        ? 'import'
+        : b.attributes('data-prompt-template-open') !== undefined
+          ? 'template'
+          : b.classes().includes('pl-row-new')
+            ? 'new'
+            : 'export',
+    )
+    expect(order).toEqual(['import', 'template', 'new', 'export'])
+    const nav = wrapper.get('nav.pl-list').element
+    expect(nav.firstElementChild).toBe(tools.element)
     wrapper.unmount()
   })
 

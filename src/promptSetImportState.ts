@@ -43,8 +43,8 @@ const preview = ref<PromptSetImportPreview | null>(null)
  * (đặt lại mỗi lượt mở mới, xem [`openPromptImportPreviewOverlay`]). */
 const selectedTier = ref<PromptSetTier>('global')
 /** Quyết định va chạm hiện tại — MỘT bộ, MỘT quyết định (khác Glossary, nơi đó là một bản đồ
- * theo `source_term`). `'keep_mine'` mặc định (§Always). */
-const decision = ref<PromptSetConflictDecision>('keep_mine')
+ * theo `source_term`). `'take_theirs'` mặc định (§Always). */
+const decision = ref<PromptSetConflictDecision>('take_theirs')
 const confirming = ref(false)
 const confirmError = ref<IpcError | null>(null)
 const confirmedOutcome = ref<'inserted' | 'updated' | 'skipped' | null>(null)
@@ -103,7 +103,7 @@ export async function openPromptImportPreviewOverlay(): Promise<void> {
   confirmError.value = null
   confirmedOutcome.value = null
   confirmedKind.value = null
-  decision.value = 'keep_mine'
+  decision.value = 'take_theirs'
 
   const result = await openPromptImportPreview()
   if (mySequence !== sequence) return
@@ -191,7 +191,7 @@ export function resetPromptImport(): void {
   loadError.value = null
   preview.value = null
   selectedTier.value = 'global'
-  decision.value = 'keep_mine'
+  decision.value = 'take_theirs'
   confirming.value = false
   confirmError.value = null
   confirmedOutcome.value = null

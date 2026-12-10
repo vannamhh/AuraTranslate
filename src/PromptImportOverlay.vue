@@ -216,19 +216,19 @@ function onDecisionChange(decision: PromptSetConflictDecision, event: Event): vo
                 <input
                   type="radio"
                   name="pi-decision"
-                  :checked="promptImportDecision === 'keep_mine'"
-                  @change="onDecisionChange('keep_mine', $event)"
+                  :checked="promptImportDecision === 'take_theirs'"
+                  @change="onDecisionChange('take_theirs', $event)"
                 />
-                {{ t('prompt.import.keep_mine') }}
+                {{ t('prompt.import.take_theirs') }}
               </label>
               <label class="pi-radio-label ui-check">
                 <input
                   type="radio"
                   name="pi-decision"
-                  :checked="promptImportDecision === 'take_theirs'"
-                  @change="onDecisionChange('take_theirs', $event)"
+                  :checked="promptImportDecision === 'keep_mine'"
+                  @change="onDecisionChange('keep_mine', $event)"
                 />
-                {{ t('prompt.import.take_theirs') }}
+                {{ t('prompt.import.keep_mine') }}
               </label>
             </div>
           </template>

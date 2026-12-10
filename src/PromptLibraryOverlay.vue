@@ -662,6 +662,17 @@ async function onExportSelected(): Promise<void> {
 const DUPLICATE_ATTEMPTS = 20
 
 const exportPicked = ref<string[]>([])
+const exportManyOpen = ref(false)
+
+function onOpenExportMany(): void {
+  exportManyOpen.value = true
+}
+
+function onCloseExportMany(): void {
+  exportManyOpen.value = false
+  exportPicked.value = []
+  clearPromptSetActionFeedback()
+}
 
 function exportKey(row: { tier: PromptSetTier; id: number }): string {
   return `${row.tier}:${row.id}`
@@ -864,87 +875,107 @@ function onEscape(): void {
       </section>
       <div class="pl-cols">
         <nav class="pl-list" aria-label="prompt-library-list">
+          <div class="pl-tools">
+            <form class="pl-tool-form" @submit.prevent="dispatch('prompt.import.open')">
+              <button type="submit" class="pl-row-import ui-btn ui-btn--quiet" data-prompt-import-open>
+                {{ t('prompt.library.import_button') }}
+              </button>
+            </form>
+            <form v-if="!isProofread" class="pl-tool-form" @submit.prevent="onOpenTemplates">
+              <button type="submit" class="pl-row-import ui-btn ui-btn--quiet" data-prompt-template-open>
+                {{ t('prompt.library.template_open') }}
+              </button>
+            </form>
+            <form class="pl-tool-form" @submit.prevent="onOpenCreate">
+              <button type="submit" class="pl-row-new ui-btn ui-btn--quiet">{{ t('prompt.library.new_set') }}</button>
+            </form>
+            <form v-if="activeSets.length > 0 && !exportManyOpen" class="pl-tool-form" @submit.prevent="onOpenExportMany">
+              <button type="submit" class="pl-row-import ui-btn ui-btn--quiet" data-prompt-export-many-open>
+                {{ t('prompt.library.export_many_open') }}
+              </button>
+            </form>
+          </div>
+          <p v-if="importOutcomeKey !== null" class="pl-status" role="status">{{ t(importOutcomeKey) }}</p>
+
+          <div class="pl-list-body">
           <p v-if="activeSets.length === 0" class="pl-group-empty">{{ t('prompt.library.empty') }}</p>
-          <h3 v-if="scope !== 'global'" class="pl-group-h">{{ t('prompt.library.group_work') }}</h3>
-          <p v-if="scope !== 'global' && workRows.length === 0 && activeSets.length > 0" class="pl-group-empty">{{ t('prompt.library.group_work_empty') }}</p>
-          <form v-for="row in scope === 'global' ? [] : workRows" :key="row.key" class="pl-row-form" @submit.prevent="selectRow(row)">
-            <button type="submit" class="pl-row" :class="{ 'pl-row-on': isCurrent(row) }" :aria-current="isCurrent(row) ? 'true' : undefined">
-              <!-- aura-allow-text: DỮ LIỆU (tên bộ do người dùng đặt). -->
-              <span class="pl-row-name">{{ row.name }}</span>
-              <span v-if="isInUse(row)" class="pl-badge">{{ t('prompt.library.in_use_badge') }}</span>
-              <span v-if="row.shadowsGlobal" class="pl-badge pl-badge-info">{{ t('prompt.library.shadows_badge') }}</span>
-            </button>
-          </form>
 
-          <h3 v-if="scope !== 'work'" class="pl-group-h">{{ t('prompt.library.group_global') }}</h3>
-          <p v-if="scope !== 'work' && globalRows.length === 0 && activeSets.length > 0" class="pl-group-empty">{{ t('prompt.library.group_global_empty') }}</p>
-          <!--
-            🔵 SỬA Story 4.5, Quyết định #3 — hàng Global bị che nay CHỌN ĐƯỢC (mang `shadowed_id`
-            thật), nên nó dùng CHUNG một `<form>` với mọi hàng Global khác thay vì một `<div>`
-            chỉ-hiển-thị riêng. `isShadowedDisplay` chỉ còn quyết định lớp CSS/huy hiệu.
-          -->
-          <form v-for="row in scope === 'work' ? [] : globalRows" :key="row.key" class="pl-row-form" @submit.prevent="selectRow(row)">
-            <button
-              type="submit"
-              class="pl-row"
-              :class="{ 'pl-row-on': isCurrent(row), 'pl-row-shadowed': row.isShadowedDisplay }"
-              :aria-current="isCurrent(row) ? 'true' : undefined"
-            >
-              <!-- aura-allow-text: DỮ LIỆU (tên bộ do người dùng đặt). -->
-              <span class="pl-row-name">{{ row.name }}</span>
-              <span v-if="isInUse(row)" class="pl-badge">{{ t('prompt.library.in_use_badge') }}</span>
-              <span v-if="row.isShadowedDisplay" class="pl-badge pl-badge-shadowed">{{ t('prompt.library.shadowed_badge') }}</span>
-            </button>
-          </form>
-
+          <template v-if="exportManyOpen && activeSets.length > 0">
           <form
-            v-if="activeSets.length > 0"
             class="pl-export-many"
+            data-prompt-export-many
             @submit.prevent="onExportPicked"
           >
             <fieldset class="pl-export-set">
-            <legend class="pl-group-h">{{ t('prompt.library.export_many_title') }}</legend>
-            <label v-for="row in [...workRows, ...globalRows]" :key="'x' + row.key" class="pl-radio-label ui-check">
-              <input
-                type="checkbox"
-                :checked="exportPicked.includes(exportKey(row))"
-                @change="onTogglePickedForExport(row, $event)"
-              />
-              <!-- aura-allow-text: DỮ LIỆU (tên bộ do người dùng đặt). -->
-              <span>{{ row.name }}</span>
-              <span class="pl-badge">{{ t(row.tier === 'work' ? 'prompt.library.tier_work' : 'prompt.library.tier_global') }}</span>
-            </label>
+              <legend class="pl-group-h">{{ t('prompt.library.export_many_title') }}</legend>
+              <label v-for="row in [...workRows, ...globalRows]" :key="'x' + row.key" class="pl-radio-label ui-check">
+                <input
+                  type="checkbox"
+                  :checked="exportPicked.includes(exportKey(row))"
+                  @change="onTogglePickedForExport(row, $event)"
+                />
+                <!-- aura-allow-text: DỮ LIỆU (tên bộ do người dùng đặt). -->
+                <span>{{ row.name }}</span>
+                <span class="pl-badge">{{ t(row.tier === 'work' ? 'prompt.library.tier_work' : 'prompt.library.tier_global') }}</span>
+              </label>
             </fieldset>
-            <button type="submit" class="pl-act ui-btn" :disabled="promptSetExchangeBusy || pickedRows.length === 0">
-              {{ t('prompt.library.export_many_button', { count: String(pickedRows.length) }) }}
-            </button>
-            <p v-if="promptSetExportManyError !== null" class="pl-status pl-alert" role="alert">
-              <!-- aura-allow-text: KẾT QUẢ của `tError()`. -->
-              {{ tError(promptSetExportManyError) }}
-            </p>
-            <ul v-if="promptSetExportFiles !== null" class="pl-export-files" role="status">
-              <li v-for="file in promptSetExportFiles" :key="exportKey(file)">
-                <!-- aura-allow-text: DỮ LIỆU (tên tệp/tên bộ) và KẾT QUẢ của `tError()`. -->
-                <span v-if="file.error === null">{{ t('prompt.library.export_many_file_done', { name: exportFileLabel(file), file: file.file_name ?? '' }) }}</span>
-                <span v-else class="pl-alert">{{ t('prompt.library.export_many_file_failed', { name: exportFileLabel(file), reason: tError(file.error) }) }}</span>
-              </li>
-            </ul>
+            <div class="pl-export-foot">
+              <button type="submit" class="pl-act ui-btn" :disabled="promptSetExchangeBusy || pickedRows.length === 0">
+                {{ t('prompt.library.export_many_button', { count: String(pickedRows.length) }) }}
+              </button>
+              <button type="submit" form="pl-export-many-close" class="pl-act ui-btn ui-btn--quiet" data-prompt-export-many-close>
+                {{ t('prompt.library.export_many_close') }}
+              </button>
+              <p v-if="promptSetExportManyError !== null" class="pl-status pl-alert" role="alert">
+                <!-- aura-allow-text: KẾT QUẢ của `tError()`. -->
+                {{ tError(promptSetExportManyError) }}
+              </p>
+              <ul v-if="promptSetExportFiles !== null" class="pl-export-files" role="status">
+                <li v-for="file in promptSetExportFiles" :key="exportKey(file)">
+                  <!-- aura-allow-text: DỮ LIỆU (tên tệp/tên bộ) và KẾT QUẢ của `tError()`. -->
+                  <span v-if="file.error === null">{{ t('prompt.library.export_many_file_done', { name: exportFileLabel(file), file: file.file_name ?? '' }) }}</span>
+                  <span v-else class="pl-alert">{{ t('prompt.library.export_many_file_failed', { name: exportFileLabel(file), reason: tError(file.error) }) }}</span>
+                </li>
+              </ul>
+            </div>
           </form>
+          <form id="pl-export-many-close" @submit.prevent="onCloseExportMany"></form>
+          </template>
 
-          <form class="pl-row-form" @submit.prevent="onOpenCreate">
-            <button type="submit" class="pl-row-new ui-btn ui-btn--quiet">{{ t('prompt.library.new_set') }}</button>
-          </form>
-          <form v-if="!isProofread" class="pl-row-form" @submit.prevent="onOpenTemplates">
-            <button type="submit" class="pl-row-import ui-btn ui-btn--quiet" data-prompt-template-open>
-              {{ t('prompt.library.template_open') }}
-            </button>
-          </form>
-          <form class="pl-row-form" @submit.prevent="dispatch('prompt.import.open')">
-            <button type="submit" class="pl-row-import ui-btn ui-btn--quiet" data-prompt-import-open>
-              {{ t('prompt.library.import_button') }}
-            </button>
-          </form>
-          <p v-if="importOutcomeKey !== null" class="pl-status" role="status">{{ t(importOutcomeKey) }}</p>
+          <template v-else>
+            <h3 v-if="scope !== 'global'" class="pl-group-h">{{ t('prompt.library.group_work') }}</h3>
+            <p v-if="scope !== 'global' && workRows.length === 0 && activeSets.length > 0" class="pl-group-empty">{{ t('prompt.library.group_work_empty') }}</p>
+            <form v-for="row in scope === 'global' ? [] : workRows" :key="row.key" class="pl-row-form" @submit.prevent="selectRow(row)">
+              <button type="submit" class="pl-row" :class="{ 'pl-row-on': isCurrent(row) }" :aria-current="isCurrent(row) ? 'true' : undefined">
+                <!-- aura-allow-text: DỮ LIỆU (tên bộ do người dùng đặt). -->
+                <span class="pl-row-name">{{ row.name }}</span>
+                <span v-if="isInUse(row)" class="pl-badge">{{ t('prompt.library.in_use_badge') }}</span>
+                <span v-if="row.shadowsGlobal" class="pl-badge pl-badge-info">{{ t('prompt.library.shadows_badge') }}</span>
+              </button>
+            </form>
+
+            <h3 v-if="scope !== 'work'" class="pl-group-h">{{ t('prompt.library.group_global') }}</h3>
+            <p v-if="scope !== 'work' && globalRows.length === 0 && activeSets.length > 0" class="pl-group-empty">{{ t('prompt.library.group_global_empty') }}</p>
+            <!--
+              🔵 SỬA Story 4.5, Quyết định #3 — hàng Global bị che nay CHỌN ĐƯỢC (mang `shadowed_id`
+              thật), nên nó dùng CHUNG một `<form>` với mọi hàng Global khác thay vì một `<div>`
+              chỉ-hiển-thị riêng. `isShadowedDisplay` chỉ còn quyết định lớp CSS/huy hiệu.
+            -->
+            <form v-for="row in scope === 'work' ? [] : globalRows" :key="row.key" class="pl-row-form" @submit.prevent="selectRow(row)">
+              <button
+                type="submit"
+                class="pl-row"
+                :class="{ 'pl-row-on': isCurrent(row), 'pl-row-shadowed': row.isShadowedDisplay }"
+                :aria-current="isCurrent(row) ? 'true' : undefined"
+              >
+                <!-- aura-allow-text: DỮ LIỆU (tên bộ do người dùng đặt). -->
+                <span class="pl-row-name">{{ row.name }}</span>
+                <span v-if="isInUse(row)" class="pl-badge">{{ t('prompt.library.in_use_badge') }}</span>
+                <span v-if="row.isShadowedDisplay" class="pl-badge pl-badge-shadowed">{{ t('prompt.library.shadowed_badge') }}</span>
+              </button>
+            </form>
+          </template>
+          </div>
         </nav>
 
         <div class="pl-ed">
@@ -1186,6 +1217,25 @@ function onEscape(): void {
   display: flex;
   flex-direction: column;
   gap: calc(var(--space-unit) * 1);
+  min-height: 0;
+}
+
+.pl-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--space-unit) * 1);
+}
+
+.pl-tools .ui-btn {
+  width: 100%;
+}
+
+.pl-list-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-unit) * 1);
+  flex: 1;
+  min-height: 0;
   overflow-y: auto; /* aura-allow-scroll: cột đứng cạnh .pl-ed, mỗi cột tự cuộn, không lồng. */
 }
 
@@ -1209,7 +1259,8 @@ function onEscape(): void {
   color: var(--color-on-surface-variant);
 }
 
-.pl-row-form {
+.pl-row-form,
+.pl-tool-form {
   margin: 0;
 }
 
@@ -1509,7 +1560,17 @@ function onEscape(): void {
   display: flex;
   flex-direction: column;
   gap: calc(var(--space-unit) * 1);
-  margin: calc(var(--space-unit) * 2) 0;
+  margin: 0;
+}
+
+.pl-export-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-unit) * 1);
+  padding: calc(var(--space-unit) * 1) 0;
+  background: var(--color-surface);
 }
 
 .pl-export-set {

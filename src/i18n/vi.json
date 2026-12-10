@@ -355,6 +355,8 @@
   "prompt.library.select_hint": "Chọn một bộ ở danh sách bên trái, hoặc tạo một bộ mới.",
   "prompt.library.export_button": "Xuất ra file",
   "prompt.library.export_many_title": "Xuất nhiều bộ vào một thư mục",
+  "prompt.library.export_many_open": "Xuất nhiều bộ",
+  "prompt.library.export_many_close": "Xong",
   "prompt.library.export_many_button": "Xuất {count} bộ đã chọn",
   "prompt.library.export_many_file_done": "{name} — đã ghi {file}",
   "prompt.library.export_many_file_failed": "{name} — không ghi được: {reason}",

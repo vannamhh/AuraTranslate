@@ -140,7 +140,7 @@ describe('PromptImportOverlay.vue — vẽ từ mô hình, chọn tầng và quy
     wrapper.unmount()
   })
 
-  it('va chạm tên (conflict) hiện cả hai thân và một radiogroup quyết định, mặc định giữ của tôi', async () => {
+  it('va chạm tên (conflict) hiện cả hai thân và một radiogroup quyết định, mặc định lấy của file', async () => {
     const state = await freshState()
     openPreviewMock.mockResolvedValue({
       outcome: 'loaded',
@@ -155,10 +155,10 @@ describe('PromptImportOverlay.vue — vẽ từ mô hình, chọn tầng và quy
     expect(wrapper.text()).toContain('than dang co')
     const decisionRadios = wrapper.findAll('input[type="radio"][name="pi-decision"]')
     expect(decisionRadios).toHaveLength(2)
-    expect((decisionRadios[0]?.element as HTMLInputElement).checked).toBe(true) // keep_mine mac dinh
+    expect((decisionRadios[0]?.element as HTMLInputElement).checked).toBe(true)
 
     await decisionRadios[1]?.setValue(true)
-    expect(state.promptImportDecision.value).toBe('take_theirs')
+    expect(state.promptImportDecision.value).toBe('keep_mine')
 
     wrapper.unmount()
   })
@@ -260,6 +260,20 @@ describe('confirmPromptImportPreview — nhịp hai', () => {
     expect(state.promptImportConfirmedOutcome.value).toBe('inserted')
   })
 
+  it('tầng Conflict ⇒ xác nhận ngay không đổi gì thì gửi take_theirs', async () => {
+    const state = await freshState()
+    openPreviewMock.mockResolvedValue({
+      outcome: 'loaded',
+      preview: preview({ global: { kind: 'conflict', existing_body: 'x' } }),
+    })
+    await state.openPromptImportPreviewOverlay()
+    confirmImportMock.mockResolvedValue({ outcome: 'updated', error: null })
+
+    await state.confirmPromptImportPreview()
+
+    expect(confirmImportMock).toHaveBeenCalledWith('global', 'take_theirs')
+  })
+
   it('tầng Conflict ⇒ gửi decision hiện tại, lượt trượt GIỮ lớp phủ mở và hiện lỗi', async () => {
     const state = await freshState()
     openPreviewMock.mockResolvedValue({
@@ -267,13 +281,13 @@ describe('confirmPromptImportPreview — nhịp hai', () => {
       preview: preview({ global: { kind: 'conflict', existing_body: 'x' } }),
     })
     await state.openPromptImportPreviewOverlay()
-    state.setPromptImportDecision('take_theirs')
+    state.setPromptImportDecision('keep_mine')
     const err = { code: 'prompt_set.import_stale_conflict', message_key: 'err.prompt_set.import_stale_conflict', params: {}, retryable: false }
     confirmImportMock.mockResolvedValue({ outcome: null, error: err })
 
     await state.confirmPromptImportPreview()
 
-    expect(confirmImportMock).toHaveBeenCalledWith('global', 'take_theirs')
+    expect(confirmImportMock).toHaveBeenCalledWith('global', 'keep_mine')
     expect(state.promptImportOverlayIsOpen.value).toBe(true)
     expect(state.promptImportConfirmError.value).toEqual(err)
   })
@@ -308,6 +322,6 @@ describe('resetPromptImport', () => {
     expect(state.promptImportStatus.value).toBe('unknown')
     expect(state.promptImportPreview.value).toBeNull()
     expect(state.promptImportSelectedTier.value).toBe('global')
-    expect(state.promptImportDecision.value).toBe('keep_mine')
+    expect(state.promptImportDecision.value).toBe('take_theirs')
   })
 })
