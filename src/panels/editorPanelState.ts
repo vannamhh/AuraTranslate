@@ -1215,6 +1215,7 @@ export function resetEditorPanel(): void {
   confirmInFlight = null
   regroupInFlight = null
   kyTrungCauCuoi = false
+  kyHetChuaKyPhiaDuoi = false
   kyDienTmTruotSauKy = false
   dangChuyenChuong = false
 
@@ -1527,7 +1528,13 @@ export async function confirmCurrentSegment(): Promise<ConfirmResult> {
     if (result === 'confirmed') {
       void refreshWorkspaceCounts()
       datThongBao({
-        nav: kyDienTmTruotSauKy ? 'tm-prefill-skipped-after-confirm' : kyTrungCauCuoi ? 'confirmed-last' : null,
+        nav: kyDienTmTruotSauKy
+          ? 'tm-prefill-skipped-after-confirm'
+          : kyTrungCauCuoi
+            ? 'confirmed-last'
+            : kyHetChuaKyPhiaDuoi
+              ? 'confirmed-no-unconfirmed-below'
+              : null,
       })
       if (everySegmentSigned()) chapterDoneSuggested.value = true
     }
@@ -1557,12 +1564,16 @@ export async function confirmCurrentSegment(): Promise<ConfirmResult> {
  */
 let kyTrungCauCuoi = false
 
+/** The last confirm left rows below, but none of them unconfirmed; the caret stayed. */
+let kyHetChuaKyPhiaDuoi = false
+
 /** Lượt xác nhận đang bay, hoặc `null`. Xem khối lý do trong [`confirmCurrentSegment`]. */
 let confirmInFlight: Promise<ConfirmResult> | null = null
 
 async function confirmCurrentSegmentUnguarded(): Promise<ConfirmResult> {
   // 🔵 Story 2.10 — xem khối lý do của [`kyTrungCauCuoi`]. Đặt lại ở ĐÂY, trước mọi `return`.
   kyTrungCauCuoi = false
+  kyHetChuaKyPhiaDuoi = false
   kyDienTmTruotSauKy = false
   const id = caretSegmentId.value
   if (id === null) return 'no-caret'
@@ -1625,19 +1636,11 @@ async function confirmCurrentSegmentUnguarded(): Promise<ConfirmResult> {
     next[index] = { ...next[index], status: outcome.status, unlinked: false }
     segments.value = next
 
-    // ② Quyết định #1(a) — dời con trỏ sang câu kế tiếp, nếu có.
-    //
-    // 🔴 `.at()` chứ **không** `next[index + 1]`, và đó là một lượt **sửa kiểu cho nó nói
-    // thật** chứ không một lượt né cổng. `noUncheckedIndexedAccess` đang TẮT, nên chỉ mục
-    // mảng khai kiểu `ChapterSegment` — không `| undefined` — dù lúc chạy nó **là**
-    // `undefined` ở câu cuối Chương. Với kiểu đó, `if (following !== undefined)` là một
-    // nhánh mà `@typescript-eslint/no-unnecessary-condition` **đỏ** *(cổng thứ mười, đo
-    // 2026-08-14)*, và đường sai rẻ là nhét một `eslint-disable`. `.at()` khai đúng
-    // `ChapterSegment | undefined`, nên cả kiểu lẫn phép kiểm cùng nói một sự thật.
-    const following = next.at(index + 1)
-    if (following !== undefined) {
-      setEditorCaret(following.id)
-      caretPlacement.value = following.id
+    const target = nextUnconfirmedId(danhSachDieuHuong(), id)
+    if (target !== null) {
+      doiConTroToi(target)
+    } else if (next.at(index + 1) !== undefined) {
+      kyHetChuaKyPhiaDuoi = true
     } else {
       // 🔵 STORY 2.10, Quyết định #6(c) — MÓN NỢ `deferred-work.md §*Deferred from: code review of 2-3-hop-dong-flush-va-trang-thai-da-luu (2026-08-13)*` ĐÓNG MỘT NỬA.
       //
@@ -2644,6 +2647,8 @@ export type NavNotice =
    * vạch vẫn `primary`. Phần còn hở đã ghi lại vào sổ nợ kèm chủ mới.
    */
   | 'confirmed-last'
+  /** A confirm succeeded with no unconfirmed sentence below it; the caret stayed. */
+  | 'confirmed-no-unconfirmed-below'
   /**
    * 🔵 **Thêm 2026-08-18 (code review lượt HAI) — Ice ký đường (b) của Quyết định #10.**
    *

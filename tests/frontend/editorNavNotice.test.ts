@@ -657,3 +657,36 @@ describe('câu chưa xác nhận kế / trước', () => {
     wrapper.unmount()
   })
 })
+
+describe('xác nhận khi phía dưới không còn câu chưa xác nhận', () => {
+  const daKy = (id: number) => ({ id, status: 'confirmed', tm_filled: [], tm_prefill: { kind: 'not_asked' } })
+
+  it('thanh nói ra, rồi lượt ký sau dời được thì câu đó được dọn', async () => {
+    const { state, StatusBar } = await tuoi()
+    const wrapper = mount(StatusBar)
+    await state.ensureSegmentsLoaded()
+
+    state.setEditorCaret(CAU_CUOI)
+    ketQuaKy.value = { outcome: daKy(CAU_CUOI), error: null }
+    expect(await state.confirmCurrentSegment()).toBe('confirmed')
+
+    state.setEditorCaret(CAU_GIUA)
+    ketQuaKy.value = { outcome: daKy(CAU_GIUA), error: null }
+    expect(await state.confirmCurrentSegment()).toBe('confirmed')
+    await wrapper.vm.$nextTick()
+    expect(state.editorCaretSegmentId.value).toBe(CAU_GIUA)
+    expect(cauTrenThanh(wrapper)).toBe('Đã xác nhận. Không còn câu nào chưa xác nhận ở phía dưới — con trỏ giữ nguyên.')
+
+    state.noteEditorEdit(CAU_CUOI, 'Sửa lại câu cuối.')
+    draftOnDisk.value = [CAU_CUOI]
+    state.setEditorCaret(CAU_DAU)
+    ketQuaKy.value = { outcome: daKy(CAU_DAU), error: null }
+    expect(await state.confirmCurrentSegment()).toBe('confirmed')
+    await wrapper.vm.$nextTick()
+
+    expect(state.editorCaretSegmentId.value).toBe(CAU_CUOI)
+    expect(state.editorNavNotice.value).toBeNull()
+    expect(cauTrenThanh(wrapper)).toBeNull()
+    wrapper.unmount()
+  })
+})

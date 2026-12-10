@@ -79,6 +79,7 @@ async function recordSaveOrdered(
 
 const unlinkedIds = new Set<number>()
 const omittedIds = new Set<number>()
+const confirmedIds = new Set<number>()
 
 async function readFixtureWithUnlinked() {
   const result = await readFixture()
@@ -91,6 +92,7 @@ async function readFixtureWithUnlinked() {
         ...s,
         unlinked: unlinkedIds.has(s.id),
         is_omitted: s.is_omitted || omittedIds.has(s.id),
+        status: confirmedIds.has(s.id) ? 'confirmed' : s.status,
       })),
     },
   }
@@ -127,6 +129,7 @@ beforeEach(() => {
   failNextConfirm.value = false
   unlinkedIds.clear()
   omittedIds.clear()
+  confirmedIds.clear()
   midFlightHooks.length = 0
   saveIndex = 0
 })
@@ -462,5 +465,52 @@ describe('⑥ gợi ý đánh dấu Chương Đã xong', () => {
     await state.confirmCurrentSegment()
     state.resetEditorPanel()
     expect(state.editorChapterDoneSuggested.value).toBe(false)
+  })
+})
+
+describe('xác nhận xong, con trỏ tới câu chưa xác nhận kế tiếp', () => {
+  it('bỏ qua câu đã ký ở giữa', async () => {
+    confirmedIds.add(12)
+    const state = await freshState()
+    state.setEditorCaret(11)
+
+    expect(await state.confirmCurrentSegment()).toBe('confirmed')
+
+    expect(state.editorCaretSegmentId.value).toBe(13)
+    expect(state.editorCaretPlacement.value).toBe(13)
+    expect(state.editorNavNotice.value).toBeNull()
+  })
+
+  it('bỏ qua câu đã cắt bỏ', async () => {
+    omittedIds.add(12)
+    const state = await freshState()
+    state.setEditorCaret(11)
+
+    await state.confirmCurrentSegment()
+
+    expect(state.editorCaretSegmentId.value).toBe(13)
+  })
+
+  it('phía dưới không còn câu chưa xác nhận ⇒ con trỏ ở nguyên và thanh trạng thái báo', async () => {
+    confirmedIds.add(12)
+    confirmedIds.add(13)
+    const state = await freshState()
+    state.setEditorCaret(11)
+
+    expect(await state.confirmCurrentSegment()).toBe('confirmed')
+
+    expect(state.editorCaretSegmentId.value).toBe(11)
+    expect(state.editorCaretPlacement.value).toBeNull()
+    expect(state.editorNavNotice.value).toBe('confirmed-no-unconfirmed-below')
+  })
+
+  it('câu cuối Chương vẫn báo confirmed-last', async () => {
+    const state = await freshState()
+    state.setEditorCaret(13)
+    state.noteEditorEdit(13, 'Câu cuối, nay đã có chữ.')
+
+    await state.confirmCurrentSegment()
+
+    expect(state.editorNavNotice.value).toBe('confirmed-last')
   })
 })

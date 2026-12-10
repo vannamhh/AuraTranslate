@@ -1706,6 +1706,7 @@
   "panel.grid.nav_at_first": "Đã ở câu đầu Chương — không có câu nào phía trên.",
   "panel.grid.nav_at_last": "Đã ở câu cuối Chương — không có câu nào phía dưới.",
   "panel.grid.nav_confirmed_last": "Đã xác nhận câu cuối Chương. Con trỏ ở nguyên vì không còn câu nào phía dưới.",
+  "panel.grid.nav_confirmed_no_unconfirmed_below": "Đã xác nhận. Không còn câu nào chưa xác nhận ở phía dưới — con trỏ giữ nguyên.",
   "panel.grid.nav_loading": "Chương đang tải — chưa xác định được câu nào.",
   "panel.grid.nav_at_first_chapter": "Đã ở Chương đầu của Tác phẩm — không có Chương nào phía trước.",
   "panel.grid.nav_at_last_chapter": "Đã ở Chương cuối của Tác phẩm — không có Chương nào phía sau.",

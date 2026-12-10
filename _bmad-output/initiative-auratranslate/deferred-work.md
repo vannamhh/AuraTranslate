@@ -166,3 +166,4 @@
 - source_plan: none
   summary: Xác nhận nhanh nhiều câu: hiện mỗi lần xác nhận chỉ ký một câu rồi đưa con trỏ sang câu liền sau, kể cả câu đã ký (`src/panels/editorPanelState.ts::confirmCurrentSegmentUnguarded`); chưa chọn giữa "xác nhận rồi nhảy tới câu chưa xác nhận" và "xác nhận cả loạt".
   evidence: Ice nêu 2026-12-11 cùng lượt với phím tắt trong ô bản dịch; tách ra theo lời Ice, làm phím tắt trước. Chủ: Ice.
+  → ✅ ĐÃ ĐÓNG 2026-12-11 — Ice chọn "xác nhận rồi tới câu chưa xác nhận" thay vì xác nhận cả loạt; con trỏ nay tới câu chưa xác nhận kế tiếp sau mỗi lượt ký. Trỏ: `plan-xac-nhan-roi-toi-cau-chua-xac-nhan.md`.
