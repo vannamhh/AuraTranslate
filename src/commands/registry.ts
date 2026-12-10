@@ -92,8 +92,8 @@ export type CommandSpec = {
    * lượt ghi.
    */
   repeatable?: boolean
-  /** A user-assigned `Shift+Enter` fires inside a typing zone instead of inserting a line break. */
-  shiftEnterWhileTyping?: boolean
+  /** A user-assigned chord that types no text (F1-F12, Alt+arrow, Shift+Enter) fires inside a translation cell. */
+  firesInEditingHost?: boolean
   pointer?: CommandPointer
   /** Listed in the Mod+K palette. Set only on an entry point that runs correctly with no selected item or open overlay. */
   palette?: true
@@ -153,7 +153,7 @@ const frozen = (spec: CommandSpec): CommandSpec =>
     // đọc trường này ở mỗi keydown lặp, và một phép so ba trạng thái ở đường nóng là chỗ
     // một bản sau sẽ viết `!spec.repeatable` rồi tự hỏi `undefined` nghĩa là gì.
     repeatable: spec.repeatable === true,
-    shiftEnterWhileTyping: spec.shiftEnterWhileTyping === true,
+    firesInEditingHost: spec.firesInEditingHost === true,
     ...(spec.palette === true ? { palette: true as const } : {}),
     ...(spec.pointer === undefined ? {} : { pointer: Object.freeze({ ...spec.pointer }) as CommandPointer }),
   })

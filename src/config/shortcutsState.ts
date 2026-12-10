@@ -36,6 +36,7 @@ import type { ComputedRef, DeepReadonly, Ref, ShallowRef } from 'vue'
 import {
   applyBindings,
   chordFromEvent,
+  chordRunsWhileTyping,
   commandRegistry,
   conflictFor,
   currentOverrides,
@@ -394,7 +395,11 @@ export function handleCaptureKey(event: ChordEvent): boolean {
   const next: Record<CommandId, readonly string[]> = { ...currentOverrides(), [id]: [chord] }
   capturing.value = false
   if (!commitBindings(next)) return true
-  notice.value = null
+  const spec = commandRegistry.list().find((s) => s.id === id)
+  notice.value =
+    spec?.firesInEditingHost === true && !chordRunsWhileTyping(chord, platform)
+      ? { key: 'shortcuts.not_in_cell' }
+      : null
   void persist(id, () => putConfig(SCOPE_SHORTCUT, id, chord))
   return true
 }

@@ -97,8 +97,18 @@ const NO_MODS: Mods = { meta: false, ctrl: false, shift: false, alt: false }
 const NAMED_CODES: Readonly<Record<string, string>> = {
   Enter: 'Enter',
   Escape: 'Escape',
+  F1: 'F1',
+  F2: 'F2',
   F3: 'F3',
+  F4: 'F4',
+  F5: 'F5',
+  F6: 'F6',
+  F7: 'F7',
   F8: 'F8',
+  F9: 'F9',
+  F10: 'F10',
+  F11: 'F11',
+  F12: 'F12',
   Tab: 'Tab',
   Space: 'Space',
   Backspace: 'Backspace',
@@ -225,7 +235,7 @@ function codeToKey(code: string): string | null {
   if (digit !== null) return digit[1] as string
   const letter = /^Key([A-Z])$/.exec(code)
   if (letter !== null) return letter[1] as string
-  // Bảng khai `tên ⇒ code` và cả 25 hàng đều là ánh xạ đồng nhất, nhưng phép tra ngược
+  // Bảng khai `tên ⇒ code` và mọi hàng đều là ánh xạ đồng nhất, nhưng phép tra ngược
   // viết theo GIÁ TRỊ chứ không giả định điều đó: một hàng tương lai kiểu
   // `Plus: 'NumpadAdd'` sẽ vẫn tra ngược đúng thay vì lặng lẽ rơi.
   for (const name of Object.keys(NAMED_CODES)) {
@@ -252,7 +262,7 @@ function codeToKey(code: string): string | null {
  * Trả `null` ở ba ca, và **không ném** ở ca nào:
  *  1. lượt commit của bộ gõ (`isComposing`) — đây là ứng dụng dịch tiếng Việt;
  *  2. keydown của chính một phím bổ trợ ([`MODIFIER_CODES`]);
- *  3. một `code` không biểu diễn được (`F1`, `NumpadEnter`, `IntlBackslash`, `CapsLock`…).
+ *  3. một `code` không biểu diễn được (`F13`, `NumpadEnter`, `IntlBackslash`, `CapsLock`…).
  */
 export function chordFromEvent(event: ChordEvent, platform: Platform): string | null {
   if (event.isComposing === true) return null
@@ -450,6 +460,20 @@ function isTypingZone(target: unknown, code?: string): boolean {
   return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.tagName === 'SUMMARY'
 }
 
+const FUNCTION_CODE_RE = /^F(?:[1-9]|1[0-2])$/
+
+export function chordFiresInEditingHost(mods: Mods, code: string): boolean {
+  if (FUNCTION_CODE_RE.test(code)) return true
+  if (/^Arrow(?:Up|Down|Left|Right)$/.test(code)) return mods.alt && !mods.shift
+  return code === 'Enter' && mods.shift && !mods.alt
+}
+
+/** True when the chord still runs while the caret is in a translation cell, for a command that opts in. */
+export function chordRunsWhileTyping(chord: string, platform: Platform): boolean {
+  const { mods, code } = parseChord(chord, platform)
+  return !lacksPrimaryMod(mods) || chordFiresInEditingHost(mods, code)
+}
+
 const isEditingHost = (target: unknown): boolean =>
   typeof target === 'object' && target !== null && (target as { isContentEditable?: unknown }).isContentEditable === true
 
@@ -510,7 +534,7 @@ export function createKeymap(
         // mới ở mỗi lời gọi, và đường lặp phím chạy ~30 lần/giây khi người ta giữ `Shift+→`.
         repeatable: spec.repeatable === true,
         firesWhileTyping:
-          spec.shiftEnterWhileTyping === true && code === 'Enter' && mods.shift && !mods.alt,
+          spec.firesInEditingHost === true && chordFiresInEditingHost(mods, code),
         binding: { chord, resolved, id: spec.id },
       })
     }

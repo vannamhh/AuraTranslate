@@ -160,3 +160,9 @@
 
 - Pha chạy `cargo test` trên `windows-2025` vẫn 1.234 s trong tiến trình, mà nguyên nhân không phải Defender (ảnh tắt sẵn quét thời gian thực, đã loại trừ `C:\` và `D:\`). Cờ MEMSTATUS có tới Windows (guard `store_contract` xanh) nhưng chưa đo cùng commit có và không có cờ (`tm_contract` 82,3 s và 92,8 s là hai commit khác nhau).
   Quan trọng vì nửa Windows vẫn là phần dài nhất của mỗi lượt CI (bước `cargo test` 28 phút), và ứng viên I/O còn lại (`TEMP` ở ổ `C:` của runner, đồng bộ đĩa của SQLite) chưa đo. Chủ: Ice. Trỏ: run 48077497159, plan Story 11-10.
+
+## Deferred from: build phím tắt trong ô bản dịch (2026-12-11)
+
+- source_plan: none
+  summary: Xác nhận nhanh nhiều câu: hiện mỗi lần xác nhận chỉ ký một câu rồi đưa con trỏ sang câu liền sau, kể cả câu đã ký (`src/panels/editorPanelState.ts::confirmCurrentSegmentUnguarded`); chưa chọn giữa "xác nhận rồi nhảy tới câu chưa xác nhận" và "xác nhận cả loạt".
+  evidence: Ice nêu 2026-12-11 cùng lượt với phím tắt trong ô bản dịch; tách ra theo lời Ice, làm phím tắt trước. Chủ: Ice.

@@ -27,7 +27,7 @@ import type { Binding, ChordOverrides, Keymap, KeymapGate } from './keys.ts'
 export type { CommandId, CommandSpec, Registry } from './registry.ts'
 export type { FocusEntry, FocusOwner, FocusRegistry } from './focus.ts'
 export type { Binding, ChordEvent, ChordOverrides, Keymap } from './keys.ts'
-export { chordFromEvent, formatChord, isPrintableCode } from './keys.ts'
+export { chordFromEvent, chordRunsWhileTyping, formatChord, isPrintableCode } from './keys.ts'
 
 /** Ba chế độ NGANG HÀNG trong MỘT cửa sổ hệ điều hành (AD-24, AC3). */
 export type ModeId = 'library' | 'workspace' | 'reading'
@@ -3700,7 +3700,7 @@ function registerAll(target: Registry, deps: CommandDeps): void {
     id: 'editor.confirm_segment',
     labelKey: 'command.editor.confirm_segment',
     keys: ['Mod+Enter'],
-    shiftEnterWhileTyping: true,
+    firesInEditingHost: true,
     run: () => {
       if (deps.confirmSegment === undefined) {
         return portMissing('editor.confirm_segment', 'confirmSegment')
@@ -3765,6 +3765,7 @@ function registerAll(target: Registry, deps: CommandDeps): void {
    */
   target.register({
     id: 'editor.next_untranslated',
+    firesInEditingHost: true,
     labelKey: 'command.editor.next_untranslated',
     keys: ['Mod+Alt+ArrowDown'],
     run: () => {
@@ -3787,6 +3788,7 @@ function registerAll(target: Registry, deps: CommandDeps): void {
 
   target.register({
     id: 'editor.next_unconfirmed',
+    firesInEditingHost: true,
     labelKey: 'command.editor.next_unconfirmed',
     run: () => {
       if (deps.goToNextUnconfirmed === undefined) {
@@ -3798,6 +3800,7 @@ function registerAll(target: Registry, deps: CommandDeps): void {
 
   target.register({
     id: 'editor.prev_unconfirmed',
+    firesInEditingHost: true,
     labelKey: 'command.editor.prev_unconfirmed',
     run: () => {
       if (deps.goToPrevUnconfirmed === undefined) {
@@ -3838,6 +3841,7 @@ function registerAll(target: Registry, deps: CommandDeps): void {
    */
   target.register({
     id: 'editor.next_segment',
+    firesInEditingHost: true,
     labelKey: 'command.editor.next_segment',
     pointer: { kind: 'focus', reason: 'Chỉ dời caret sang segment kế, segment tự bấm được.' },
     run: () => {
@@ -3851,6 +3855,7 @@ function registerAll(target: Registry, deps: CommandDeps): void {
 
   target.register({
     id: 'editor.prev_segment',
+    firesInEditingHost: true,
     labelKey: 'command.editor.prev_segment',
     pointer: { kind: 'focus', reason: 'Chỉ dời caret sang segment trước, segment tự bấm được.' },
     run: () => {
@@ -3907,6 +3912,7 @@ function registerAll(target: Registry, deps: CommandDeps): void {
    */
   target.register({
     id: 'editor.next_chapter',
+    firesInEditingHost: true,
     labelKey: 'command.editor.next_chapter',
     keys: ['Mod+Alt+BracketRight'],
     run: () => {
@@ -3920,6 +3926,7 @@ function registerAll(target: Registry, deps: CommandDeps): void {
 
   target.register({
     id: 'editor.prev_chapter',
+    firesInEditingHost: true,
     labelKey: 'command.editor.prev_chapter',
     keys: ['Mod+Alt+BracketLeft'],
     run: () => {

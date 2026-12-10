@@ -1288,7 +1288,7 @@ let dBad = 0
 
   // ② PHÍM NGOÀI BẢNG ⇒ `null`, KHÔNG ném (AC11). Chỗ gọi là một cử chỉ người dùng, không
   //    một lỗi lập trình — ném ở đó biến một lượt bấm phím thành một sự cố.
-  check('`F1` ⇒ `null` (phím ngoài bảng, không ném)', keysMod.chordFromEvent({ code: 'F1' }, { isMac: true }), null)
+  check('`F13` ⇒ `null` (phím ngoài bảng, không ném)', keysMod.chordFromEvent({ code: 'F13' }, { isMac: true }), null)
   check(
     'keydown CHỈ CÓ phím bổ trợ ⇒ `null` (chưa gõ xong, đừng chốt)',
     keysMod.chordFromEvent({ code: 'MetaLeft', metaKey: true }, { isMac: true }),
