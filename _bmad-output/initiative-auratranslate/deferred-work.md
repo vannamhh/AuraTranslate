@@ -146,6 +146,7 @@
   summary: Lượt CI bấm tay 48340781237 (`27ce85da`) đỏ ở hai spec ngoài Story 7: `story-13-9-chieu-cao-hang-va-icon` ca layout switch (lệch 3,5 px, trần 0,5) vì `49b5275d` chủ ý canh giữa icon `ui-seg--nav` mà spec còn đòi đáy trên baseline; `segment-backspace-merge` AC7 `Mod`+click không đặt chỗ cắt sau 10 s, chưa rõ nguyên nhân.
   evidence: cả hai xanh ở run 47380313186 (`88893167`); AC7 có thể là hồi quy thật nên chưa được sửa spec; trên máy Ice mọi spec qua `openWorkspaceWithWork` không mount (URL `tauri://localhost`) nên chưa tái hiện. Chủ: Ice. Trỏ: `e2e/specs/story-13-9-chieu-cao-hang-va-icon.e2e.mjs:333`, `e2e/specs/segment-backspace-merge.e2e.mjs:246`.
   → 🟡 2026-12-10 (Story 7) vế 13-9 KHÔNG LÀM theo quyết định Ice: header cố ý canh logo theo baseline với các nút, ca layout switch bị gỡ khỏi spec; còn vế AC7 của `segment-backspace-merge`. Chủ: Ice.
+  → 🔵 2026-12-10: thêm một vế chỉ lộ trên máy có từ điển (CI bỏ qua ca này): `story-13-9` ca `.lookup-collapse` đỏ, chevron dời ngang 163–333 px khi thu gọn nguồn; đỏ cả trước khi bỏ bóng panel (b860edc2) nên không do lượt đó. Chủ: Ice.
 
 ## Deferred from: Story 11-10 CI Windows và Defender (2026-12-08)
 
