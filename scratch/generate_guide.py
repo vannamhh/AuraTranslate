@@ -18,7 +18,7 @@ from part_ch6_ch7_ch8 import get_chapters_6_7_8
 from part_ch9_ch10_ch11 import get_chapters_9_10_11
 from part_ch12_ch13_ch14 import get_chapters_12_13_14
 
-OUTPUT_FILE = "/Users/hoangnam/LocalSites/addon/AuraTranslate/thoixao-guide.html"
+OUTPUT_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "thoixao-guide.html")
 
 def get_css():
     return """<!DOCTYPE html>
