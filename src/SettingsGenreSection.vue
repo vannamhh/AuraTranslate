@@ -138,7 +138,6 @@ function onRenameInput(id: string, event: Event): void {
 
 .sg-row {
   padding: var(--space-unit) 0;
-  border-bottom: 1px solid var(--color-outline);
 }
 
 .sg-row-form {
