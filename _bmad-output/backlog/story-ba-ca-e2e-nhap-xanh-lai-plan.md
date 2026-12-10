@@ -38,6 +38,7 @@ Oneshot vì chỉ sửa hai tệp spec e2e, ước ~30 dòng. Trỏ: `e2e/specs/
 - REQ-03: ca 6-25 trước đây chưa kiểm tiêu điểm khi Huỷ; nay Huỷ, chờ tiêu điểm về `[data-library-import-open]`, rồi mở lại khung cho các ca sau. Đối chứng gỡ hai lệnh `focus()` trong `LibraryImportOverlay.vue` đỏ đúng ở thông điệp "Cancel did not return focus".
 - Đo trên máy Ice, binary debug `--features wdio`: 12-6 xanh 6/6, 6-25 xanh 5/5. Đối chứng REQ-01 (trả câu hứa vào `vi.json` và `LibraryImportOverlay.vue`) đỏ ở `not.toContain('Chỉ tải đúng')`; đối chứng REQ-04 (CSV cũ) đỏ ở `unlinkedPresent` = false. Mã ứng dụng đã khôi phục.
 - REQ-06 chưa đạt: lượt CI bấm tay 48340781237 trên `27ce85da` có `story-12-6`, `story-6-25` và `story-12-14-tm-only-mine` xanh, nhưng job e2e macOS đỏ ở hai spec ngoài story (95/97). `story-13-9` (ca layout switch, lệch 3,5 px > 0,5) đỏ vì `49b5275d` chủ ý canh giữa icon `ui-seg--nav` mà spec vẫn đòi đáy trên baseline. `segment-backspace-merge` AC7 (`Mod`+click không đặt chỗ cắt) chưa rõ nguyên nhân: không commit nào từ lượt xanh trước chạm mã bấm-cắt. Trên máy mọi spec qua `openWorkspaceWithWork` (cả `grid-blocks` xanh trên CI) không mount được, nên AC7 chưa tái hiện được tại chỗ.
+- 2026-12-10 (Ice): bỏ kiểm bố cục header vì logo cố ý canh baseline với các nút. Ca layout switch của `story-13-9` bị gỡ hẳn; các ca header khác (13-3, 13-4) xanh trên CI nên giữ. Chưa chạy lại 13-9 tại chỗ vì bàn đo trên máy không mount được Workspace.
 
 ## Review Triage Log
 

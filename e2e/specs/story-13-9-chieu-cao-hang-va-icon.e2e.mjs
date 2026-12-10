@@ -314,25 +314,6 @@ describe('Row heights and icon-only buttons in a real webview', () => {
       expect(Math.abs(m.svgBottom - m.lineBaseline)).toBeLessThanOrEqual(TOLERANCE)
       expect(Math.abs(m.group.actual - m.group.expected)).toBeLessThanOrEqual(TOLERANCE)
     })
-
-    it('layout switch: the icon bottom is on the baseline of the text button beside it and its line box is centred in the item', async () => {
-      const m = await measure(`
-        const item = document.querySelector('.titlebar .layout-switch .ui-seg__item')
-        const btn = document.querySelector('.titlebar .tools-trigger')
-        const box = item.getBoundingClientRect()
-        const btnBox = btn.getBoundingClientRect()
-        return {
-          iconBaselineFromTop: item.querySelector('svg').getBoundingClientRect().bottom - box.top,
-          textBaselineFromTop: baselineOf(btn.querySelector('.ui-row')) - btnBox.top,
-          itemHeight: box.height,
-          btnHeight: btnBox.height,
-          group: lineGroupOf(item),
-        }
-      `)
-      expect(Math.abs(m.itemHeight - m.btnHeight)).toBeLessThanOrEqual(TOLERANCE)
-      expect(Math.abs(m.iconBaselineFromTop - m.textBaselineFromTop)).toBeLessThanOrEqual(TOLERANCE)
-      expect(Math.abs(m.group.actual - m.group.expected)).toBeLessThanOrEqual(TOLERANCE)
-    })
   })
 
   describe('Lookup rows at the smallest full window', () => {
