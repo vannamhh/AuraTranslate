@@ -79,19 +79,10 @@ describe('Workspace panel shape', () => {
     expect(ruleBody(css, '.dockview-theme-aura .dv-groupview')).toMatch(/border:\s*var\(--panel-border-width\) solid var\(--panel-border-color\)/)
   })
 
-  it('gives each panel the panel radius and the panel shadow', () => {
+  it('gives each panel the panel radius and no shadow', () => {
     const group = ruleBody(css, '.dockview-theme-aura .dv-groupview')
     expect(group).toMatch(/border-radius:\s*var\(--panel-radius\)/)
-    expect(group).toMatch(/box-shadow:\s*var\(--shadow-panel\)/)
-  })
-
-  it('releases overflow on the splitview boxes leading to a panel so shadows are not clipped', () => {
-    for (const selector of [
-      '.dockview-theme-aura .dv-view:has(.dv-groupview)',
-      '.dockview-theme-aura .dv-split-view-container:has(.dv-groupview)',
-    ]) {
-      expect(ruleBody(css, selector), selector).toMatch(/overflow:\s*visible/)
-    }
+    expect(css).not.toMatch(/box-shadow:\s*var\(--shadow-panel\)/)
   })
 
   it('pads each grid leaf by half the gap and shows background through it', () => {

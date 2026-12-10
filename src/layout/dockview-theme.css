@@ -129,25 +129,18 @@
 /*
  * Panel separation: one mechanism in both themes. Each leaf panel carries half of
  * `--panel-gap` as padding, the dock shows `background` through it, and the panel gets
- * `--panel-radius` plus `--shadow-panel`. No rule is drawn between panels.
+ * `--panel-radius` with no shadow. No rule is drawn between panels.
  */
 .dockview-theme-aura .dv-groupview {
   box-sizing: border-box;
   border: var(--panel-border-width) solid var(--panel-border-color);
   border-radius: var(--panel-radius);
-  box-shadow: var(--shadow-panel);
 }
 
 /* Half the gap per side; only grid leaves are padded, or the gap would grow with splitview depth. */
 .dockview-theme-aura .dv-view:has(> .dv-groupview) {
   box-sizing: border-box;
   padding: calc(var(--panel-gap) / 2); /* aura-allow-spacing: half of the runtime --panel-gap, not a fixed grid spacing */
-}
-
-/* Dockview clips splitview boxes; release every box on the path to a panel so its shadow is not cut. */
-.dockview-theme-aura .dv-view:has(.dv-groupview),
-.dockview-theme-aura .dv-split-view-container:has(.dv-groupview) {
-  overflow: visible;
 }
 
 /* The dock shell carries `background` so the gap has something to show. */
