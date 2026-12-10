@@ -1,6 +1,7 @@
 #!/bin/sh
 # Push gate: 15 gates, vitest, build, cargo test. A red step blocks the push.
 # A push touching only documentation runs the first fourteen gates and skips the rest (is_docs_only).
+# A push of only tags on commits already in origin/master runs nothing (is_tag_on_origin_master).
 # check:scope, check:scope:bundled and the e2e suite stay out on purpose; CI and the nightly run cover them.
 # Every step writes its output to a log file and a red step prints the tail of that log:
 # re-running a twenty-minute step just to read why it went red is the cost this avoids.
@@ -47,15 +48,38 @@ is_docs_only() {
   node scripts/docs-only.mjs "$1" "$2" 2>/dev/null
 }
 
+is_tag_on_origin_master() {
+  case "$1" in refs/tags/*) ;; *) return 1 ;; esac
+  commit=$(git rev-parse --verify --quiet "$2^{commit}") || return 1
+  git merge-base --is-ancestor "$commit" refs/remotes/origin/master 2>/dev/null
+}
+
 DOCS_ONLY=0
-while read -r _local_ref local_sha _remote_ref remote_sha; do
+DOCS_DECIDED=0
+TAGS_ONLY=0
+while read -r local_ref local_sha _remote_ref remote_sha; do
   [ "$local_sha" = "$ZERO" ] && continue
+  if is_tag_on_origin_master "$local_ref" "$local_sha"; then
+    [ "$TAGS_ONLY" = 0 ] && TAGS_ONLY=1
+  else
+    TAGS_ONLY=2
+  fi
+  [ "$DOCS_DECIDED" = 1 ] && continue
   if [ "$remote_sha" = "$ZERO" ] || ! is_docs_only "$remote_sha" "$local_sha"; then
     DOCS_ONLY=0
-    break
+    DOCS_DECIDED=1
+  else
+    DOCS_ONLY=1
   fi
-  DOCS_ONLY=1
 done
+
+if [ "$TAGS_ONLY" = 1 ]; then
+  echo ''
+  green 'pre-push — chỉ đẩy tag trỏ vào commit đã có trên origin/master: bỏ qua, commit đó đã qua pre-push và release.yml đòi ci.yml xanh.'
+  echo ''
+  rm -rf "$LOG_DIR"
+  exit 0
+fi
 
 START=$(date +%s)
 echo ''
