@@ -243,13 +243,42 @@ describe('Backspace ở đầu ô không gộp câu, trong WKWebView thật', ()
     //    một sản phẩm mà `onSourceCellMouseUp` đã chết hẳn.
     const bamMod = await bam(id, true, 1)
     await expect(bamMod.ok).toBe(true)
-    await browser.waitUntil(async () => (await demDauCat()).dauCat > 0, {
-      timeout: 10_000,
-      timeoutMsg:
+    try {
+      await browser.waitUntil(async () => (await demDauCat()).dauCat > 0, { timeout: 10_000 })
+    } catch {
+      const chanDoan = await browser.execute(
+        (sid, x, y) => {
+          const describe = (n) => {
+            const el = n === null ? null : n.nodeType === Node.ELEMENT_NODE ? n : n.parentElement
+            return el === null ? null : `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 60)}`
+          }
+          const cell = document.querySelector(`[data-col="src"][data-segment-id="${sid}"]`)
+          const r = cell.getBoundingClientRect()
+          const top = document.elementFromPoint(x, y)
+          const caret = document.caretRangeFromPoint(x, y)
+          return {
+            diem: [x, y],
+            khung: [window.innerWidth, window.innerHeight],
+            tang: document.querySelector('[data-layout-tier]')?.getAttribute('data-layout-tier') ?? null,
+            o: [r.x, r.y, r.width, r.height].map(Math.round),
+            tren: describe(top),
+            trenTrongO: top !== null && cell.contains(top),
+            caret: caret === null ? null : describe(caret.startContainer),
+            caretTrongO: caret !== null && cell.contains(caret.startContainer),
+            nganKeo: document.querySelector('.ld-panel') !== null,
+          }
+        },
+        id,
+        bamMod.x,
+        bamMod.y,
+      )
+      throw new Error(
         '`Mod`+click không đặt được chỗ cắt sau 10 giây.\n' +
-        'Hai ứng viên: ① `hasPrimaryModifier` đọc sai cờ; ② `caretRangeFromPoint` không phân\n' +
-        'giải được điểm bấm — ca sau thì `2-8-ban-do/` đã đo là CHẠY ĐƯỢC.',
-    })
+          'Hai ứng viên: ① `hasPrimaryModifier` đọc sai cờ; ② `caretRangeFromPoint` không phân\n' +
+          'giải được điểm bấm — ca sau thì `2-8-ban-do/` đã đo là CHẠY ĐƯỢC.\n' +
+          `Chẩn đoán tại điểm bấm: ${JSON.stringify(chanDoan)}`,
+      )
+    }
     await expect((await demDauCat()).oCoDauCat).toBe(1)
   })
 })
