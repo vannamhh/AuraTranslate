@@ -8608,7 +8608,12 @@ fn an_omitted_sentence_inside_an_untranslated_stretch_neither_counts_nor_splits_
 fn reading_drops_the_line_breaks_at_either_end_of_a_translation_and_keeps_the_inner_one() {
     let (opened, _) = open_reading_fixture_with_blanks(
         "reading-edge-line-breaks",
-        &[(1, "Mot.\n"), (2, "Hai.\n\n"), (3, "\nBa."), (4, "Bon\nnam.")],
+        &[
+            (1, "Mot.\n"),
+            (2, "Hai.\n\n"),
+            (3, "\nBa."),
+            (4, "Bon\nnam."),
+        ],
     );
 
     let run = read_reading_run(Some(&opened)).expect("doc luot doc that bai");
