@@ -20,7 +20,12 @@ vi.mock('../../src/panels/editorPanelState', async () => {
   }
 })
 vi.mock('../../src/conventionState', () => ({ conventionStripIsEligible: conventionOpen }))
-vi.mock('../../src/tmFuzzyStripState', () => ({ tmFuzzyIsEligible: ref(false), tmFuzzySegmentId: ref(null) }))
+vi.mock('../../src/tmFuzzyStripState', () => ({
+  tmFuzzyIsEligible: ref(false),
+  tmFuzzySegmentId: ref(null),
+  tmFuzzyAnchorSegmentId: ref(null),
+  tmFuzzyHoldsAnchor: ref(false),
+}))
 vi.mock('../../src/glossaryConfirmStripState', () => ({
   confirmStripIsOpen: ref(false),
   confirmStripNoticeShown: ref(false),

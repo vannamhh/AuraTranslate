@@ -12,7 +12,12 @@ const proofreadState = ref('idle')
 const runIds = ref<number[]>([])
 const progress = ref({ done: 0, total: 1 })
 
-vi.mock('../../src/tmFuzzyStripState', () => ({ tmFuzzyIsEligible: tmEligible, tmFuzzySegmentId: tmSegmentId }))
+vi.mock('../../src/tmFuzzyStripState', () => ({
+  tmFuzzyIsEligible: tmEligible,
+  tmFuzzySegmentId: tmSegmentId,
+  tmFuzzyAnchorSegmentId: tmSegmentId,
+  tmFuzzyHoldsAnchor: ref(false),
+}))
 vi.mock('../../src/glossaryConfirmStripState', () => ({ confirmStripIsOpen: confirmOpen, confirmStripNoticeShown: confirmNotice, confirmStripNoticeSegmentId: confirmNoticeSegment }))
 vi.mock('../../src/glossaryQuickAddState', () => ({ quickAddIsOpen: quickAddOpen }))
 vi.mock('../../src/panels/editorPanelState', () => ({
