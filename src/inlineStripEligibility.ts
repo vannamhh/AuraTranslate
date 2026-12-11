@@ -16,7 +16,7 @@ import {
   proofreadStripHidden,
 } from './proofreadState'
 import { conventionStripIsEligible } from './conventionState'
-import { tmFuzzyIsEligible, tmFuzzySegmentId } from './tmFuzzyStripState'
+import { tmFuzzyAnchorSegmentId, tmFuzzyHoldsAnchor, tmFuzzyIsEligible } from './tmFuzzyStripState'
 
 const proofreadScanLevelPresent = computed(() => {
   const proofread = proofreadStateValue.value
@@ -42,7 +42,7 @@ export const eligibleInlineStrips = computed<InlineStripKind[]>(() => {
   const hasJob = !hidden && (scanLevel || ownJob)
   if (hasJob) list.push('proofreader')
   if (conventionStripIsEligible.value) list.push('convention')
-  if (tmFuzzyIsEligible.value) list.push('tm_fuzzy')
+  if (tmFuzzyIsEligible.value || tmFuzzyHoldsAnchor.value) list.push('tm_fuzzy')
   if (!hidden && proofread !== 'idle' && (caret === null || summaryBelongsAt(caret))) {
     list.push('proofreader_summary')
   }
@@ -84,7 +84,7 @@ export const stripTrackFloats = computed(() => {
 export const inlineStripAnchorSegmentId = computed<number | null>(() => {
   switch (topmostStrip(eligibleInlineStrips.value)) {
     case 'tm_fuzzy':
-      return tmFuzzySegmentId.value
+      return tmFuzzyAnchorSegmentId.value
     case 'glossary_confirm':
       return confirmStripIsOpen.value ? editorCaretSegmentId.value : confirmStripNoticeSegmentId.value
     case 'proofreader':

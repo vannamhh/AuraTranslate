@@ -19,6 +19,7 @@ const shown = shallowRef<{
   exact: readonly TmExactTarget[]
   hiddenCount: number
 } | null>(null)
+const heldAnchor = ref<number | null>(null)
 const aimed = ref(0)
 const scanError = shallowRef<IpcError | null>(null)
 const acceptError = shallowRef<IpcError | null>(null)
@@ -36,6 +37,10 @@ export const tmFuzzyMatchesShown = computed<readonly TmFuzzyMatch[]>(() => shown
 export const tmFuzzyExactShown = computed<readonly TmExactTarget[]>(() => shown.value?.exact ?? [])
 export const tmFuzzyHiddenCount = computed<number>(() => shown.value?.hiddenCount ?? 0)
 export const tmFuzzySegmentId = computed<number | null>(() => shown.value?.segmentId ?? null)
+/** Where the strip's grid row sits: the shown segment, or, while the next scan is pending, the row it last stood on. */
+export const tmFuzzyAnchorSegmentId = computed<number | null>(() => shown.value?.segmentId ?? heldAnchor.value)
+/** Nothing to show yet, but the row stays put so a caret move re-lays the grid once, not twice. */
+export const tmFuzzyHoldsAnchor = computed<boolean>(() => shown.value === null && heldAnchor.value !== null)
 export const tmFuzzyAimedIndex: DeepReadonly<Ref<number>> = readonly(aimed)
 export const tmFuzzyScanError: DeepReadonly<Ref<IpcError | null>> = readonly(scanError)
 export const tmFuzzyAcceptError: DeepReadonly<Ref<IpcError | null>> = readonly(acceptError)
@@ -84,6 +89,7 @@ export function tmFuzzyAimedMatch(): TmFuzzyMatch | null {
 
 function clearShown(): void {
   shown.value = null
+  heldAnchor.value = null
   aimed.value = 0
   scanError.value = null
   acceptError.value = null
@@ -109,12 +115,16 @@ async function runScan(segmentId: number, mine: number): Promise<void> {
     scanError.value = error
     return
   }
-  if (outcome.segment_id !== segmentId) return
+  if (outcome.segment_id !== segmentId) {
+    heldAnchor.value = null
+    return
+  }
   scanError.value = null
   if (outcome.matches.length === 0 && outcome.exact.length === 0 && outcome.hidden_count === 0) {
     clearShown()
     return
   }
+  heldAnchor.value = null
   shown.value = {
     segmentId,
     matches: outcome.matches,
@@ -136,9 +146,11 @@ export function syncTmFuzzyStrip(segmentId: number | null): void {
   cancelScanTimer()
   if (segmentId !== currentSegmentId) {
     currentSegmentId = segmentId
+    const anchor = tmFuzzyIsEligible.value ? tmFuzzyAnchorSegmentId.value : heldAnchor.value
     clearShown()
     savedFocusEl = null
     enteredViaChord = false
+    if (segmentId !== null && !suppressed.has(segmentId)) heldAnchor.value = anchor
   }
   if (segmentId === null || suppressed.has(segmentId)) return
 

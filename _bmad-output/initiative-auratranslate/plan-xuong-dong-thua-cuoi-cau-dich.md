@@ -37,6 +37,8 @@ context: []
 - Lỗi 2 chưa tái hiện: thêm cả một bàn giả lập 60 hàng có cuộn (xoá dòng thừa rồi chuyển tiêu điểm xuống câu 35), Chromium và WebKit cho cùng chuỗi `scrollTop` và chiều cao. Mục sổ nợ `Chủ: Ice` cần vệt Performance qua cổng 9222 trên máy ảo Windows.
 - Cây `target/` còn bản dựng của `tauri` trỏ đường dẫn repo cũ (`addon/AuraTranslate`), build script đỏ; `cargo clean -p tauri` cùng năm plugin tauri là đủ để dựng lại.
 - Đối chứng đỏ: đưa dòng `reading.rs` về `s.target_text.clone()` ⇒ ca mới đỏ với `["Mot.\n", "Hai.\n\n", "\nBa.", ...]`.
+- 🔵 Lỗi 2, Ice chọn sửa (A) sau khi đo: khi con trỏ dời, `syncTmFuzzyStrip` giữ neo hàng của dải TM (`heldAnchor`) cho tới khi lượt tra câu mới trả về, thay vì gỡ `strip-pad` rồi thêm lại 150 ms sau. Gợi ý của câu cũ vẫn bị xoá ngay nên không nhận nhầm được; `TmFuzzyStrip` không vẽ gì trong lúc giữ chỗ. Đánh đổi: dải tóm tắt rà soát (ưu tiên thấp hơn TM) của câu mới hiện chậm tối đa một lượt tra.
+- `confirm-trace` (WKWebView, Song song, 320 câu, n=0–3): trước sửa, lô DOM đầu gỡ đệm ở bốn cột và lô sau thêm lại (hai lần đổi cấu trúc khối); sau sửa, lô đầu chỉ 8 bản ghi đổi class, đệm dời một lần. Tổng thời gian bận trên Mac gần như không đổi (~85–90 ms; tải 7,25 so với 5,07 nên ms không so được). Bàn đo treo ở đoạn xác nhận không ghi vết cả trên mã gốc lẫn bản sửa (rAF ngừng), nên đó là do môi trường.
 
 ## Review Triage Log
 

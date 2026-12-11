@@ -194,6 +194,46 @@ describe('scan trigger and rendering', () => {
   })
 })
 
+describe('caret move keeps the strip row until the next scan answers', () => {
+  async function movedFrom12To13(next: ReturnType<typeof scanOf>) {
+    const ctx = await mountOn(12, [matchOf()])
+    const { inlineStripAnchorSegmentId } = await import('../../src/inlineStripEligibility')
+    tmFuzzyMatchesMock.mockResolvedValue(next)
+    ctx.editor.setEditorCaret(13)
+    await flushMicrotasks()
+    return { ...ctx, inlineStripAnchorSegmentId }
+  }
+
+  it('the row stays on the old segment with nothing shown or acceptable, then moves once', async () => {
+    const { wrapper, strip, inlineStripAnchorSegmentId } = await movedFrom12To13(scanOf(13, [matchOf({ unit_id: 2 })]))
+    expect(inlineStripAnchorSegmentId.value).toBe(12)
+    expect(strip.tmFuzzySegmentId.value).toBeNull()
+    expect(strip.tmFuzzyAimedMatch()).toBeNull()
+    expect(wrapper.find('.tm-fuzzy-strip').exists()).toBe(false)
+
+    await flushPromises()
+    expect(inlineStripAnchorSegmentId.value).toBe(13)
+    expect(wrapper.find('.tm-fuzzy-strip').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('an empty scan for the new segment releases the row', async () => {
+    const { wrapper, inlineStripAnchorSegmentId } = await movedFrom12To13(scanOf(13, []))
+    expect(inlineStripAnchorSegmentId.value).toBe(12)
+    await flushPromises()
+    expect(inlineStripAnchorSegmentId.value).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('a caret that leaves the grid releases the row at once', async () => {
+    const { wrapper, editor, inlineStripAnchorSegmentId } = await movedFrom12To13(scanOf(13, []))
+    editor.setEditorCaret(null)
+    await flushMicrotasks()
+    expect(inlineStripAnchorSegmentId.value).toBeNull()
+    wrapper.unmount()
+  })
+})
+
 describe('Esc in the strip', () => {
   it('hides it for that segment, returns focus, and a later visit to the same segment stays hidden', async () => {
     const { wrapper, editor, strip } = await mountOn(12, [matchOf()])

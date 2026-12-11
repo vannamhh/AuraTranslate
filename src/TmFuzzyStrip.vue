@@ -19,6 +19,7 @@ import {
   tmFuzzyExpandedRows,
   tmFuzzyFocusRequest,
   tmFuzzyHiddenCount,
+  tmFuzzyIsEligible,
   tmFuzzyMatchesShown,
   tmFuzzyPendingAccept,
   tmFuzzyRowCount,
@@ -28,7 +29,7 @@ import {
 
 watch(editorCaretSegmentId, (segmentId) => { syncTmFuzzyStrip(segmentId) }, { immediate: true })
 
-const isVisible = computed(() => topmostStrip(eligibleInlineStrips.value) === 'tm_fuzzy')
+const isVisible = computed(() => tmFuzzyIsEligible.value && topmostStrip(eligibleInlineStrips.value) === 'tm_fuzzy')
 
 const root = useTemplateRef<HTMLElement>('root')
 watch(tmFuzzyFocusRequest, () => {
