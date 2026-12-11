@@ -66,6 +66,10 @@ const STATE_LABEL_KEYS: Readonly<Record<SegmentRuleValue, string>> = {
   none: 'panel.grid.state_untranslated',
 }
 
+function padsRow(id: number): boolean {
+  return id === props.anchorId && !props.stripFloats
+}
+
 function isSelectedRow(j: number): boolean {
   return j >= props.selectedFrom && j <= props.selectedTo
 }
@@ -106,7 +110,7 @@ defineExpose({ concordanceHighlightOf, chapterAssetsOf, lookupSpanOf })
 <template>
         <div
           class="grid-block"
-          :style="{ gridTemplateRows: `repeat(${block.segments.length + (stripRow < 0 ? 0 : 1)}, auto)` }"
+          :style="{ gridTemplateRows: `repeat(${block.segments.length + (stripRow < 0 || stripFloats ? 0 : 1)}, auto)` }"
           @mousedown.capture="onSentencePress"
         >
         <!--
@@ -119,7 +123,7 @@ defineExpose({ concordanceHighlightOf, chapterAssetsOf, lookupSpanOf })
           <template
             v-for="(s, j) in block.segments"
             :key="s.id"
-            v-memo="[s, ruleClassForRow(s.id), isSelectedRow(j), s.id === anchorId]"
+            v-memo="[s, ruleClassForRow(s.id), isSelectedRow(j), padsRow(s.id)]"
           >
             <div
               class="cell cell-rule"
@@ -127,7 +131,7 @@ defineExpose({ concordanceHighlightOf, chapterAssetsOf, lookupSpanOf })
             >
               <div class="margin-slot" :class="ruleSlotClass(ruleClassForRow(s.id))"></div>
             </div>
-            <div v-if="s.id === anchorId" class="strip-pad" aria-hidden="true"></div>
+            <div v-if="padsRow(s.id)" class="strip-pad" aria-hidden="true"></div>
           </template>
         </div>
 
@@ -141,14 +145,14 @@ defineExpose({ concordanceHighlightOf, chapterAssetsOf, lookupSpanOf })
           <template
             v-for="(s, j) in block.segments"
             :key="s.id"
-            v-memo="[s, block.start + j, isSelectedRow(j), s.id === anchorId]"
+            v-memo="[s, block.start + j, isSelectedRow(j), padsRow(s.id)]"
           >
           <div
             class="cell cell-num"
             :class="[{ 'para-end': s.is_paragraph_end, omitted: s.is_omitted }, selectedRowClassOf(isSelectedRow(j))]"
             :data-num-segment-id="s.id"
           ><!-- aura-allow-text: số thứ tự hàng — một con số dựng tại chỗ hiển thị, đúng luật "định dạng số và ngày giờ CHỈ ở frontend" (§Consistency Conventions), không một chuỗi giao diện dịch được. -->{{ block.start + j + 1 }}</div>
-          <div v-if="s.id === anchorId" class="strip-pad" aria-hidden="true"></div>
+          <div v-if="padsRow(s.id)" class="strip-pad" aria-hidden="true"></div>
           </template>
         </div>
 
@@ -160,7 +164,7 @@ defineExpose({ concordanceHighlightOf, chapterAssetsOf, lookupSpanOf })
             v-memo="[
               s,
               isSelectedRow(j),
-              s.id === anchorId,
+              padsRow(s.id),
               cutOffsetsOf(s.id),
               glossaryTermsOf(s.id),
               concordanceHighlightOf(s.id),
@@ -270,7 +274,7 @@ defineExpose({ concordanceHighlightOf, chapterAssetsOf, lookupSpanOf })
               />
             </figure>
           </div>
-          <div v-if="s.id === anchorId" class="strip-pad" aria-hidden="true"></div>
+          <div v-if="padsRow(s.id)" class="strip-pad" aria-hidden="true"></div>
           </template>
         </div>
 
@@ -325,6 +329,7 @@ defineExpose({ concordanceHighlightOf, chapterAssetsOf, lookupSpanOf })
               block.start + j,
               isSelectedRow(j),
               s.id === anchorId,
+              padsRow(s.id),
               rowErrorTextById.get(s.id),
               editorEditedShape.get(s.id),
               ruleOf(s.id),
@@ -355,7 +360,7 @@ defineExpose({ concordanceHighlightOf, chapterAssetsOf, lookupSpanOf })
             :data-row-error="rowErrorTextById.get(s.id)"
             :aria-details="s.id === anchorId ? 'strip-track' : undefined"
           >{{ s.target_text }}</div>
-          <div v-if="s.id === anchorId" class="strip-pad" aria-hidden="true"></div>
+          <div v-if="padsRow(s.id)" class="strip-pad" aria-hidden="true"></div>
           </template>
         </div>
 
@@ -366,7 +371,7 @@ defineExpose({ concordanceHighlightOf, chapterAssetsOf, lookupSpanOf })
           :ref="setStripTrackRef"
           class="strip-track"
           :class="{ 'strip-track-off': stripRow < 0, 'strip-track-float': stripFloats }"
-          :style="stripRow < 0 ? undefined : { gridRow: stripRow + 2 }"
+          :style="stripRow < 0 ? undefined : { gridRow: stripFloats ? `${stripRow + 1} / ${stripRow + 2}` : stripRow + 2 }"
           @focusout="onStripFocusOut"
         >
           <TmFuzzyStrip />
@@ -378,6 +383,7 @@ defineExpose({ concordanceHighlightOf, chapterAssetsOf, lookupSpanOf })
 
 <style scoped>
 .grid-block {
+  position: relative;
   display: grid;
   grid-template-columns: var(--grid-columns);
   align-items: stretch;
@@ -419,9 +425,14 @@ defineExpose({ concordanceHighlightOf, chapterAssetsOf, lookupSpanOf })
   display: none;
 }
 
+/* Out of flow, so moving it to another row re-places one box instead of re-laying the block's row tracks.
+   Its grid-row needs both lines: an absolute item's `auto` end line is the grid's far edge, so `top: 100%` would land at the block's bottom. */
 .strip-track-float {
   grid-column: 3 / 5;
-  position: relative;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
 }
 
 .strip-track-float > * {

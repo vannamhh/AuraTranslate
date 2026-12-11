@@ -120,10 +120,27 @@ describe('GridPanel strip track', () => {
     floats.value = true
     await wrapper.vm.$nextTick()
     expect(track.classList.contains('strip-track-float')).toBe(true)
-    expect(track.style.gridRow).toBe('3')
     floats.value = false
     await wrapper.vm.$nextTick()
     expect(track.classList.contains('strip-track-float')).toBe(false)
+  })
+
+  it('a floating strip takes no track and no padding cell, and sits on the anchor row itself', async () => {
+    const { wrapper, root } = await mountGrid()
+    floats.value = true
+    anchor.value = 2
+    await wrapper.vm.$nextTick()
+    const grid = root.querySelector('.grid-block') as HTMLElement
+    expect(grid.style.gridTemplateRows).toBe('repeat(3, auto)')
+    expect(root.querySelectorAll('.strip-pad')).toHaveLength(0)
+    const track = root.querySelector('.strip-track') as HTMLElement
+    expect(track.style.gridRow).toBe('2 / 3')
+
+    anchor.value = 3
+    await wrapper.vm.$nextTick()
+    expect(grid.style.gridTemplateRows).toBe('repeat(3, auto)')
+    expect(root.querySelectorAll('.strip-pad')).toHaveLength(0)
+    expect(track.style.gridRow).toBe('3 / 4')
   })
 
   it('points aria-details at the strip track from the anchor translation cell only', async () => {
