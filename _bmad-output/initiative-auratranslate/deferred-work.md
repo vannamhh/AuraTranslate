@@ -173,3 +173,4 @@
 - source_plan: `_bmad-output/initiative-auratranslate/plan-xuong-dong-thua-cuoi-cau-dich.md`
   summary: Chỉ trên Windows: câu có Enter thừa ở cuối (`A\n\n`, hai dòng), xoá dòng thừa rồi xác nhận thì hàng co giãn lên xuống, Ice nghi do cuộn; macOS không bị.
   evidence: chưa tái hiện được: Playwright Chromium 1255 và WebKit 2388 cho cùng chuỗi `textContent`, chiều cao ô và `scrollTop` qua Enter, Backspace và chuyển tiêu điểm xuống câu dưới; lưới có `scrollbar-gutter: stable`. Cần vệt Performance lấy qua cổng 9222 trên máy ảo Windows. Chủ: Ice.
+  → 🔵 2026-12-11: Ice không tái hiện được trên Windows 11, chỉ gặp trên MBP 2015 Boot Camp Windows 10, và ở mọi lượt sửa rồi xác nhận chứ không riêng Enter thừa: bố cục làm mới chậm, chữ dồn xuống. Vệt cần lấy trên chính máy Boot Camp. Chủ: Ice.
